@@ -1470,7 +1470,7 @@ def model_page(ctx, e):
   <p class="eyebrow">{esc(vlabel(e["vendor"]))} &middot; {esc(e["openrouter"] or "")}</p>
   <h1>{esc(e["name"])}</h1>
   <p class="lead">{esc(lead)}</p>
-  <p class="fine">Runs: {jump}. Runs differ in harness revision and task set: compare models within one run only.</p>
+  <p class="fine">Runs: {jump}. Runs differ in harness revision and task set: compare models within one run only. Data as of {esc(bench["date"])}.</p>
 </section>
 {"".join(sections)}
 {badge}
@@ -1487,7 +1487,13 @@ def model_page(ctx, e):
             [("F1", fmt_f(r["f1"])), ("Rank", f"#{rank} of {n}"), ("False alarms", f'{r["false_positive"]}/{r["negatives"]}'), ("Run cost", fmt_usd(cost(m0)))],
             f'{ctx["host"]}{model_url(e["id"])}',
         ), f'og/models/{e["id"]}.png')
-    write_page(ctx, model_url(e["id"]), f'{e["name"]}: security bug-fix benchmark results', desc, body, og or ctx["og_home"])
+    if m0["complete"]:
+        rank, n = run_rank(arm0, m0)
+        title = f'{e["name"]} security bug-fix results: F1 {fmt_f(m0["recon"]["f1"])}, #{rank} of {n}'
+    else:
+        title = f'{e["name"]}: security bug-fix benchmark results'
+    crumbs = [("Models", "/models/"), (e["name"], model_url(e["id"]))]
+    write_page(ctx, model_url(e["id"]), title, desc, body, og or ctx["og_home"], crumbs=crumbs, robots=None if m0["complete"] else "noindex,follow")
 
 
 def diff_chart(cid, t, a, b):
@@ -1639,7 +1645,9 @@ def vs_page(ctx, key, entries):
          ("False alarms", f'{a["recon"]["false_positive"]} / {b["recon"]["false_positive"]}'), ("Per 1k tasks", f"{fmt_k(per_1k(a))} / {fmt_k(per_1k(b))}")],
         f'{ctx["host"]}{vs_url(a["id"], b["id"])}',
     ), f'og/compare/{key[0]}-vs-{key[1]}.png')
-    write_page(ctx, vs_url(*key), title, desc, body, og or ctx["og_home"])
+    crumbs = [("Head to head", "/compare/"), (f'{A["name"]} vs {B["name"]}', vs_url(*key))]
+    robots = None if key in ctx["indexable"] else "noindex,follow"
+    write_page(ctx, vs_url(*key), title, desc, body, og or ctx["og_home"], crumbs=crumbs, robots=robots)
 
 
 def matrix(arm, pairs):
@@ -1690,7 +1698,7 @@ def compare_index(ctx):
   <ul class="mx-legend"><li><span class="mx-key v-ahead">+</span>Ahead at 95%</li><li><span class="mx-key v-behind">&minus;</span>Behind at 95%</li><li><span class="mx-key v-tie">=</span>Within noise</li></ul>
 </section>
 {"".join(blocks)}"""
-    write_page(ctx, "/compare/", "Head to head: which LLM differences are statistically real", f"Pairwise bootstrap tests of F1 for every pair of models in the same run of the {bench['title']}.", body, ctx["og_home"])
+    write_page(ctx, "/compare/", "Head to head: which LLM differences are statistically real", f"Pairwise bootstrap tests of F1 for every pair of models in the same run of the {bench['title']}.", body, ctx["og_home"], crumbs=[("Head to head", "/compare/")])
 
 
 def models_index(ctx):
@@ -1730,7 +1738,7 @@ def models_index(ctx):
   <thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
   <p class="fine">Click a header to sort. Head-to-head tests within each run: <a href="/compare/">every pair</a>.</p>
 </section>"""
-    write_page(ctx, "/models/", f"All models on the {bench['title']}", f"F1, rank and cost for {len(cat)} LLMs on the {bench['title']}, run by run.", body, ctx["og_home"])
+    write_page(ctx, "/models/", f"All models on the {bench['title']}", f"F1, rank and cost for {len(cat)} LLMs on the {bench['title']}, run by run.", body, ctx["og_home"], crumbs=[("Models", "/models/")])
 
 
 def load_changelog():
@@ -1755,7 +1763,7 @@ def changelog_page(ctx, entries):
   <p class="lead">What changed in the data and on the site. Subscribe with <a href="/feed.xml">RSS</a>. Each data release is also kept as a frozen file, listed under <code>versions</code> in the <a href="{API}/index.json">API index</a>.</p>
 </section>
 <section class="wrap block"><ol class="changes">{items}</ol></section>"""
-    write_page(ctx, "/changelog/", "Changelog: LLM Benches", "New benchmarks, runs and site changes, newest first.", body, ctx["og_home"])
+    write_page(ctx, "/changelog/", "Changelog: LLM Benches", "New benchmarks, runs and site changes, newest first.", body, ctx["og_home"], crumbs=[("Changelog", "/changelog/")])
 
 
 def rss(ctx, entries, site):
@@ -1850,19 +1858,85 @@ def og_meta(base, og):
     )
 
 
-def write_page(ctx, path, title, description, body, og=None):
+CC_BY = "https://creativecommons.org/licenses/by/4.0/"
+TOP_PAIRS = 4
+MIN_PAIR_RUN = 5
+
+
+def ld_script(obj):
+    text = json.dumps(obj, ensure_ascii=True, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+def crumbs_ld(base, items):
+    return {
+        "@context": "https://schema.org", "@type": "BreadcrumbList",
+        "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": base + p} for i, (n, p) in enumerate(items)],
+    }
+
+
+def dataset_ld(ctx, name, description, path, version, files, measured, keywords, technique):
+    site, base = ctx["site"], ctx["base"]
+    return {
+        "@context": "https://schema.org", "@type": "Dataset",
+        "name": name, "description": description, "url": base + path,
+        "version": version, "datePublished": version,
+        "license": CC_BY, "isAccessibleForFree": True,
+        "creator": {"@type": "Person", "name": site["author"], "url": site["author_url"]},
+        "keywords": keywords, "measurementTechnique": technique, "variableMeasured": measured,
+        "distribution": [{"@type": "DataDownload", "encodingFormat": fmt, "contentUrl": base + p} for p, fmt in files],
+    }
+
+
+def indexable_pairs(bench):
+    keep = set()
+    for arm in bench["arms"]:
+        done = [m for m in arm["models"] if m["complete"]]
+        if len(done) < MIN_PAIR_RUN:
+            continue
+        top = done[:TOP_PAIRS]
+        keep.update(vs_key(p["id"], q["id"]) for i, p in enumerate(top) for q in top[i + 1:])
+    return keep
+
+
+def head_extra(robots, blocks):
+    out = [f'<meta name="robots" content="{robots}">'] if robots else []
+    return "\n".join(out + [ld_script(b) for b in blocks])
+
+
+def write_page(ctx, path, title, description, body, og=None, crumbs=None, jsonld=(), robots=None):
+    base = ctx["base"]
+    rel = path.strip("/")
+    standalone = rel.endswith(".html")
+    blocks = list(jsonld)
+    if crumbs:
+        blocks.append(crumbs_ld(base, [("llm-benches", "/")] + crumbs))
     page = ctx["page_tpl"].substitute(
         page_title=esc(title),
         page_description=esc(description),
-        canonical=esc(ctx["base"] + path),
-        og_tags=og_meta(ctx["base"], og),
+        canonical=esc(base + path),
+        canonical_link="" if standalone else f'<link rel="canonical" href="{esc(base + path)}">',
+        og_tags=og_meta(base, og),
+        head_extra=head_extra(robots, blocks),
         body=body,
         **ctx["common"],
     )
-    dest = OUT / path.strip("/") / "index.html"
+    dest = OUT / rel if standalone else OUT / rel / "index.html"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(page)
-    ctx["sitemap"].append(path)
+    if not robots and not standalone:
+        ctx["sitemap"].append(path)
+
+
+def not_found_page(ctx):
+    body = """
+<section class="hero wrap page-hero">
+  <p class="eyebrow">404</p>
+  <h1>Page not found</h1>
+  <p class="lead">Nothing lives at this address. Model pages are under <a href="/models/">/models/</a>, pairwise comparisons under <a href="/compare/">/compare/</a>.</p>
+  <p class="fine"><a href="/">Benchmark results</a> &middot; <a href="/models/">All models</a> &middot; <a href="/overall/">Overall index</a> &middot; <a href="/compare/">Head to head</a></p>
+</section>"""
+    write_page(ctx, "/404.html", "Page not found - LLM Benches", "This page does not exist on LLM Benches.", body, ctx["og_home"], robots="noindex")
 
 
 def badge_text(arm, m):
@@ -2425,7 +2499,7 @@ def overall_page(ctx, doc, archive):
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Overall</p>
-  <p class="eyebrow">Overall &middot; {len(fams)} benchmark families</p>
+  <p class="eyebrow">Overall &middot; {len(fams)} benchmark families{f" &middot; as of {esc(doc['version'])}" if doc["version"] else ""}</p>
   <h1>One index across benchmarks</h1>
   <p class="lead">Our security bug-fix runs plus public coding and reasoning leaderboards. Each score becomes a percentile among the models listed here, and the index is the mean of those percentiles. {len(scored)} of {len(doc["models"])} models have at least {MIN_FAMILIES} benchmark families.</p>
   <p class="fine">Data: <a href="/api/v1/overall.json">overall.json</a>, <a href="/api/v1/overall.csv">overall.csv</a>.{arch}</p>
@@ -2449,7 +2523,28 @@ def overall_page(ctx, doc, archive):
   <h3>Not included</h3>
   <ul class="fine">{not_used}</ul>
 </section>"""
-    write_page(ctx, "/overall/", "Overall LLM index across benchmarks, with price", f"A cross-benchmark percentile index for {len(doc['models'])} LLMs: security bug fixing, coding and reasoning leaderboards, OpenRouter prices and a Pareto frontier.", body, ctx["og_home"])
+    by_id = {m["id"]: m for m in doc["models"]}
+    when = datetime.fromisoformat(doc["version"]).strftime("%b %Y") if doc["version"] else ""
+    title = f"LLM index across benchmarks, with price: {len(scored)} models" + (f", {when}" if when else "")
+    desc = f"A cross-benchmark percentile index for {len(doc['models'])} LLMs: security bug fixing, coding and reasoning leaderboards, OpenRouter prices and a Pareto frontier."
+    if scored:
+        top = max(scored, key=lambda m: m["indexes"]["overall"]["score"])
+        front = [by_id[i]["model"] for i in doc["pareto"]["overall"] if i in by_id]
+        desc = (
+            f'{top["model"]} leads at {top["indexes"]["overall"]["score"]:.1f} of 100. {len(front)} models are on the price-performance frontier, '
+            f'from {front[0]} up. Percentiles from security bug fixing, coding and reasoning leaderboards, OpenRouter prices'
+            + (f', as of {doc["version"]}.' if doc["version"] else ".")
+        )
+    files = [(f"{API}/overall.json", "application/json"), (f"{API}/overall.csv", "text/csv")] + ([(archive, "application/json")] if archive else [])
+    ds = dataset_ld(
+        ctx, "Overall LLM index across benchmarks, with price",
+        f'{doc["scope"]} {doc["method"]["percentile"]} Covers {len(doc["models"])} models, {len(scored)} with an index. {doc["license"]}',
+        "/overall/", doc["version"], files,
+        ["overall index (mean percentile)", "coding index", "general index", "blended price, USD per million tokens", "Pareto frontier"],
+        ["LLM leaderboard", "LLM benchmark index", "price performance", "Pareto frontier", "coding benchmarks", "model comparison"],
+        "Each benchmark score is converted to a percentile among the listed models within one published table; the index is the mean percentile over at least two benchmark families.",
+    )
+    write_page(ctx, "/overall/", title, desc, body, ctx["og_home"], crumbs=[("Overall", "/overall/")], jsonld=[ds])
 
 
 def main():
@@ -2531,6 +2626,7 @@ def main():
     ), "og/home.png")
     ctx = {
         "bench": bench, "pairs": pairs, "catalog": cat, "base": base, "host": host, "sitemap": [], "og_home": og_home,
+        "site": site, "indexable": indexable_pairs(bench),
         "page_tpl": Template((SRC / "page.html").read_text()),
         "common": {
             "title": esc(site["title"]), "url": esc(base), "css": css, "js": js, "year": datetime.now(timezone.utc).year,
@@ -2547,13 +2643,36 @@ def main():
     compare_index(ctx)
     changes = load_changelog()
     changelog_page(ctx, changes)
+    not_found_page(ctx)
     (OUT / "feed.xml").write_text(rss(ctx, changes, site))
     (OUT / "sitemap.xml").write_text(sitemap(ctx, generated[:10]))
 
+    arm0 = bench["arms"][0]
+    lead = arm0["roles"].get("quality")
+    home_title = f"LLM security bug-fix benchmark: {models_total} models, F1 and cost per fix"
+    home_desc = f"{models_total} LLMs fixing security bugs, graded by a local check instead of an LLM judge."
+    if lead:
+        home_desc += (
+            f' {lead["name"]} leads the {arm0["id"]} run: F1 {fmt_f(f1(lead))}, '
+            f'{fmt_usd(lead["derived"]["cost_per_accepted_fix_usd"])} per accepted fix.'
+        )
+    home_desc += f' Data as of {bench["date"]}.'
+    home_ds = dataset_ld(
+        ctx, f'{bench["title"]} ({bid})',
+        f'{bench["summary"]} {models_total} models across {len(bench["arms"])} runs, {calls_total:,} graded calls. '
+        "Every fix is accepted or rejected by a deterministic local check, not an LLM judge; costs are provider-billed.",
+        "/", version,
+        [(f"{API}/benchmarks/{bid}.json", "application/json"), (f"{API}/models.csv", "text/csv"), (f"/archive/{arch_name}", "application/json")],
+        ["F1", "confirmed fixes", "false alarms on patched controls", "provider-billed cost per accepted fix", "latency", "detector rule generalization"],
+        ["LLM benchmark", "security bug fixing", "vulnerability repair", "AI code review", "cost per accepted fix", "false positives"],
+        "Each model gets a file and a local check for one bug class; a deterministic check accepts or rejects the fix, and already-fixed control files measure false alarms.",
+    )
     tpl = Template((SRC / "index.html").read_text())
     page = tpl.substitute(
         title=esc(site["title"]),
-        description=esc(site["description"]),
+        description=esc(home_desc),
+        home_title=esc(home_title),
+        head_extra=head_extra(None, [home_ds]),
         url=esc(base),
         author=esc(site["author"]),
         author_url=esc(site["author_url"]),

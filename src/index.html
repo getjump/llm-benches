@@ -1,16 +1,19 @@
 <!doctype html>
 <html lang="en">
 <head>
+<!--email_off-->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>$bench_title - $title</title>
+<title>$home_title</title>
 <meta name="description" content="$description">
 <link rel="canonical" href="$url/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="$bench_title - $title">
-<meta property="og:description" content="$bench_summary">
+<meta property="og:site_name" content="$title">
+<meta property="og:title" content="$home_title">
+<meta property="og:description" content="$description">
 <meta property="og:url" content="$url/">
 $og_tags
+$head_extra
 <link rel="alternate" type="application/rss+xml" href="$url/feed.xml" title="$title: changelog">
 <link rel="alternate" type="application/json" href="$api_base/index.json" title="Benchmark API">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M8 23 L14 15 L18 19 L24 9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -156,5 +159,6 @@ $og_tags
 </footer>
 <div class="tip" role="tooltip" hidden></div>
 <script src="$js" defer></script>
+<!--/email_off-->
 </body>
 </html>
