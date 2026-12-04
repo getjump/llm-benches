@@ -104,6 +104,8 @@ $head_extra
       <a class="endpoint" href="$api_base/pareto.json"><code>GET /api/v1/pareto.json</code><span>Cost-F1 Pareto frontier per run</span></a>
       <a class="endpoint" href="$api_base/models.json"><code>GET /api/v1/models.json</code><span>One flat row per run and model, with intervals, ties and cost per accepted fix</span></a>
       <a class="endpoint" href="$api_base/models.csv"><code>GET /api/v1/models.csv</code><span>The same rows as CSV</span></a>
+      <a class="endpoint" href="$api_base/presets/roles.json"><code>GET /api/v1/presets/roles.json</code><span>Model roles for coding agents from the overall index and price, quality and value profiles</span></a>
+      <a class="endpoint" href="/cli/llm-benches.mjs"><code>GET /cli/llm-benches.mjs</code><span>Client that writes those roles into omp or opencode configs, with a diff and a backup</span></a>
       <a class="endpoint" href="$api_base/presets/omp-model-roles.yml"><code>GET /api/v1/presets/omp-model-roles.yml</code><span>omp <code>modelRoles</code>, ready to merge into config.yml</span></a>
       <a class="endpoint" href="$api_base/presets/opencode.json"><code>GET /api/v1/presets/opencode.json</code><span>opencode config with model and plan agent</span></a>
       <a class="endpoint" href="$api_base/benchmarks/$bench_id.json"><code>GET /api/v1/benchmarks/$bench_id.json</code><span>Everything: counts, intervals, latency, baselines</span></a>
@@ -117,6 +119,12 @@ $head_extra
         <div class="code-head"><span>Cheapest frontier model above F1 0.3</span><button type="button" class="copy" data-copy-from="snip-jq">Copy</button></div>
 <pre id="snip-jq"><code>curl -s $api_base/pareto.json \
   | jq -r '.runs.main | map(select(.f1 &gt;= 0.3)) | min_by(.cost_per_1k_tasks_usd) | .openrouter'</code></pre>
+      </div>
+      <div class="code-card">
+        <div class="code-head"><span>Roles into omp or opencode</span><button type="button" class="copy" data-copy-from="snip-cli">Copy</button></div>
+<pre id="snip-cli"><code>curl -fsSLO $url/cli/llm-benches.mjs
+node llm-benches.mjs diff --agent omp
+node llm-benches.mjs apply --agent omp --profile value --yes</code></pre>
       </div>
       <div class="code-card">
         <div class="code-head"><span>omp: <code>modelRoles</code></span><button type="button" class="copy" data-copy-from="snip-omp">Copy</button></div>

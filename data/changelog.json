@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-roles",
+      "date": "2026-12-04",
+      "title": "Model roles for coding agents, and a client that applies them",
+      "body": "roles.json picks models for the default, impl, smol, slow and plan roles from the overall index and OpenRouter prices, in a quality and a value profile, with ranked candidates. llm-benches.mjs, a zero-dependency Node script, shows the picks, diffs them against an omp or opencode config and applies them in place with a backup, keeping effort suffixes and comments; check exits with 1 when a config falls behind.",
+      "url": "/#api"
+    },
+    {
       "id": "2026-12-04-overall",
       "date": "2026-12-04",
       "title": "Overall index across benchmarks, with price and a Pareto frontier",

@@ -8,6 +8,7 @@ All data is static JSON, CORS open, no key.
 - [Recommendations](/api/v1/recommend.json): model picks per run and role (quality, cheapest top tier, value, budget, precision, detector), models statistically tied with the best, selection rules, omp and opencode presets
 - [Pareto frontier](/api/v1/pareto.json): cost vs F1 frontier per run
 - [Overall index](/api/v1/overall.json): cross-benchmark index for every model with scores: secfix runs plus public coding and reasoning leaderboards as percentiles, overall/coding/general means, OpenRouter price and a Pareto frontier per index; [CSV](/api/v1/overall.csv), [page](/overall/)
+- [Agent roles](/api/v1/presets/roles.json): model picks for coding-agent roles (default, impl, smol, slow, plan) from the overall index and price, in two profiles (quality, value), each with ranked candidates; the [client](/cli/llm-benches.mjs) writes them into omp or opencode configs (`node llm-benches.mjs diff --agent omp`)
 - [Models](/api/v1/models.json): one flat row per run and model
 - [Models CSV](/api/v1/models.csv): the same rows as CSV, with 95% intervals, verdict-only F1, false-alarm rate, seed agreement and cost per accepted fix
 - [omp preset](/api/v1/presets/omp-model-roles.yml) and [opencode preset](/api/v1/presets/opencode.json): ready config files

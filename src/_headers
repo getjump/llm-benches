@@ -29,3 +29,8 @@
 
 /feed.xml
   Content-Type: application/rss+xml; charset=utf-8
+
+/cli/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=600
+  Content-Type: text/javascript; charset=utf-8

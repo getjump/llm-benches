@@ -2352,6 +2352,66 @@ def overall_csv(doc):
     return buf.getvalue()
 
 
+ROLES_SCHEMA = 1
+ROLES_VALUE_MIN = 70
+ROLES_CHEAP_MIN = 50
+ROLES_CANDIDATES = 5
+RANKINGS = [
+    ("coding", "coding", None, "desc", "Highest coding index; ties go to the lower price."),
+    ("reasoning", "overall", None, "desc", "Highest overall index; ties go to the lower price."),
+    ("coding_value", "coding", ROLES_VALUE_MIN, "price", f"Coding index of at least {ROLES_VALUE_MIN}, cheapest first."),
+    ("reasoning_value", "overall", ROLES_VALUE_MIN, "price", f"Overall index of at least {ROLES_VALUE_MIN}, cheapest first."),
+    ("cheap", "coding", ROLES_CHEAP_MIN, "price", f"Coding index of at least {ROLES_CHEAP_MIN}, cheapest first."),
+]
+PROFILES = {
+    "quality": ("The strongest model per lane, whatever it costs.",
+                {"default": "coding", "impl": "coding", "smol": "cheap", "slow": "reasoning", "plan": "reasoning"}),
+    "value": ("Good enough per lane at the lowest price.",
+              {"default": "coding_value", "impl": "coding_value", "smol": "cheap", "slow": "reasoning_value", "plan": "reasoning_value"}),
+}
+ROLE_LANES = {
+    "default": "main conversation", "impl": "writes code", "smol": "cheap extraction and scaffolding",
+    "slow": "long reasoning", "plan": "planning",
+}
+
+
+def roles_candidate(m, base):
+    ix = m["indexes"]
+    return {
+        "model": m["model"], "id": m["id"], "vendor": m["vendor"],
+        "ref": f"openrouter/{m['openrouter']}", "openrouter": m["openrouter"], "canonical": m.get("canonical"),
+        "index": {k: ix[k]["score"] for k in ("overall", "coding", "general")},
+        "families": {k: ix[k]["families"] for k in ("overall", "coding", "general")},
+        "price_blended_usd": m["price"]["blended_usd"],
+        "page": m["page"] or f"{base}/overall/",
+    }
+
+
+def roles_doc(ov, base, generated):
+    pool = [m for m in ov["models"] if m["openrouter"] and m["price"]["blended_usd"] is not None]
+    rankings = {}
+    for rid, key, floor, order, rule in RANKINGS:
+        rows = [m for m in pool if m["indexes"][key]["score"] is not None and (floor is None or m["indexes"][key]["score"] >= floor)]
+        if order == "desc":
+            rows.sort(key=lambda m: (-m["indexes"][key]["score"], m["price"]["blended_usd"]))
+        else:
+            rows.sort(key=lambda m: (m["price"]["blended_usd"], -m["indexes"][key]["score"]))
+        rankings[rid] = {"index": key, "rule": rule, "candidates": [roles_candidate(m, base) for m in rows[:ROLES_CANDIDATES]]}
+    return {
+        "schema": ROLES_SCHEMA,
+        "generated_at": generated,
+        "data_version": ov["version"],
+        "source": f"{base}{API}/overall.json",
+        "scope": "Model roles for coding agents, picked from the cross-benchmark index (coding and overall percentiles) and OpenRouter list prices. Indexes are relative to the models listed on this site.",
+        "refs": "ref is openrouter/<OpenRouter slug>, the form omp and opencode use for OpenRouter; canonical is the models.dev id when known.",
+        "price": ov["method"]["price"],
+        "roles": ROLE_LANES,
+        "rankings": rankings,
+        "profiles": {name: {"description": d, "roles": r} for name, (d, r) in PROFILES.items()},
+        "client": f"{base}/cli/llm-benches.mjs",
+    }
+
+
 def fmt_price(x):
     if x is None:
         return "-"
@@ -2593,6 +2653,9 @@ def main():
             "note": "Cross-benchmark index as published on this date. Never edited.",
         })
     idx["endpoints"].update({"overall": f"{base}{API}/overall.json", "overall_csv": f"{base}{API}/overall.csv", "overall_page": f"{base}/overall/"})
+    if ov["version"]:
+        payloads["presets/roles.json"] = roles_doc(ov, base, generated)
+        idx["endpoints"].update({"roles": f"{base}{API}/presets/roles.json", "cli": f"{base}/cli/llm-benches.mjs"})
     for rel, doc in payloads.items():
         dest = OUT / "api" / "v1" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -2604,7 +2667,9 @@ def main():
     (OUT / "api" / "v1" / "models.csv").write_text(models_csv(payloads["models.json"]["models"]))
     (OUT / "api" / "v1" / "overall.csv").write_text(overall_csv(ov))
     pre = payloads["recommend.json"]["presets"]
-    (OUT / "api" / "v1" / "presets").mkdir()
+    (OUT / "api" / "v1" / "presets").mkdir(exist_ok=True)
+    (OUT / "cli").mkdir()
+    shutil.copyfile(ROOT / "cli" / "llm-benches.mjs", OUT / "cli" / "llm-benches.mjs")
     (OUT / "api" / "v1" / "presets" / "omp-model-roles.yml").write_text(
         f"# {base}{API}/recommend.json, generated {generated}\n# {SCOPE}\n" + pre["omp"]["yaml"]
     )

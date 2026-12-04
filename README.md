@@ -11,6 +11,7 @@ Static site and JSON API for LLM benchmark results: https://bench.getjump.me
 - `data/archive/<id>@<version>.json` - frozen copy of each published benchmark file. The build creates it once (exclusive create) and warns if the live data no longer matches; publish a new version instead of editing it. `version` is the benchmark's `version` field or, without one, its `date`.
 - `scripts/export_model_eval.py` - SQLite store of a model-eval v2 campaign -> `data/benchmarks/secfix-v2.json`.
 - `build.py` - data -> `public/` (home page, a page per model under `/models/`, a page per pair of models in a shared run under `/compare/`, `/changelog/`, `feed.xml`, `sitemap.xml`, badges, OG images, `/api/v1/*`, `/archive/*`, `_headers`, `llms.txt`). Pareto frontiers, role picks (`ROLE_RULES`), 95% intervals, ties and the "Why this one" charts are computed here. The competitor table is `COMPARE_ROWS`, checked on `COMPARE_CHECKED`.
+- `cli/llm-benches.mjs` - zero-dependency Node client (Node 18+) that writes the roles from `/api/v1/presets/roles.json` into omp or opencode configs; served at `/cli/llm-benches.mjs`. Tests: `node --test cli/` (run after a build: one test reads `public/`).
 - `src/` - home template (`index.html`), subpage shell (`page.html`), CSS, JS (tabs, sorting, tooltips, budget picker).
 - `.cache/og/` - rendered OG PNGs keyed by SVG hash; ignored by git. OG images need `rsvg-convert` (`brew install librsvg`); without it pages fall back to a summary card.
 
@@ -51,8 +52,24 @@ Then add the custom domain `bench.getjump.me` in the Pages project (Custom domai
 | `/api/v1/badges/<id>.json` | shields.io endpoint badge; static SVG at `/badges/<id>.svg` |
 | `/api/v1/overall.json` | cross-benchmark index: per-family percentiles, overall/coding/general indexes, OpenRouter price, Pareto frontier per index; page at `/overall/` |
 | `/api/v1/overall.csv` | one row per model with indexes, price and every family value, version and percentile |
+| `/api/v1/presets/roles.json` | model roles for coding agents from the overall index: ranked candidates per ranking (`coding`, `reasoning`, `coding_value`, `reasoning_value`, `cheap`) and profiles (`quality`, `value`) mapping omp roles to rankings |
 
 Runs inside one benchmark used different harness revisions: compare models within a run only.
+
+## Presets client
+
+```sh
+curl -fsSLO https://bench.getjump.me/cli/llm-benches.mjs
+node llm-benches.mjs show                       # roles, picks and two alternatives each
+node llm-benches.mjs diff  --agent omp          # what would change in ~/.omp/agent/config.yml
+node llm-benches.mjs apply --agent opencode --profile value --yes
+node llm-benches.mjs check --agent omp          # exit 1 when the config lags the recommendations
+```
+
+- Roles: `default`, `impl`, `smol`, `slow`, `plan`. omp: `modelRoles` (or `modelPresets.<name>.modelRoles` with `--preset`); other roles (`judge`, `web`, `memory`, ...) and `retry.fallbackChains` are not touched. opencode: `model`, `agents.plan.model` (inserted when missing), and `agents.build.model`, `agents.title.model`, `small_model` when they already exist; the deprecated `agent` key is used when the file has it.
+- Edits are in place: only the model string changes, effort suffixes (`:high`, `#high`), comments, quotes and formatting stay; a second parse checks the result before anything is written; a backup `<file>.bak.llm-benches.<timestamp>` comes first; `apply` without `--yes` is a dry run.
+- Refs are `openrouter/<slug>`, so the agent needs an OpenRouter provider; the client warns when a key moves from another provider. `--exclude google,openai` skips vendors, ids or slug prefixes and falls through to the next candidate.
+- The roles document is cached in `~/.cache/llm-benches/roles.json`; `--offline` uses the cache, `--roles` takes another URL or file. A newer `schema` than the client knows is refused.
 
 ## Statistics
 
