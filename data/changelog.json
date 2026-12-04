@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "2026-12-04-pages",
+      "date": "2026-12-04",
+      "title": "Model pages, head-to-head tests, badges and a budget picker",
+      "body": "A page per model and per pair of models with a bootstrap test of the F1 gap, README badges, a picker that finds the best model under a budget and a false-alarm cap, dated API files and this feed.",
+      "url": "/models/"
+    },
+    {
+      "id": "2026-12-04-secfix-v2",
+      "date": "2026-12-04",
+      "title": "secfix-v2: 25 models on security bug fixing",
+      "body": "First release: four runs, 25 models, every fix graded by a local check, false alarms counted on already-fixed twins, provider-billed costs. Frozen as secfix-v2@2026-12-04.json.",
+      "url": "/"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+# llm-benches
+
+Static site and JSON API for LLM benchmark results: https://bench.getjump.me
+
+- `data/benchmarks/*.json` - aggregate-only benchmark exports, committed. No case files, bug-class names or model answers.
+- `data/models.json` - display name -> vendor and OpenRouter slug.
+- `data/site.json` - site metadata and donation addresses. An entry with `"address": null` is not rendered; `links` takes `{"label", "url", "live"}` for fiat donation pages, and an entry with `"live": false` is kept but not rendered (for a page that is not approved yet); `sponsor` is the sponsored-run offer.
+- `data/changelog.json` - entries for `/changelog/` and `/feed.xml`, newest first within a date.
+- `data/archive/<id>@<version>.json` - frozen copy of each published benchmark file. The build creates it once (exclusive create) and warns if the live data no longer matches; publish a new version instead of editing it. `version` is the benchmark's `version` field or, without one, its `date`.
+- `scripts/export_model_eval.py` - SQLite store of a model-eval v2 campaign -> `data/benchmarks/secfix-v2.json`.
+- `build.py` - data -> `public/` (home page, a page per model under `/models/`, a page per pair of models in a shared run under `/compare/`, `/changelog/`, `feed.xml`, `sitemap.xml`, badges, OG images, `/api/v1/*`, `/archive/*`, `_headers`, `llms.txt`). Pareto frontiers, role picks (`ROLE_RULES`), 95% intervals, ties and the "Why this one" charts are computed here. The competitor table is `COMPARE_ROWS`, checked on `COMPARE_CHECKED`.
+- `src/` - home template (`index.html`), subpage shell (`page.html`), CSS, JS (tabs, sorting, tooltips, budget picker).
+- `.cache/og/` - rendered OG PNGs keyed by SVG hash; ignored by git. OG images need `rsvg-convert` (`brew install librsvg`); without it pages fall back to a summary card.
+
+## Update and build
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install segno   # QR codes; the build works without it
+python3 scripts/export_model_eval.py path/to/model-eval-v2-full-2026-12-04.sqlite
+.venv/bin/python build.py
+python3 -m http.server 8765 --directory public
+```
+
+## Deploy (Cloudflare Pages, direct upload)
+
+```sh
+wrangler pages project create llm-benches --production-branch main
+wrangler pages deploy public --project-name llm-benches --branch main
+```
+
+Then add the custom domain `bench.getjump.me` in the Pages project (Custom domains). The zone is on Cloudflare, so the CNAME is created automatically.
+
+## API
+
+| Endpoint | Content |
+|---|---|
+| `/api/v1/index.json` | benchmarks and endpoints |
+| `/api/v1/recommend.json` | picks per run and role, selection rules, omp and opencode presets |
+| `/api/v1/pareto.json` | cost vs F1 frontier per run |
+| `/api/v1/models.json` | one flat row per run and model |
+| `/api/v1/models.csv` | the same rows as CSV |
+| `/api/v1/presets/omp-model-roles.yml` | `modelRoles` block for omp |
+| `/api/v1/presets/opencode.json` | opencode config with `model` and the plan agent |
+| `/api/v1/benchmarks/<id>.json` | full aggregate data |
+| `/archive/<id>@<version>.json` | the same data frozen at publication, listed with sha256 under `versions` in `index.json` |
+| `/api/v1/pairs.json` | pairwise F1 tests for every pair of complete models in a run |
+| `/api/v1/models/<id>.json` | one model: every run, rank and head-to-head verdicts |
+| `/api/v1/badges/<id>.json` | shields.io endpoint badge; static SVG at `/badges/<id>.svg` |
+
+Runs inside one benchmark used different harness revisions: compare models within a run only.
+
+## Statistics
+
+- Recall and false-alarm rate: Wilson 95% intervals.
+- F1: bootstrap 95% interval, 4000 resamples of positive and control cases separately, fixed seed per run and model; none when no fix was accepted.
+- Tie with the best: the same bootstrap on the F1 difference to the run leader; tied when its 2.5th percentile is at or below zero. `top_tier` is the cheapest of the leader and its ties.
+- Verdict only: confirmed plus unconfirmed claims count as hits, the way a detection-only benchmark would score.
+- Head to head: for every pair of complete models in a run, the 2.5th and 97.5th percentiles of the per-draw F1 difference; `ahead`/`behind` when the interval excludes zero, `tie` otherwise. Each model's draws are independent, so the test is conservative compared with a paired one.
+- Budget picker (home page, client side): best F1 among complete models under the budget per 1,000 tasks and the false-alarm cap (optionally the upper end of its Wilson interval), then the cheapest model in a `tie` with it.
+- Seed agreement: share of class and kind pairs with the same outcome on seed 0 and seed 1 (main run only).
+
+## License
+
+Code (`build.py`, `scripts/`, `src/`) is MIT, see `LICENSE`. Benchmark data (`data/`, the published `/api/v1/*` and `/archive/*` files) is CC BY 4.0.

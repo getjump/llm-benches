@@ -1,0 +1,47 @@
+{
+  "title": "LLM Benches",
+  "url": "https://bench.getjump.me",
+  "author": "getjump",
+  "author_url": "https://getjump.me",
+  "source": "https://github.com/getjump/llm-benches",
+  "description": "Independent LLM benchmarks graded by deterministic local checks, with provider-billed costs, Pareto frontiers and a machine-readable API.",
+  "donate": {
+    "intro": "Every run here is paid out of pocket: this campaign alone cost about $25 in API calls, including one aborted attempt. Donations go straight into more models, more seeds and new benchmarks.",
+    "crypto": [
+      {
+        "id": "evm",
+        "label": "EVM",
+        "networks": "Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain",
+        "assets": "ETH, USDC, USDT or any token on these networks",
+        "address": "0x73ae7dbfffb2563f9eb8aa2b0cf2d11982380175"
+      },
+      {
+        "id": "ton",
+        "label": "TON",
+        "networks": "TON",
+        "assets": "TON, USDT on TON",
+        "address": "UQDJSeXIZS-Uin_Wxz-h3O9UyGiMhOLIpnsk85pLED8v3QZy"
+      },
+      {
+        "id": "tron",
+        "label": "TRON",
+        "networks": "TRON (TRC-20)",
+        "assets": "USDT TRC-20, TRX",
+        "address": "TAnrPJ7VcJMHPjuGi5PHn4waRg9V8GAcfe"
+      }
+    ],
+    "links": [
+      {
+        "label": "Sponsor with a card on GitHub",
+        "url": "https://github.com/sponsors/getjump",
+        "live": false
+      }
+    ],
+    "sponsor": {
+      "title": "Sponsored runs.",
+      "text": "Want a model, a pinned version or your own task set measured with the same method? A sponsored run pays the API bill; the method, the grading and the publication of results stay independent, and the sponsor is named on the page.",
+      "url": "https://getjump.me",
+      "cta": "Get in touch"
+    }
+  }
+}

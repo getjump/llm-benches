@@ -1,0 +1,9 @@
+public/
+.venv/
+__pycache__/
+.wrangler/
+.DS_Store
+.cache/
+.claude/
+briefs/
+docs/github-sponsors.md

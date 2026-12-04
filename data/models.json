@@ -1,0 +1,30 @@
+{
+  "_source": "OpenRouter public model list (https://openrouter.ai/api/v1/models), matched by display name on 2026-12-04",
+  "models": {
+    "Amazon Ergo 1.0": {"vendor": "Amazon", "openrouter": "amazon/ergo-1.0"},
+    "Claude Haiku 5.5": {"vendor": "Anthropic", "openrouter": "anthropic/claude-haiku-5.5"},
+    "Claude Opus 5.5": {"vendor": "Anthropic", "openrouter": "anthropic/claude-opus-5.5"},
+    "Claude Sonnet 5.5": {"vendor": "Anthropic", "openrouter": "anthropic/claude-sonnet-5.5"},
+    "DeepSeek V4.1 Flash": {"vendor": "DeepSeek", "openrouter": "deepseek/deepseek-v4.1-flash"},
+    "Gemini 4 Argon": {"vendor": "Google", "openrouter": "google/gemini-4-argon"},
+    "Gemini 4 Carbon": {"vendor": "Google", "openrouter": "google/gemini-4-carbon"},
+    "Gemini 4 Neon": {"vendor": "Google", "openrouter": "google/gemini-4-neon"},
+    "GLM 5.3": {"vendor": "Z.ai", "openrouter": "z-ai/glm-5.3"},
+    "GLM 5.3 Flash": {"vendor": "Z.ai", "openrouter": "z-ai/glm-5.3-flash"},
+    "GLM 5.4": {"vendor": "Z.ai", "openrouter": "z-ai/glm-5.4"},
+    "GPT-6 Luna": {"vendor": "OpenAI", "openrouter": "openai/gpt-6-luna"},
+    "GPT-6.1 Terra": {"vendor": "OpenAI", "openrouter": "openai/gpt-6.1-terra"},
+    "GPT-6.2 Sol": {"vendor": "OpenAI", "openrouter": "openai/gpt-6.2-sol"},
+    "Grok 4.3": {"vendor": "SpaceXSI", "openrouter": "x-ai/grok-4.3"},
+    "Grok 4.7": {"vendor": "SpaceXSI", "openrouter": "x-ai/grok-4.7"},
+    "Hy4": {"vendor": "Tencent", "openrouter": "tencent/hy4"},
+    "Hy4 Flash": {"vendor": "Tencent", "openrouter": "tencent/hy4-flash"},
+    "Kimi K3.1 Pro": {"vendor": "MoonshotAI", "openrouter": "moonshotai/kimi-k3.1-pro"},
+    "MiMo V2.6 Pro": {"vendor": "Xiaomi", "openrouter": "xiaomi/mimo-v2.6-pro"},
+    "Muse Ember": {"vendor": "Meta", "openrouter": "meta/muse-ember"},
+    "Nova 2 Lite": {"vendor": "Amazon", "openrouter": "amazon/nova-2-lite-v1"},
+    "Qwen3.7 Flash": {"vendor": "Qwen", "openrouter": "qwen/qwen3.7-flash"},
+    "Qwen3.8 Flash": {"vendor": "Qwen", "openrouter": "qwen/qwen3.8-flash"},
+    "Qwen4 Max": {"vendor": "Qwen", "openrouter": "qwen/qwen4-max"}
+  }
+}

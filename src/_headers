@@ -1,0 +1,31 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/api/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=600
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/api/v1/presets/*.yml
+  Content-Type: text/plain; charset=utf-8
+
+/api/v1/*.csv
+  Content-Type: text/csv; charset=utf-8
+
+/archive/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=31536000, immutable
+
+/badges/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+/og/*
+  Cache-Control: public, max-age=86400
+
+/feed.xml
+  Content-Type: application/rss+xml; charset=utf-8

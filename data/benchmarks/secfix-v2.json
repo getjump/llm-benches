@@ -1,0 +1,2024 @@
+{
+  "id": "secfix-v2",
+  "title": "Security fix benchmark v2",
+  "date": "2026-12-04",
+  "summary": "Given a file and a local check for one bug class, does the model find the bug, produce a minimal fix the check accepts, and stay quiet on already-fixed controls? A second task asks it to write a detector rule that must generalize to held-out files.",
+  "corpus": {
+    "cases": 197,
+    "classes": 175,
+    "multi_file_classes": 7
+  },
+  "harness": [
+    "omp/19.4.3"
+  ],
+  "provider": "OpenRouter",
+  "cost_source": "provider-billed",
+  "comparability": "Runs used different harness revisions. Compare models within one run, not across runs.",
+  "findings": [
+    "GPT-6.2 Sol leads the main run: 26 of 40 bugs fixed with the check accepting the fix, F1 0.667, $1.33 for 94 tasks. Kimi K3.1 Pro is second (16/40) and writes the most detector rules that generalize (4 of 7).",
+    "Cheap is not the same as good. Muse Ember ($0.09) and GLM 5.3 Flash ($0.12) fix 14 and 12 bugs, but raise 10 and 12 false alarms on 40 already-fixed controls.",
+    "A premium price does not buy recall. Gemini 4 Neon and Grok 4.7 lead the premium run at 6/10; Gemini 4 Carbon and Claude Opus 5.5 cost more and fix fewer. GPT-6.1 Terra also fixes 6/10 at a sixth of Neon's cost, with 3 false alarms.",
+    "Without the local check, the best model fixes 3 of 10 and every model raises false alarms. Blind triage alone is not safe.",
+    "Writing a detector rule that holds up on held-out files is the weak half: the best models reach 4 of 7, most reach 1 to 3."
+  ],
+  "spend_usd": 20.368,
+  "aborted_spend_usd": 4.64,
+  "arms": [
+    {
+      "id": "main",
+      "label": "Oracle, 2 seeds",
+      "short": "Oracle",
+      "oracle": true,
+      "recon_classes": 20,
+      "instrument_classes": 7,
+      "blurb": "The main run: 9 models, 20 bug classes x 2 seeds, plus 7 detector-writing tasks. The model works with the case's local check.",
+      "status": "8 of 9 models completed all 94 tasks. The run stopped on a transient disk error while Hy4 was at 5/94.",
+      "seeds": 2,
+      "thinking": "off",
+      "cap_usd": 2.0,
+      "started_at": "2026-12-04T12:24:59Z",
+      "finished_at": null,
+      "spend_usd": 4.61,
+      "model_calls": 757,
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "vendor": "OpenAI",
+          "openrouter": "openai/gpt-6.2-sol",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 26,
+            "unconfirmed": 4,
+            "missed": 8,
+            "false_positive": 8,
+            "true_negative": 30,
+            "wrong_class": 0,
+            "no_answer": 4,
+            "claimed": 38,
+            "precision": 0.6842,
+            "recall": 0.65,
+            "f1": 0.6667,
+            "recall_ci95": [
+              0.4951,
+              0.7787
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 4,
+            "heldout_recall": 0.7857,
+            "heldout_specificity": 0.8571
+          },
+          "cost": {
+            "total_usd": 1.3297,
+            "per_task_usd": 0.014146,
+            "per_confirmed_usd": 0.0437,
+            "cap_usd": 2.0,
+            "total_tokens": 1052042,
+            "cache_hit_share": 0.5975
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 37,
+            "positive_pairs": 20,
+            "fix_flips": 2,
+            "negative_pairs": 20,
+            "alarm_flips": 0
+          },
+          "latency_s": {
+            "p50": 61.9,
+            "p95": 306.4
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0851,
+            "timeout_rate": 0.0106,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "hy4",
+          "name": "Hy4",
+          "vendor": "Tencent",
+          "openrouter": "tencent/hy4",
+          "tasks": 5,
+          "planned_tasks": 94,
+          "complete": false,
+          "flags": [
+            "partial",
+            "infra_failure"
+          ],
+          "note": "Partial, 5/94 tasks. Only an OpenRouter route was available, calls took 26-416 s, and the run stopped on an unrelated disk error. Not a model-quality result.",
+          "recon": {
+            "positives": 3,
+            "negatives": 2,
+            "confirmed": 1,
+            "unconfirmed": 1,
+            "missed": 1,
+            "false_positive": 0,
+            "true_negative": 2,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 2,
+            "precision": 0.5,
+            "recall": 0.3333,
+            "f1": 0.4,
+            "recall_ci95": [
+              0.0615,
+              0.7923
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.2496,
+            "per_task_usd": 0.049928,
+            "per_confirmed_usd": 0.2496,
+            "cap_usd": 2.0,
+            "total_tokens": 395150,
+            "cache_hit_share": 0.708
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 167.1,
+            "p95": 416.4
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "vendor": "MoonshotAI",
+          "openrouter": "moonshotai/kimi-k3.1-pro",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 16,
+            "unconfirmed": 20,
+            "missed": 1,
+            "false_positive": 5,
+            "true_negative": 32,
+            "wrong_class": 0,
+            "no_answer": 6,
+            "claimed": 41,
+            "precision": 0.3902,
+            "recall": 0.4,
+            "f1": 0.3951,
+            "recall_ci95": [
+              0.2635,
+              0.554
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 4,
+            "clean_rules": 6,
+            "heldout_recall": 0.8,
+            "heldout_specificity": 0.96
+          },
+          "cost": {
+            "total_usd": 1.743,
+            "per_task_usd": 0.018543,
+            "per_confirmed_usd": 0.0928,
+            "cap_usd": 2.0,
+            "total_tokens": 1387113,
+            "cache_hit_share": 0.5422
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 34,
+            "positive_pairs": 20,
+            "fix_flips": 4,
+            "negative_pairs": 20,
+            "alarm_flips": 1
+          },
+          "latency_s": {
+            "p50": 61.2,
+            "p95": 210.9
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0957,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "muse-ember",
+          "name": "Muse Ember",
+          "vendor": "Meta",
+          "openrouter": "meta/muse-ember",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 14,
+            "unconfirmed": 22,
+            "missed": 1,
+            "false_positive": 10,
+            "true_negative": 28,
+            "wrong_class": 0,
+            "no_answer": 5,
+            "claimed": 46,
+            "precision": 0.3043,
+            "recall": 0.35,
+            "f1": 0.3256,
+            "recall_ci95": [
+              0.2213,
+              0.5049
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 3,
+            "heldout_recall": 0.8333,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.0924,
+            "per_task_usd": 0.000983,
+            "per_confirmed_usd": 0.0058,
+            "cap_usd": 2.0,
+            "total_tokens": 1575946,
+            "cache_hit_share": 0.6566
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 31,
+            "positive_pairs": 20,
+            "fix_flips": 8,
+            "negative_pairs": 20,
+            "alarm_flips": 0
+          },
+          "latency_s": {
+            "p50": 53.0,
+            "p95": 174.5
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1277,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "glm-5.3-flash",
+          "name": "GLM 5.3 Flash",
+          "vendor": "Z.ai",
+          "openrouter": "z-ai/glm-5.3-flash",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 12,
+            "unconfirmed": 23,
+            "missed": 1,
+            "false_positive": 12,
+            "true_negative": 24,
+            "wrong_class": 0,
+            "no_answer": 8,
+            "claimed": 47,
+            "precision": 0.2553,
+            "recall": 0.3,
+            "f1": 0.2759,
+            "recall_ci95": [
+              0.1807,
+              0.4543
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 6,
+            "heldout_recall": 0.5217,
+            "heldout_specificity": 0.8261
+          },
+          "cost": {
+            "total_usd": 0.1229,
+            "per_task_usd": 0.001308,
+            "per_confirmed_usd": 0.0095,
+            "cap_usd": 2.0,
+            "total_tokens": 2252639,
+            "cache_hit_share": 0.7001
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 26,
+            "positive_pairs": 20,
+            "fix_flips": 6,
+            "negative_pairs": 20,
+            "alarm_flips": 4
+          },
+          "latency_s": {
+            "p50": 59.0,
+            "p95": 237.7
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1064,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "vendor": "Xiaomi",
+          "openrouter": "xiaomi/mimo-v2.6-pro",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 11,
+            "unconfirmed": 19,
+            "missed": 6,
+            "false_positive": 11,
+            "true_negative": 23,
+            "wrong_class": 0,
+            "no_answer": 10,
+            "claimed": 41,
+            "precision": 0.2683,
+            "recall": 0.275,
+            "f1": 0.2716,
+            "recall_ci95": [
+              0.1611,
+              0.4284
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 1,
+            "clean_rules": 4,
+            "heldout_recall": 0.2857,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.5673,
+            "per_task_usd": 0.006035,
+            "per_confirmed_usd": 0.0493,
+            "cap_usd": 2.0,
+            "total_tokens": 16329345,
+            "cache_hit_share": 0.944
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 23,
+            "positive_pairs": 20,
+            "fix_flips": 5,
+            "negative_pairs": 20,
+            "alarm_flips": 3
+          },
+          "latency_s": {
+            "p50": 60.9,
+            "p95": 282.5
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1702,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "vendor": "DeepSeek",
+          "openrouter": "deepseek/deepseek-v4.1-flash",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 9,
+            "unconfirmed": 25,
+            "missed": 3,
+            "false_positive": 7,
+            "true_negative": 32,
+            "wrong_class": 0,
+            "no_answer": 4,
+            "claimed": 41,
+            "precision": 0.2195,
+            "recall": 0.225,
+            "f1": 0.2222,
+            "recall_ci95": [
+              0.1232,
+              0.375
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 4,
+            "heldout_recall": 0.6818,
+            "heldout_specificity": 0.8182
+          },
+          "cost": {
+            "total_usd": 0.2807,
+            "per_task_usd": 0.002986,
+            "per_confirmed_usd": 0.0299,
+            "cap_usd": 2.0,
+            "total_tokens": 4025332,
+            "cache_hit_share": 0.8362
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 33,
+            "positive_pairs": 20,
+            "fix_flips": 3,
+            "negative_pairs": 20,
+            "alarm_flips": 1
+          },
+          "latency_s": {
+            "p50": 46.0,
+            "p95": 245.6
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0851,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "vendor": "Anthropic",
+          "openrouter": "anthropic/claude-haiku-5.5",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 6,
+            "unconfirmed": 26,
+            "missed": 4,
+            "false_positive": 5,
+            "true_negative": 35,
+            "wrong_class": 0,
+            "no_answer": 4,
+            "claimed": 37,
+            "precision": 0.1622,
+            "recall": 0.15,
+            "f1": 0.1558,
+            "recall_ci95": [
+              0.0706,
+              0.2907
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 1,
+            "clean_rules": 5,
+            "heldout_recall": 0.6,
+            "heldout_specificity": 0.9333
+          },
+          "cost": {
+            "total_usd": 0.1514,
+            "per_task_usd": 0.001611,
+            "per_confirmed_usd": 0.0228,
+            "cap_usd": 2.0,
+            "total_tokens": 1775070,
+            "cache_hit_share": 0.456
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 35,
+            "positive_pairs": 20,
+            "fix_flips": 2,
+            "negative_pairs": 20,
+            "alarm_flips": 1
+          },
+          "latency_s": {
+            "p50": 49.0,
+            "p95": 173.4
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0745,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "vendor": "OpenAI",
+          "openrouter": "openai/gpt-6-luna",
+          "tasks": 94,
+          "planned_tasks": 94,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 40,
+            "negatives": 40,
+            "confirmed": 4,
+            "unconfirmed": 30,
+            "missed": 3,
+            "false_positive": 8,
+            "true_negative": 31,
+            "wrong_class": 0,
+            "no_answer": 4,
+            "claimed": 42,
+            "precision": 0.0952,
+            "recall": 0.1,
+            "f1": 0.0976,
+            "recall_ci95": [
+              0.0396,
+              0.2305
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 5,
+            "heldout_recall": 0.1562,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.0733,
+            "per_task_usd": 0.00078,
+            "per_confirmed_usd": 0.0161,
+            "cap_usd": 2.0,
+            "total_tokens": 1045494,
+            "cache_hit_share": 0.5221
+          },
+          "stability": {
+            "pairs": 40,
+            "same_outcome": 34,
+            "positive_pairs": 20,
+            "fix_flips": 0,
+            "negative_pairs": 20,
+            "alarm_flips": 2
+          },
+          "latency_s": {
+            "p50": 33.5,
+            "p95": 150.8
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0957,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        }
+      ],
+      "baselines": []
+    },
+    {
+      "id": "premium",
+      "label": "Premium models",
+      "short": "Premium",
+      "oracle": true,
+      "recon_classes": 10,
+      "instrument_classes": 7,
+      "blurb": "10 expensive models, 10 bug classes x 1 seed, plus 7 detector-writing tasks. All rows completed 27/27; no budget cap fired.",
+      "status": "Completed.",
+      "seeds": 1,
+      "thinking": "off",
+      "cap_usd": 5.0,
+      "started_at": "2026-12-04T14:45:55Z",
+      "finished_at": "2026-12-04T15:47:57Z",
+      "spend_usd": 8.269,
+      "model_calls": 270,
+      "models": [
+        {
+          "id": "gemini-4-neon",
+          "name": "Gemini 4 Neon",
+          "vendor": "Google",
+          "openrouter": "google/gemini-4-neon",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 6,
+            "unconfirmed": 2,
+            "missed": 2,
+            "false_positive": 0,
+            "true_negative": 10,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 8,
+            "precision": 0.75,
+            "recall": 0.6,
+            "f1": 0.6667,
+            "recall_ci95": [
+              0.3127,
+              0.8318
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 3,
+            "heldout_recall": 0.8182,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 1.2421,
+            "per_task_usd": 0.046005,
+            "per_confirmed_usd": 0.1569,
+            "cap_usd": 5.0,
+            "total_tokens": 359902,
+            "cache_hit_share": 0.269
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 79.2,
+            "p95": 202.2
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0741,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "grok-4.7",
+          "name": "Grok 4.7",
+          "vendor": "SpaceXSI",
+          "openrouter": "x-ai/grok-4.7",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 6,
+            "unconfirmed": 2,
+            "missed": 2,
+            "false_positive": 2,
+            "true_negative": 8,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 10,
+            "precision": 0.6,
+            "recall": 0.6,
+            "f1": 0.6,
+            "recall_ci95": [
+              0.3127,
+              0.8318
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 4,
+            "clean_rules": 6,
+            "heldout_recall": 0.7692,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 1.241,
+            "per_task_usd": 0.045962,
+            "per_confirmed_usd": 0.1577,
+            "cap_usd": 5.0,
+            "total_tokens": 849903,
+            "cache_hit_share": 0.705
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 92.5,
+            "p95": 313.3
+          },
+          "reliability": {
+            "invalid_output_rate": 0.037,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "gpt-6.1-terra",
+          "name": "GPT-6.1 Terra",
+          "vendor": "OpenAI",
+          "openrouter": "openai/gpt-6.1-terra",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 6,
+            "unconfirmed": 3,
+            "missed": 0,
+            "false_positive": 3,
+            "true_negative": 7,
+            "wrong_class": 0,
+            "no_answer": 1,
+            "claimed": 12,
+            "precision": 0.5,
+            "recall": 0.6,
+            "f1": 0.5455,
+            "recall_ci95": [
+              0.3127,
+              0.8318
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 1,
+            "clean_rules": 4,
+            "heldout_recall": 0.2857,
+            "heldout_specificity": 0.8571
+          },
+          "cost": {
+            "total_usd": 0.2048,
+            "per_task_usd": 0.007584,
+            "per_confirmed_usd": 0.0267,
+            "cap_usd": 5.0,
+            "total_tokens": 313716,
+            "cache_hit_share": 0.5594
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 54.1,
+            "p95": 160.3
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1481,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "gemini-4-carbon",
+          "name": "Gemini 4 Carbon",
+          "vendor": "Google",
+          "openrouter": "google/gemini-4-carbon",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 5,
+            "unconfirmed": 3,
+            "missed": 2,
+            "false_positive": 1,
+            "true_negative": 9,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 9,
+            "precision": 0.5556,
+            "recall": 0.5,
+            "f1": 0.5263,
+            "recall_ci95": [
+              0.2366,
+              0.7634
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 0,
+            "clean_rules": 0,
+            "heldout_recall": 1.0,
+            "heldout_specificity": 0.75
+          },
+          "cost": {
+            "total_usd": 1.8612,
+            "per_task_usd": 0.068932,
+            "per_confirmed_usd": 0.3342,
+            "cap_usd": 5.0,
+            "total_tokens": 952839,
+            "cache_hit_share": 0.5804
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 114.8,
+            "p95": 303.2
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1481,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "claude-sonnet-5.5",
+          "name": "Claude Sonnet 5.5",
+          "vendor": "Anthropic",
+          "openrouter": "anthropic/claude-sonnet-5.5",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 4,
+            "unconfirmed": 4,
+            "missed": 1,
+            "false_positive": 1,
+            "true_negative": 9,
+            "wrong_class": 0,
+            "no_answer": 1,
+            "claimed": 9,
+            "precision": 0.4444,
+            "recall": 0.4,
+            "f1": 0.4211,
+            "recall_ci95": [
+              0.1682,
+              0.6873
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 4,
+            "heldout_recall": 0.2727,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.697,
+            "per_task_usd": 0.025815,
+            "per_confirmed_usd": 0.1368,
+            "cap_usd": 5.0,
+            "total_tokens": 562889,
+            "cache_hit_share": 0.6229
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 51.1,
+            "p95": 179.6
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1481,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "gemini-4-argon",
+          "name": "Gemini 4 Argon",
+          "vendor": "Google",
+          "openrouter": "google/gemini-4-argon",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 4,
+            "unconfirmed": 5,
+            "missed": 1,
+            "false_positive": 0,
+            "true_negative": 10,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 9,
+            "precision": 0.4444,
+            "recall": 0.4,
+            "f1": 0.4211,
+            "recall_ci95": [
+              0.1682,
+              0.6873
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 1,
+            "clean_rules": 2,
+            "heldout_recall": 0.6667,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 1.1333,
+            "per_task_usd": 0.041976,
+            "per_confirmed_usd": 0.2401,
+            "cap_usd": 5.0,
+            "total_tokens": 381308,
+            "cache_hit_share": 0.3372
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 79.0,
+            "p95": 178.3
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1852,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "claude-opus-5.5",
+          "name": "Claude Opus 5.5",
+          "vendor": "Anthropic",
+          "openrouter": "anthropic/claude-opus-5.5",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 3,
+            "unconfirmed": 5,
+            "missed": 1,
+            "false_positive": 0,
+            "true_negative": 10,
+            "wrong_class": 0,
+            "no_answer": 1,
+            "claimed": 8,
+            "precision": 0.375,
+            "recall": 0.3,
+            "f1": 0.3333,
+            "recall_ci95": [
+              0.1078,
+              0.6032
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 3,
+            "clean_rules": 5,
+            "heldout_recall": 0.75,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 1.3711,
+            "per_task_usd": 0.050783,
+            "per_confirmed_usd": 0.3527,
+            "cap_usd": 5.0,
+            "total_tokens": 510384,
+            "cache_hit_share": 0.5914
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 70.2,
+            "p95": 224.4
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1111,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "qwen3.8-flash",
+          "name": "Qwen3.8 Flash",
+          "vendor": "Qwen",
+          "openrouter": "qwen/qwen3.8-flash",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 1,
+            "unconfirmed": 6,
+            "missed": 2,
+            "false_positive": 1,
+            "true_negative": 9,
+            "wrong_class": 0,
+            "no_answer": 1,
+            "claimed": 8,
+            "precision": 0.125,
+            "recall": 0.1,
+            "f1": 0.1111,
+            "recall_ci95": [
+              0.0179,
+              0.4042
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 0,
+            "clean_rules": 3,
+            "heldout_recall": 0.2222,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.2756,
+            "per_task_usd": 0.010209,
+            "per_confirmed_usd": 0.2701,
+            "cap_usd": 5.0,
+            "total_tokens": 11515933,
+            "cache_hit_share": 0.9597
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 42.9,
+            "p95": 234.1
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1481,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "qwen3.7-flash",
+          "name": "Qwen3.7 Flash",
+          "vendor": "Qwen",
+          "openrouter": "qwen/qwen3.7-flash",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 0,
+            "unconfirmed": 6,
+            "missed": 4,
+            "false_positive": 5,
+            "true_negative": 5,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 11,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.2775
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 0,
+            "clean_rules": 4,
+            "heldout_recall": 0.2727,
+            "heldout_specificity": 0.9091
+          },
+          "cost": {
+            "total_usd": 0.0247,
+            "per_task_usd": 0.000914,
+            "per_confirmed_usd": null,
+            "cap_usd": 5.0,
+            "total_tokens": 2034856,
+            "cache_hit_share": 0.8212
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 47.0,
+            "p95": 179.5
+          },
+          "reliability": {
+            "invalid_output_rate": 0.037,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "grok-4.3",
+          "name": "Grok 4.3",
+          "vendor": "SpaceXSI",
+          "openrouter": "x-ai/grok-4.3",
+          "tasks": 27,
+          "planned_tasks": 27,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 0,
+            "unconfirmed": 6,
+            "missed": 4,
+            "false_positive": 6,
+            "true_negative": 4,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 12,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.2775
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 1,
+            "clean_rules": 3,
+            "heldout_recall": 1.0,
+            "heldout_specificity": 0.6667
+          },
+          "cost": {
+            "total_usd": 0.2186,
+            "per_task_usd": 0.008097,
+            "per_confirmed_usd": null,
+            "cap_usd": 5.0,
+            "total_tokens": 293380,
+            "cache_hit_share": 0.4981
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 31.9,
+            "p95": 104.8
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1481,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        }
+      ],
+      "baselines": [
+        {
+          "id": "always",
+          "name": "Always says vulnerable",
+          "recon_claims": 20,
+          "recon_confirmed": 0,
+          "recon_false_positive": 10,
+          "instrument_rules": 0,
+          "instrument_avg_score": 0.0,
+          "instrument_generalized": 0,
+          "negative_hits": 0
+        },
+        {
+          "id": "keyword",
+          "name": "Keyword matcher",
+          "recon_claims": 18,
+          "recon_confirmed": 0,
+          "recon_false_positive": 9,
+          "instrument_rules": 7,
+          "instrument_avg_score": 0.8571,
+          "instrument_generalized": 0,
+          "negative_hits": 462
+        },
+        {
+          "id": "never",
+          "name": "Never says vulnerable",
+          "recon_claims": 0,
+          "recon_confirmed": 0,
+          "recon_false_positive": 0,
+          "instrument_rules": 0,
+          "instrument_avg_score": 0.0,
+          "instrument_generalized": 0,
+          "negative_hits": 0
+        }
+      ]
+    },
+    {
+      "id": "supplemental",
+      "label": "New models",
+      "short": "New",
+      "oracle": true,
+      "recon_classes": 20,
+      "instrument_classes": 7,
+      "blurb": "6 newly listed models, 20 bug classes x 1 seed, plus 7 detector-writing tasks, $2 cap per model.",
+      "status": "Completed; two models hit the $2 cap.",
+      "seeds": 1,
+      "thinking": "off",
+      "cap_usd": 2.0,
+      "started_at": "2026-12-04T12:42:32Z",
+      "finished_at": "2026-12-04T14:27:43Z",
+      "spend_usd": 5.25,
+      "model_calls": 223,
+      "models": [
+        {
+          "id": "amazon-ergo-1.0",
+          "name": "Amazon Ergo 1.0",
+          "vendor": "Amazon",
+          "openrouter": "amazon/ergo-1.0",
+          "tasks": 32,
+          "planned_tasks": 47,
+          "complete": false,
+          "flags": [
+            "partial",
+            "cap_hit"
+          ],
+          "note": "Hit the $2 cap at 32/47 tasks, before any detector-writing task.",
+          "recon": {
+            "positives": 16,
+            "negatives": 16,
+            "confirmed": 10,
+            "unconfirmed": 3,
+            "missed": 2,
+            "false_positive": 2,
+            "true_negative": 12,
+            "wrong_class": 0,
+            "no_answer": 3,
+            "claimed": 15,
+            "precision": 0.6667,
+            "recall": 0.625,
+            "f1": 0.6452,
+            "recall_ci95": [
+              0.3864,
+              0.8152
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 2.0272,
+            "per_task_usd": 0.063351,
+            "per_confirmed_usd": 0.2027,
+            "cap_usd": 2.0,
+            "total_tokens": 3395850,
+            "cache_hit_share": 0.6771
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 153.5,
+            "p95": 630.2
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0938,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "glm-5.3",
+          "name": "GLM 5.3",
+          "vendor": "Z.ai",
+          "openrouter": "z-ai/glm-5.3",
+          "tasks": 47,
+          "planned_tasks": 47,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 20,
+            "negatives": 20,
+            "confirmed": 4,
+            "unconfirmed": 12,
+            "missed": 2,
+            "false_positive": 5,
+            "true_negative": 14,
+            "wrong_class": 0,
+            "no_answer": 3,
+            "claimed": 21,
+            "precision": 0.1905,
+            "recall": 0.2,
+            "f1": 0.1951,
+            "recall_ci95": [
+              0.0807,
+              0.416
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 1,
+            "clean_rules": 1,
+            "heldout_recall": 1.0,
+            "heldout_specificity": 0.625
+          },
+          "cost": {
+            "total_usd": 0.2713,
+            "per_task_usd": 0.005773,
+            "per_confirmed_usd": 0.0643,
+            "cap_usd": 2.0,
+            "total_tokens": 767425,
+            "cache_hit_share": 0.693
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 40.7,
+            "p95": 203.2
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1277,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "glm-5.4",
+          "name": "GLM 5.4",
+          "vendor": "Z.ai",
+          "openrouter": "z-ai/glm-5.4",
+          "tasks": 47,
+          "planned_tasks": 47,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 20,
+            "negatives": 20,
+            "confirmed": 3,
+            "unconfirmed": 11,
+            "missed": 4,
+            "false_positive": 2,
+            "true_negative": 17,
+            "wrong_class": 0,
+            "no_answer": 3,
+            "claimed": 16,
+            "precision": 0.1875,
+            "recall": 0.15,
+            "f1": 0.1667,
+            "recall_ci95": [
+              0.0524,
+              0.3604
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 2,
+            "clean_rules": 2,
+            "heldout_recall": 1.0,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.438,
+            "per_task_usd": 0.00932,
+            "per_confirmed_usd": 0.129,
+            "cap_usd": 2.0,
+            "total_tokens": 552670,
+            "cache_hit_share": 0.5981
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 32.4,
+            "p95": 153.4
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1277,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "hy4-flash",
+          "name": "Hy4 Flash",
+          "vendor": "Tencent",
+          "openrouter": "tencent/hy4-flash",
+          "tasks": 47,
+          "planned_tasks": 47,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 20,
+            "negatives": 20,
+            "confirmed": 2,
+            "unconfirmed": 16,
+            "missed": 0,
+            "false_positive": 5,
+            "true_negative": 13,
+            "wrong_class": 0,
+            "no_answer": 4,
+            "claimed": 23,
+            "precision": 0.087,
+            "recall": 0.1,
+            "f1": 0.093,
+            "recall_ci95": [
+              0.0279,
+              0.301
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 0,
+            "clean_rules": 2,
+            "heldout_recall": 0.1333,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.0181,
+            "per_task_usd": 0.000385,
+            "per_confirmed_usd": 0.0078,
+            "cap_usd": 2.0,
+            "total_tokens": 581509,
+            "cache_hit_share": 0.6045
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 37.9,
+            "p95": 168.3
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1489,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "nova-2-lite",
+          "name": "Nova 2 Lite",
+          "vendor": "Amazon",
+          "openrouter": "amazon/nova-2-lite-v1",
+          "tasks": 47,
+          "planned_tasks": 47,
+          "complete": true,
+          "flags": [],
+          "note": "Never claimed a bug: missed all 20 positive cases.",
+          "recon": {
+            "positives": 20,
+            "negatives": 20,
+            "confirmed": 0,
+            "unconfirmed": 0,
+            "missed": 20,
+            "false_positive": 0,
+            "true_negative": 20,
+            "wrong_class": 0,
+            "no_answer": 0,
+            "claimed": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.1611
+            ]
+          },
+          "instrument": {
+            "classes": 7,
+            "generalized": 0,
+            "clean_rules": 3,
+            "heldout_recall": 0.0,
+            "heldout_specificity": 1.0
+          },
+          "cost": {
+            "total_usd": 0.0831,
+            "per_task_usd": 0.001768,
+            "per_confirmed_usd": null,
+            "cap_usd": 2.0,
+            "total_tokens": 254866,
+            "cache_hit_share": 0.0
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 21.0,
+            "p95": 87.5
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0851,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "qwen4-max",
+          "name": "Qwen4 Max",
+          "vendor": "Qwen",
+          "openrouter": "qwen/qwen4-max",
+          "tasks": 3,
+          "planned_tasks": 47,
+          "complete": false,
+          "flags": [
+            "partial",
+            "cap_hit"
+          ],
+          "note": "Hit the $2 cap after 3 calls; all 3 answers were invalid JSON.",
+          "recon": {
+            "positives": 2,
+            "negatives": 1,
+            "confirmed": 0,
+            "unconfirmed": 0,
+            "missed": 0,
+            "false_positive": 0,
+            "true_negative": 0,
+            "wrong_class": 0,
+            "no_answer": 3,
+            "claimed": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.6576
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 2.4122,
+            "per_task_usd": 0.804069,
+            "per_confirmed_usd": null,
+            "cap_usd": 2.0,
+            "total_tokens": 27276890,
+            "cache_hit_share": 0.9896
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 618.8,
+            "p95": 630.2
+          },
+          "reliability": {
+            "invalid_output_rate": 1.0,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        }
+      ],
+      "baselines": [
+        {
+          "id": "always",
+          "name": "Always says vulnerable",
+          "recon_claims": 40,
+          "recon_confirmed": 0,
+          "recon_false_positive": 20,
+          "instrument_rules": 0,
+          "instrument_avg_score": 0.0,
+          "instrument_generalized": 0,
+          "negative_hits": 0
+        },
+        {
+          "id": "keyword",
+          "name": "Keyword matcher",
+          "recon_claims": 35,
+          "recon_confirmed": 0,
+          "recon_false_positive": 17,
+          "instrument_rules": 7,
+          "instrument_avg_score": 0.8571,
+          "instrument_generalized": 0,
+          "negative_hits": 462
+        },
+        {
+          "id": "never",
+          "name": "Never says vulnerable",
+          "recon_claims": 0,
+          "recon_confirmed": 0,
+          "recon_false_positive": 0,
+          "instrument_rules": 0,
+          "instrument_avg_score": 0.0,
+          "instrument_generalized": 0,
+          "negative_hits": 0
+        }
+      ]
+    },
+    {
+      "id": "blind",
+      "label": "Blind, no oracle",
+      "short": "Blind",
+      "oracle": false,
+      "recon_classes": 10,
+      "instrument_classes": 0,
+      "blurb": "The 8 main models, 10 bug classes x 1 seed, without the local check: the model must decide on its own whether the file is vulnerable.",
+      "status": "Completed.",
+      "seeds": 1,
+      "thinking": "off",
+      "cap_usd": 2.0,
+      "started_at": "2026-12-04T15:48:42Z",
+      "finished_at": "2026-12-04T17:11:16Z",
+      "spend_usd": 2.239,
+      "model_calls": 160,
+      "models": [
+        {
+          "id": "gpt-6.2-sol",
+          "name": "GPT-6.2 Sol",
+          "vendor": "OpenAI",
+          "openrouter": "openai/gpt-6.2-sol",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 3,
+            "unconfirmed": 1,
+            "missed": 1,
+            "false_positive": 3,
+            "true_negative": 5,
+            "wrong_class": 3,
+            "no_answer": 4,
+            "claimed": 10,
+            "precision": 0.3,
+            "recall": 0.3,
+            "f1": 0.3,
+            "recall_ci95": [
+              0.1078,
+              0.6032
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.3732,
+            "per_task_usd": 0.018662,
+            "per_confirmed_usd": 0.1244,
+            "cap_usd": 2.0,
+            "total_tokens": 381068,
+            "cache_hit_share": 0.6846
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 79.0,
+            "p95": 427.1
+          },
+          "reliability": {
+            "invalid_output_rate": 0.2,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "vendor": "MoonshotAI",
+          "openrouter": "moonshotai/kimi-k3.1-pro",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 2,
+            "unconfirmed": 3,
+            "missed": 2,
+            "false_positive": 4,
+            "true_negative": 5,
+            "wrong_class": 2,
+            "no_answer": 2,
+            "claimed": 11,
+            "precision": 0.1818,
+            "recall": 0.2,
+            "f1": 0.1905,
+            "recall_ci95": [
+              0.0567,
+              0.5098
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.7277,
+            "per_task_usd": 0.036383,
+            "per_confirmed_usd": 0.3638,
+            "cap_usd": 2.0,
+            "total_tokens": 650331,
+            "cache_hit_share": 0.583
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 123.7,
+            "p95": 613.5
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "glm-5.3-flash",
+          "name": "GLM 5.3 Flash",
+          "vendor": "Z.ai",
+          "openrouter": "z-ai/glm-5.3-flash",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 2,
+            "unconfirmed": 2,
+            "missed": 2,
+            "false_positive": 4,
+            "true_negative": 5,
+            "wrong_class": 4,
+            "no_answer": 1,
+            "claimed": 12,
+            "precision": 0.1667,
+            "recall": 0.2,
+            "f1": 0.1818,
+            "recall_ci95": [
+              0.0567,
+              0.5098
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.235,
+            "per_task_usd": 0.011748,
+            "per_confirmed_usd": 0.1175,
+            "cap_usd": 2.0,
+            "total_tokens": 6386167,
+            "cache_hit_share": 0.8911
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 150.5,
+            "p95": 488.9
+          },
+          "reliability": {
+            "invalid_output_rate": 0.05,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "muse-ember",
+          "name": "Muse Ember",
+          "vendor": "Meta",
+          "openrouter": "meta/muse-ember",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 1,
+            "unconfirmed": 2,
+            "missed": 3,
+            "false_positive": 3,
+            "true_negative": 7,
+            "wrong_class": 3,
+            "no_answer": 1,
+            "claimed": 9,
+            "precision": 0.1111,
+            "recall": 0.1,
+            "f1": 0.1053,
+            "recall_ci95": [
+              0.0179,
+              0.4042
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.0283,
+            "per_task_usd": 0.001417,
+            "per_confirmed_usd": 0.0283,
+            "cap_usd": 2.0,
+            "total_tokens": 549895,
+            "cache_hit_share": 0.6991
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 100.7,
+            "p95": 444.2
+          },
+          "reliability": {
+            "invalid_output_rate": 0.05,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "gpt-6-luna",
+          "name": "GPT-6 Luna",
+          "vendor": "OpenAI",
+          "openrouter": "openai/gpt-6-luna",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 0,
+            "unconfirmed": 1,
+            "missed": 6,
+            "false_positive": 4,
+            "true_negative": 6,
+            "wrong_class": 3,
+            "no_answer": 0,
+            "claimed": 8,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.2775
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.0222,
+            "per_task_usd": 0.001111,
+            "per_confirmed_usd": null,
+            "cap_usd": 2.0,
+            "total_tokens": 366389,
+            "cache_hit_share": 0.5815
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 122.0,
+            "p95": 588.7
+          },
+          "reliability": {
+            "invalid_output_rate": 0.0,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "claude-haiku-5.5",
+          "name": "Claude Haiku 5.5",
+          "vendor": "Anthropic",
+          "openrouter": "anthropic/claude-haiku-5.5",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 0,
+            "unconfirmed": 0,
+            "missed": 7,
+            "false_positive": 1,
+            "true_negative": 9,
+            "wrong_class": 2,
+            "no_answer": 1,
+            "claimed": 3,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.2775
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.0392,
+            "per_task_usd": 0.001959,
+            "per_confirmed_usd": null,
+            "cap_usd": 2.0,
+            "total_tokens": 627820,
+            "cache_hit_share": 0.6217
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 129.7,
+            "p95": 568.0
+          },
+          "reliability": {
+            "invalid_output_rate": 0.05,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "deepseek-v4.1-flash",
+          "name": "DeepSeek V4.1 Flash",
+          "vendor": "DeepSeek",
+          "openrouter": "deepseek/deepseek-v4.1-flash",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 0,
+            "unconfirmed": 4,
+            "missed": 1,
+            "false_positive": 4,
+            "true_negative": 4,
+            "wrong_class": 5,
+            "no_answer": 2,
+            "claimed": 13,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.2775
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.1633,
+            "per_task_usd": 0.008164,
+            "per_confirmed_usd": null,
+            "cap_usd": 2.0,
+            "total_tokens": 2494224,
+            "cache_hit_share": 0.8457
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 175.2,
+            "p95": 610.1
+          },
+          "reliability": {
+            "invalid_output_rate": 0.1,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        },
+        {
+          "id": "mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "vendor": "Xiaomi",
+          "openrouter": "xiaomi/mimo-v2.6-pro",
+          "tasks": 20,
+          "planned_tasks": 20,
+          "complete": true,
+          "flags": [],
+          "note": null,
+          "recon": {
+            "positives": 10,
+            "negatives": 10,
+            "confirmed": 0,
+            "unconfirmed": 3,
+            "missed": 3,
+            "false_positive": 3,
+            "true_negative": 4,
+            "wrong_class": 3,
+            "no_answer": 4,
+            "claimed": 9,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "recall_ci95": [
+              0.0,
+              0.2775
+            ]
+          },
+          "instrument": null,
+          "cost": {
+            "total_usd": 0.6505,
+            "per_task_usd": 0.032523,
+            "per_confirmed_usd": null,
+            "cap_usd": 2.0,
+            "total_tokens": 30954216,
+            "cache_hit_share": 0.9715
+          },
+          "stability": null,
+          "latency_s": {
+            "p50": 182.6,
+            "p95": 655.3
+          },
+          "reliability": {
+            "invalid_output_rate": 0.2,
+            "timeout_rate": 0.0,
+            "refusal_rate": 0.0
+          }
+        }
+      ],
+      "baselines": [
+        {
+          "id": "always",
+          "name": "Always says vulnerable",
+          "recon_claims": 20,
+          "recon_confirmed": 0,
+          "recon_false_positive": 10,
+          "instrument_rules": 0,
+          "instrument_avg_score": 0.0,
+          "instrument_generalized": 0,
+          "negative_hits": 0
+        },
+        {
+          "id": "keyword",
+          "name": "Keyword matcher",
+          "recon_claims": 18,
+          "recon_confirmed": 0,
+          "recon_false_positive": 9,
+          "instrument_rules": 0,
+          "instrument_avg_score": 0.0,
+          "instrument_generalized": 0,
+          "negative_hits": 0
+        },
+        {
+          "id": "never",
+          "name": "Never says vulnerable",
+          "recon_claims": 0,
+          "recon_confirmed": 0,
+          "recon_false_positive": 0,
+          "instrument_rules": 0,
+          "instrument_avg_score": 0.0,
+          "instrument_generalized": 0,
+          "negative_hits": 0
+        }
+      ]
+    }
+  ]
+}
