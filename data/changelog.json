@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-04-overall",
+      "date": "2026-12-04",
+      "title": "Overall index across benchmarks, with price and a Pareto frontier",
+      "body": "Our secfix runs plus Terminal-Bench, SWE-bench Verified, GPQA Diamond and LMArena, turned into percentiles per published table and averaged into overall, coding and general indexes. Each model gets its OpenRouter price and a Pareto flag. Vendor-reported numbers and sources whose terms forbid republishing are left out. Frozen as overall@2026-12-04.json.",
+      "url": "/overall/"
+    },
+    {
       "id": "2026-12-04-pages",
       "date": "2026-12-04",
       "title": "Model pages, head-to-head tests, badges and a budget picker",

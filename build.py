@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import bisect
 import hashlib
 import html
 import json
@@ -9,6 +10,7 @@ import random
 import re
 import shutil
 import subprocess
+import urllib.parse
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -55,6 +57,14 @@ SCOPE = (
 
 def esc(value):
     return html.escape("" if value is None else str(value), quote=True)
+
+
+VENDOR_FORMERLY = {"SpaceXSI": "xAI"}
+
+
+def vlabel(vendor):
+    old = VENDOR_FORMERLY.get(vendor or "")
+    return f"{vendor} ({old})" if old else (vendor or "")
 
 
 def f1(m):
@@ -450,6 +460,10 @@ def place_labels(pts, pos, strong, bounds):
             (cx - 9, cy + 15, "end"),
             (cx, cy - 11, "middle"),
             (cx, cy + 20, "middle"),
+            (cx + 9, cy - 21, "start"),
+            (cx + 9, cy + 29, "start"),
+            (cx - 9, cy - 21, "end"),
+            (cx - 9, cy + 29, "end"),
         ):
             x0 = tx if anchor == "start" else tx - w if anchor == "end" else tx - w / 2
             box = (x0, ty - h + 2, x0 + w, ty + 3)
@@ -1032,7 +1046,7 @@ def render_table(arm):
         lo, hi = r["recall_ci95"]
         cells = [
             f'<th scope="row" class="text" data-v="{esc(m["name"].lower())}"><div class="model"><a class="mname" href="{model_url(m["id"])}">{esc(m["name"])}</a>'
-            f'<span class="vendor">{esc(m["vendor"] or "")}</span></div><div class="tags">{"".join(tags)}</div>{note}</th>',
+            f'<span class="vendor">{esc(vlabel(m["vendor"]))}</span></div><div class="tags">{"".join(tags)}</div>{note}</th>',
             f'<td class="num" data-v="{f1(m):.4f}" title="95% interval {fmt_ci(m["derived"]["f1_ci95"])}"><span class="f1">{fmt_f(r["f1"])}</span>{bar(r["f1"])}</td>',
             f'<td class="num" data-v="{(r["recall"] or 0):.4f}">{r["confirmed"]}<span class="of">/{r["positives"]}</span></td>',
             f'<td class="num" data-v="{r["false_positive"] / max(r["negatives"], 1):.4f}">{r["false_positive"]}<span class="of">/{r["negatives"]}</span></td>',
@@ -1397,7 +1411,7 @@ def model_page(ctx, e):
     arm0, m0 = e["primary"]
     runs = e["runs"]
     lead = (
-        f'{e["name"]} by {e["vendor"]}, tested in {len(runs)} run{"s" if len(runs) > 1 else ""} of the security bug-fix benchmark '
+        f'{e["name"]} by {vlabel(e["vendor"])}, tested in {len(runs)} run{"s" if len(runs) > 1 else ""} of the security bug-fix benchmark '
         f'({", ".join(a["id"] for a, _ in runs)}). ' + model_summary(arm0, m0)
     )
     if m0["complete"]:
@@ -1453,7 +1467,7 @@ def model_page(ctx, e):
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / <a href="/models/">Models</a></p>
-  <p class="eyebrow">{esc(e["vendor"] or "")} &middot; {esc(e["openrouter"] or "")}</p>
+  <p class="eyebrow">{esc(vlabel(e["vendor"]))} &middot; {esc(e["openrouter"] or "")}</p>
   <h1>{esc(e["name"])}</h1>
   <p class="lead">{esc(lead)}</p>
   <p class="fine">Runs: {jump}. Runs differ in harness revision and task set: compare models within one run only.</p>
@@ -1469,7 +1483,7 @@ def model_page(ctx, e):
         rank, n = run_rank(arm0, m0)
         r = m0["recon"]
         og = render_og(og_svg(
-            f'{bench["id"].upper()} / {arm0["id"].upper()} RUN', [e["name"]], f'{e["vendor"]}: security bug fixing, graded by a local check',
+            f'{bench["id"].upper()} / {arm0["id"].upper()} RUN', [e["name"]], f'{vlabel(e["vendor"])}: security bug fixing, graded by a local check',
             [("F1", fmt_f(r["f1"])), ("Rank", f"#{rank} of {n}"), ("False alarms", f'{r["false_positive"]}/{r["negatives"]}'), ("Run cost", fmt_usd(cost(m0)))],
             f'{ctx["host"]}{model_url(e["id"])}',
         ), f'og/models/{e["id"]}.png')
@@ -1691,7 +1705,7 @@ def models_index(ctx):
     for e in sorted(cat.values(), key=lambda e: e["name"].lower()):
         cells = [
             f'<th scope="row" class="text" data-v="{esc(e["name"].lower())}"><a class="mname" href="{model_url(e["id"])}">{esc(e["name"])}</a></th>',
-            f'<td class="text" data-v="{esc((e["vendor"] or "").lower())}">{esc(e["vendor"] or "")}</td>',
+            f'<td class="text" data-v="{esc((e["vendor"] or "").lower())}">{esc(vlabel(e["vendor"]))}</td>',
         ]
         runs = {a["id"]: m for a, m in e["runs"]}
         for a in arms:
@@ -1965,6 +1979,479 @@ def render_picker(bench):
 <noscript><p class="fine">The picker needs JavaScript. The same data is in <a href="{API}/models.json">models.json</a>.</p></noscript>"""
 
 
+MIN_GROUP = 5
+MIN_FAMILIES = 2
+OUTPUT_WEIGHT = 3
+KIND_ORDER = {"official-leaderboard": 0, "independent-eval": 1, "vendor-card": 2}
+INDEXES = [("overall", "Overall", None), ("coding", "Coding", "coding"), ("general", "General", "general")]
+SECFIX_FAMILY = {
+    "id": "secfix",
+    "name": "Security bug fixing (secfix-v2, this site)",
+    "short": "secfix",
+    "group": "coding",
+    "unit": "f1",
+    "url": "/",
+}
+NOT_USED = [{
+    "name": "Artificial Analysis Intelligence Index",
+    "url": "https://artificialanalysis.ai/",
+    "reason": "Its terms do not allow republishing the numbers, so it is not part of this index and none of its data is here. Look it up at the source.",
+}]
+OVERALL_CAVEATS = [
+    "A percentile is a rank among the models listed here, not a score on the benchmark. Adding or removing a model can move every percentile.",
+    "Models are scored on different subsets of benchmarks. Compare the family count before comparing two indexes.",
+    "External numbers come from their publishers with different harnesses, agents and reasoning settings. Only the secfix family was run here.",
+    "A dated snapshot (for example DeepSeek V4 Pro 0813) is listed as its own model with its own OpenRouter price. A leaderboard row for an undated name counts for the model that name points to on OpenRouter.",
+    "There is no confidence interval on the index. Treat gaps of a few points as noise.",
+    "Price is the OpenRouter list price per token, not the cost of a task: models that think longer cost more than the price suggests.",
+]
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9.]+", "-", name.lower()).strip("-")
+
+
+def vkey(v):
+    return tuple((0, int(p)) if p.isdigit() else (1, p) for p in re.findall(r"\d+|[a-z]+", (v or "").lower()))
+
+
+def midrank_pct(values):
+    order = sorted(values)
+    n = len(order)
+    return [(bisect.bisect_left(order, v) + bisect.bisect_right(order, v) - 1) / 2 / (n - 1) * 100 for v in values]
+
+
+def row_pref(r):
+    return (KIND_ORDER.get(r.get("source_kind"), 9), -r["score"])
+
+
+def ordered_versions(fam, present):
+    pref = [v for v in fam.get("versions") or [] if v in present]
+    return pref + sorted((v for v in present if v not in pref), key=vkey, reverse=True)
+
+
+def host_of(url):
+    host = urllib.parse.urlparse(url or "").netloc.lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def norm_name(s):
+    return re.sub(r"[^a-z0-9.]+", " ", (s or "").lower()).strip()
+
+
+class Registry:
+    def __init__(self):
+        self.overrides = json.loads((DATA / "models.json").read_text())["models"]
+        snaps = sorted((DATA / "external").glob("openrouter-*.json"))
+        self.openrouter = json.loads(snaps[-1].read_text()) if snaps else {"models": {}, "date": None, "source": None}
+        self.by_name = {}
+        for s, m in self.openrouter["models"].items():
+            if not s.endswith(":free"):
+                self.by_name.setdefault(norm_name(m["name"]), []).append(s)
+        self.by_slug = {o["openrouter"]: n for n, o in self.overrides.items() if o.get("openrouter")}
+
+    def name_for(self, row):
+        s = row.get("openrouter")
+        if s:
+            return self.by_slug.get(s) or (self.openrouter["models"].get(s) or {}).get("name") or row.get("model")
+        return row.get("model")
+
+    def resolve(self, name):
+        o = self.overrides.get(name, {})
+        if "openrouter" in o:
+            s = o["openrouter"]
+        else:
+            hits = self.by_name.get(norm_name(name), [])
+            s = hits[0] if len(hits) == 1 else None
+        m = self.openrouter["models"].get(s or "") or {}
+        return {"vendor": o.get("vendor") or m.get("vendor"), "openrouter": s, "canonical": o.get("canonical"), "price": m,
+                "matched": "manual" if name in self.overrides else "auto" if s else None}
+
+
+def load_scores():
+    path = DATA / "external" / "scores.json"
+    return json.loads(path.read_text()) if path.exists() else {"version": None, "families": [], "sources": {}, "rows": []}
+
+
+def usable_rows(scores, reg):
+    sources = scores.get("sources", {})
+    fams = {f["id"] for f in scores.get("families", [])}
+    out, dropped = [], {}
+    for r in scores.get("rows", []):
+        host = host_of(r.get("source_url"))
+        src = sources.get(host)
+        reason = None
+        if not reg.name_for(r):
+            reason = "no model name"
+        elif r.get("bench") not in fams:
+            reason = "unknown family"
+        elif not src:
+            reason = f"source {host} has no terms review"
+        elif src.get("verdict") == "no":
+            reason = f"source {host} terms: no"
+        elif r.get("source_kind") == "vendor-card":
+            reason = "vendor-reported"
+        elif not isinstance(r.get("score"), (int, float)):
+            reason = "no numeric score"
+        if reason:
+            dropped[reason] = dropped.get(reason, 0) + 1
+        else:
+            out.append(dict(r, model=reg.name_for(r)))
+    for reason, n in sorted(dropped.items()):
+        print(f"overall: dropped {n} row(s): {reason}")
+    return out
+
+
+def secfix_scores(bench, base):
+    out = {}
+    for arm in bench["arms"]:
+        done = [m for m in arm["models"] if m["complete"]]
+        if len(done) < MIN_GROUP:
+            continue
+        for m, p in zip(done, midrank_pct([f1(m) for m in done])):
+            if m["name"] in out:
+                continue
+            out[m["name"]] = {
+                "version": arm["id"], "value": m["recon"]["f1"], "unit": "f1", "percentile": round(p, 1), "group_n": len(done),
+                "variant": "thinking off, OpenRouter", "source_url": f"{base}/models/{m['id']}/#run-{arm['id']}", "source_kind": "this-site",
+                "published": bench["date"],
+            }
+    return out
+
+
+def family_scores(rows, fam):
+    fid = fam["id"]
+    by_version = {}
+    for r in rows:
+        if r["bench"] != fid:
+            continue
+        cur = by_version.setdefault(r.get("version") or "", {})
+        if r["model"] not in cur or row_pref(r) < row_pref(cur[r["model"]]):
+            cur[r["model"]] = r
+    groups = {}
+    for ver, picked in by_version.items():
+        if len(picked) < MIN_GROUP:
+            continue
+        names = list(picked)
+        groups[ver] = dict(zip(names, midrank_pct([picked[n]["score"] for n in names])))
+    out = {}
+    for ver in ordered_versions(fam, groups):
+        for name, p in groups[ver].items():
+            if name in out:
+                continue
+            r = by_version[ver][name]
+            out[name] = {
+                "version": ver or None, "value": r["score"], "unit": r.get("unit"), "percentile": round(p, 1), "group_n": len(groups[ver]),
+                "variant": r.get("variant"), "source_url": r["source_url"], "source_kind": r.get("source_kind"), "published": r.get("published"),
+            }
+    versions = [{"version": v or None, "models": len(by_version[v]), "used": v in groups} for v in ordered_versions(fam, by_version)]
+    return out, versions
+
+
+def blended(p):
+    if not p or p.get("input_usd_per_m") is None or p.get("output_usd_per_m") is None:
+        return None
+    return round(p["input_usd_per_m"] + OUTPUT_WEIGHT * p["output_usd_per_m"], 4)
+
+
+def index_front(models, key):
+    pts = sorted(
+        (m for m in models if m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0),
+        key=lambda m: (m["price"]["blended_usd"], -m["indexes"][key]["score"]),
+    )
+    front, best = [], -1.0
+    for m in pts:
+        if m["indexes"][key]["score"] > best:
+            front.append(m)
+            best = m["indexes"][key]["score"]
+    return front
+
+
+def overall_doc(bench, cat, site, generated):
+    base = site["url"].rstrip("/")
+    reg = Registry()
+    scores = load_scores()
+    rows = usable_rows(scores, reg)
+    families = [dict(SECFIX_FAMILY, url=base + "/")]
+    per_family = {"secfix": secfix_scores(bench, base)}
+    versions = {"secfix": [{"version": a["id"], "models": sum(1 for m in a["models"] if m["complete"]),
+                            "used": sum(1 for m in a["models"] if m["complete"]) >= MIN_GROUP} for a in bench["arms"]]}
+    for fam in scores.get("families", []):
+        per_family[fam["id"]], versions[fam["id"]] = family_scores(rows, fam)
+        families.append({k: fam.get(k) for k in ("id", "name", "short", "group", "unit", "url", "note")})
+    for fam in families:
+        taken = {sc["version"] for sc in per_family[fam["id"]].values()}
+        fam["versions"] = [dict(v, used=v["version"] in taken) for v in versions[fam["id"]]]
+        fam["models_scored"] = len(per_family[fam["id"]])
+    group_of = {f["id"]: f["group"] for f in families}
+    cat_ids = {e["name"]: e["id"] for e in cat.values()}
+    names = sorted({n for fs in per_family.values() for n in fs}, key=str.lower)
+    unmatched = []
+    models = []
+    for name in names:
+        info = reg.resolve(name)
+        if info["matched"] is None:
+            unmatched.append(name)
+        mid = cat_ids.get(name) or slug(name)
+        fams = {fid: per_family[fid][name] for fid in per_family if name in per_family[fid]}
+        indexes = {}
+        for key, _, grp in INDEXES:
+            used = [fid for fid in fams if grp is None or group_of[fid] == grp]
+            ok = len(used) >= MIN_FAMILIES
+            indexes[key] = {
+                "score": round(sum(fams[f]["percentile"] for f in used) / len(used), 1) if ok else None,
+                "families": len(used),
+            }
+        pr = info["price"]
+        models.append({
+            "id": mid,
+            "model": name,
+            "vendor": info["vendor"],
+            "openrouter": info["openrouter"],
+            "canonical": info["canonical"],
+            "matched": info["matched"],
+            "page": f"{base}/models/{mid}/" if name in cat_ids else None,
+            "indexes": indexes,
+            "price": {
+                "input_usd_per_m": pr.get("input_usd_per_m"),
+                "output_usd_per_m": pr.get("output_usd_per_m"),
+                "blended_usd": blended(pr),
+                "context": pr.get("context"),
+            },
+            "scores": fams,
+        })
+    if unmatched:
+        print(f"overall: no OpenRouter match for {len(unmatched)} model(s): {', '.join(unmatched)}; add them to data/models.json")
+    fronts = {key: [m["id"] for m in index_front(models, key)] for key, _, _ in INDEXES}
+    for m in models:
+        m["pareto"] = {key: m["id"] in ids for key, ids in fronts.items()}
+    models.sort(key=lambda m: (m["indexes"]["overall"]["score"] is None, -(m["indexes"]["overall"]["score"] or 0), m["model"].lower()))
+    src_list = [{"host": h, **s} for h, s in sorted(scores.get("sources", {}).items())]
+    return {
+        "schema": SCHEMA,
+        "generated_at": generated,
+        "version": scores.get("version"),
+        "scope": "A cross-benchmark index for the models on this site: our security bug-fix runs plus public coding and reasoning leaderboards, turned into percentiles and averaged.",
+        "method": {
+            "percentile": f"Within each benchmark family and version, models are ranked by score among the models listed here; percentile = midrank / (n - 1) * 100, ties share a midrank. A version counts only with at least {MIN_GROUP} models.",
+            "row_choice": "A version is one published table: one benchmark release from one publisher. When a model has several rows in it (agents, reasoning settings), the best score counts, as on the leaderboards themselves. Vendor-reported numbers are not used: each vendor picks its own scaffold and settings.",
+            "version_choice": "Each model uses the first version in the family's preference order that has enough models: the official leaderboard first, then independent evaluators, newest release first. Versions are never mixed inside one percentile.",
+            "secfix": f"Percentile of F1 among complete models in the model's first run with at least {MIN_GROUP} complete models. Runs used different harness revisions, so each run is its own group.",
+            "indexes": {key: (f"Mean percentile over every family the model has, at least {MIN_FAMILIES}." if grp is None else f"Mean percentile over the {grp} families the model has, at least {MIN_FAMILIES}: " + ", ".join(f["id"] for f in families if f["group"] == grp) + ".") for key, _, grp in INDEXES},
+            "price": f"blended_usd = input + {OUTPUT_WEIGHT} x output, OpenRouter list prices in USD per million tokens on {reg.openrouter.get('date')}.",
+            "pareto": "Per index: sorted by blended price, a model is on the frontier when no cheaper model has a higher index.",
+            "min_group": MIN_GROUP,
+            "min_families": MIN_FAMILIES,
+            "output_weight": OUTPUT_WEIGHT,
+        },
+        "license": "Index values and secfix numbers: CC BY 4.0. Third-party scores stay under their publishers' terms; each row links its source.",
+        "caveats": OVERALL_CAVEATS,
+        "not_used": NOT_USED + scores.get("not_used", []),
+        "families": families,
+        "sources": src_list,
+        "prices": {"source": reg.openrouter.get("source"), "date": reg.openrouter.get("date")},
+        "ids": "openrouter is the OpenRouter slug; canonical is the models.dev canonical id where known; matched is manual when the slug comes from data/models.json in the source repository and auto when it comes from an exact name match in the OpenRouter model list.",
+        "models": models,
+        "pareto": fronts,
+    }
+
+
+OVERALL_CSV_HEAD = ["model", "id", "vendor", "openrouter", "canonical", "overall", "overall_families", "coding", "coding_families",
+                    "general", "general_families", "blended_usd", "input_usd_per_m", "output_usd_per_m", "pareto_overall"]
+
+
+def overall_csv(doc):
+    fids = [f["id"] for f in doc["families"]]
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(OVERALL_CSV_HEAD + [x for fid in fids for x in (f"{fid}_value", f"{fid}_version", f"{fid}_percentile")])
+    for m in doc["models"]:
+        ix, pr = m["indexes"], m["price"]
+        row = [m["model"], m["id"], m["vendor"], m["openrouter"], m["canonical"],
+               ix["overall"]["score"], ix["overall"]["families"], ix["coding"]["score"], ix["coding"]["families"],
+               ix["general"]["score"], ix["general"]["families"], pr["blended_usd"], pr["input_usd_per_m"], pr["output_usd_per_m"],
+               m["pareto"]["overall"]]
+        for fid in fids:
+            s = m["scores"].get(fid) or {}
+            row += [s.get("value"), s.get("version"), s.get("percentile")]
+        w.writerow(["" if v is None else v for v in row])
+    return buf.getvalue()
+
+
+def fmt_price(x):
+    if x is None:
+        return "-"
+    return f"${x:,.0f}" if x >= 100 else f"${x:,.1f}" if x >= 10 else f"${x:,.2f}"
+
+
+def overall_tip(doc, m, key):
+    ix = m["indexes"]
+    rows = [[label, f'{ix[k]["score"]:.1f} ({ix[k]["families"]} benchmarks)' if ix[k]["score"] is not None else f'- ({ix[k]["families"]})'] for k, label, _ in INDEXES]
+    rows.append(["Price, in + 3 x out", fmt_price(m["price"]["blended_usd"]) + " per M"])
+    return rows
+
+
+def render_overall_chart(doc, key, label):
+    pts = [m for m in doc["models"] if m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0]
+    if len(pts) < 2:
+        return ""
+    for m in pts:
+        m["name"] = m["model"]
+    W, H = 720, 380
+    ml, mr, mt, mb = 52, 28, 18, 46
+    xs = [m["price"]["blended_usd"] for m in pts]
+    lo, hi = min(xs) / 1.6, max(xs) * 1.6
+    pw, ph = W - ml - mr, H - mt - mb
+    front = set(doc["pareto"][key])
+
+    def X(v):
+        return ml + (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * pw
+
+    def Y(v):
+        return mt + ph - v / 100 * ph
+
+    def pos(m):
+        return X(m["price"]["blended_usd"]), Y(m["indexes"][key]["score"])
+
+    cid = f"ov-{key}"
+    out = svg_open(cid, W, H, f"{label} index against OpenRouter price")
+    for y in range(0, 101, 20):
+        yy = Y(y)
+        out.append(f'<line class="{"axis" if y == 0 else "grid"}" x1="{ml}" x2="{W - mr}" y1="{yy:.1f}" y2="{yy:.1f}"/>')
+        out.append(f'<text class="tick" x="{ml - 8}" y="{yy + 4:.1f}" text-anchor="end">{y}</text>')
+    for t in nice_log_ticks(lo, hi):
+        xx = X(t)
+        out.append(f'<line class="grid" x1="{xx:.1f}" x2="{xx:.1f}" y1="{mt}" y2="{mt + ph}"/>')
+        out.append(f'<text class="tick" x="{xx:.1f}" y="{mt + ph + 18}" text-anchor="middle">{esc(fmt_tick(t))}</text>')
+    out.append(f'<text class="axis-label" x="{ml + pw / 2:.1f}" y="{H - 6}" text-anchor="middle">Price: input + 3 x output, USD per million tokens, log scale</text>')
+    out.append(f'<text class="axis-label" x="14" y="{mt + ph / 2:.1f}" text-anchor="middle" transform="rotate(-90 14 {mt + ph / 2:.1f})">{esc(label)} index, mean percentile</text>')
+    line = sorted((m for m in pts if m["id"] in front), key=lambda m: m["price"]["blended_usd"])
+    if len(line) > 1:
+        out.append('<polyline class="frontier" points="' + " ".join(f"{pos(m)[0]:.1f},{pos(m)[1]:.1f}" for m in line) + '"/>')
+    for m in sorted(pts, key=lambda m: m["id"] in front):
+        x, y = pos(m)
+        out.append(f'<circle class="pt {"pt-front" if m["id"] in front else "pt-dom"}" cx="{x:.1f}" cy="{y:.1f}" r="5"/>')
+    out.extend(place_labels(pts, pos, lambda m: m["id"] in front, (ml - 6, mt, W - 4, mt + ph)))
+    for m in pts:
+        x, y = pos(m)
+        s = m["indexes"][key]["score"]
+        title = m["model"] + ("  -  Pareto" if m["id"] in front else "")
+        aria = f'{m["model"]}: {label.lower()} index {s:.1f}, price {fmt_price(m["price"]["blended_usd"])}'
+        out.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="13" tabindex="0" aria-label="{esc(aria)}" {tip_attr(title, overall_tip(doc, m, key))}/>')
+    out.append("</svg>")
+    for m in pts:
+        m.pop("name", None)
+    return "\n".join(out)
+
+
+def overall_page(ctx, doc, archive):
+    fams = doc["families"]
+    scored = [m for m in doc["models"] if m["indexes"]["overall"]["score"] is not None]
+    tabs, panels = [], []
+    for i, (key, label, _) in enumerate(INDEXES):
+        chart = render_overall_chart(doc, key, label)
+        if not chart:
+            continue
+        sel = "true" if not tabs else "false"
+        n = sum(1 for m in doc["models"] if m["indexes"][key]["score"] is not None)
+        tabs.append(f'<button type="button" role="tab" id="tab-{key}" aria-controls="run-{key}" aria-selected="{sel}" data-run="{key}">{esc(label)}<span class="tab-n">{n}</span></button>')
+        panels.append(f"""
+<section class="run" role="tabpanel" id="run-{key}" aria-labelledby="tab-{key}" data-run="{key}">
+  <p class="run-blurb">{esc(doc["method"]["indexes"][key])}</p>
+  <figure class="chart">
+    <figcaption>
+      <span class="chart-title">{esc(label)} index vs price</span>
+      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Pareto frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated</span>
+    </figcaption>
+    {chart}
+  </figure>
+</section>""")
+    head = (
+        '<th scope="col" class="text"><button type="button" class="sort" data-type="text">Model</button></th>'
+        + "".join(f'<th scope="col" class="num"><button type="button" class="sort" data-type="num">{esc(label)}</button></th>' for _, label, _ in INDEXES)
+        + '<th scope="col" class="num" title="input + 3 x output, USD per million tokens"><button type="button" class="sort" data-type="num">Price</button></th>'
+        + "".join(f'<th scope="col" class="num" title="{esc(f["name"])}"><button type="button" class="sort" data-type="num">{esc(f["short"])}</button></th>' for f in fams)
+    )
+    body_rows = []
+    for m in doc["models"]:
+        name = f'<a class="mname" href="{model_url(m["id"])}">{esc(m["model"])}</a>' if m["page"] else f'<span class="mname">{esc(m["model"])}</span>'
+        tag = '<span class="tag tag-front">Pareto</span>' if m["pareto"]["overall"] else ""
+        cells = [f'<th scope="row" class="text" data-v="{esc(m["model"].lower())}"><div class="model">{name}<span class="vendor">{esc(vlabel(m["vendor"]))}</span></div><div class="tags">{tag}</div></th>']
+        for key, _, _ in INDEXES:
+            ix = m["indexes"][key]
+            if ix["score"] is None:
+                cells.append(f'<td class="num" data-v="-1" title="{ix["families"]} of {MIN_FAMILIES} required benchmark families"><span class="of">- &middot;{ix["families"]}</span></td>')
+            else:
+                cells.append(f'<td class="num" data-v="{ix["score"]:.1f}">{ix["score"]:.1f}<span class="of"> &middot;{ix["families"]}</span></td>')
+        b = m["price"]["blended_usd"]
+        cells.append(f'<td class="num" data-v="{b if b is not None else 1e9}">{esc(fmt_price(b))}</td>')
+        for f in fams:
+            s = m["scores"].get(f["id"])
+            if not s:
+                cells.append('<td class="num" data-v="-1"></td>')
+                continue
+            val = f'{s["value"]:.3f}' if s["unit"] == "f1" else f'{s["value"]:.0f}' if s["unit"] == "elo" else f'{s["value"]:.1f}'
+            tip = f'{f["name"]} {s["version"] or ""}: {val}{"%" if s["unit"] == "percent" else ""}, percentile {s["percentile"]:.0f} of {s["group_n"]} models'
+            cells.append(f'<td class="num" data-v="{s["percentile"]:.1f}" title="{esc(tip)}"><a href="{esc(s["source_url"])}" rel="noopener">{val}</a><span class="of"> p{s["percentile"]:.0f}</span></td>')
+        body_rows.append(f'<tr>{"".join(cells)}</tr>')
+    fam_rows = []
+    for f in fams:
+        used = ", ".join(v["version"] or "unversioned" for v in f["versions"] if v["used"]) or "none yet"
+        fam_rows.append(
+            f'<tr><th scope="row" class="text"><a href="{esc(f["url"])}" rel="noopener">{esc(f["name"])}</a></th>'
+            f'<td class="text">{esc(f["group"])}</td><td class="text">{esc(used)}</td><td class="num">{f["models_scored"]}</td></tr>'
+        )
+    src_rows = "".join(
+        f'<tr><th scope="row" class="text"><a href="{esc(s.get("terms_url") or s.get("url") or "")}" rel="noopener">{esc(s.get("name") or s["host"])}</a></th>'
+        f'<td class="text">{esc(s.get("verdict"))}</td><td class="text">{esc(" ".join(x for x in (f'"{s["quote"]}"' if s.get("quote") else "", s.get("note") or "") if x))}</td></tr>'
+        for s in doc["sources"]
+    )
+    src_block = ""
+    if src_rows:
+        src_block = f"""
+  <h3>Sources and their terms</h3>
+  <div class="table-wrap"><table class="mini"><caption class="sr-only">Sources and their republishing terms</caption>
+  <thead><tr><th scope="col">Source</th><th scope="col">Republishing</th><th scope="col">From its terms</th></tr></thead><tbody>{src_rows}</tbody></table></div>"""
+    not_used = "".join(f'<li><a href="{esc(x["url"])}" rel="noopener">{esc(x["name"])}</a>: {esc(x["reason"])}</li>' for x in doc["not_used"])
+    caveats = "".join(f"<li>{esc(c)}</li>" for c in doc["caveats"])
+    chart_block = ""
+    if tabs:
+        chart_block = f"""
+<section class="wrap block results" aria-label="Index against price">
+  <div class="tabs" role="tablist" aria-label="Indexes">{"".join(tabs)}</div>
+  {"".join(panels)}
+</section>"""
+    arch = f' Cite the frozen copy: <a href="{esc(archive)}">{esc(archive.rsplit("/", 1)[-1])}</a>.' if archive else ""
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / Overall</p>
+  <p class="eyebrow">Overall &middot; {len(fams)} benchmark families</p>
+  <h1>One index across benchmarks</h1>
+  <p class="lead">Our security bug-fix runs plus public coding and reasoning leaderboards. Each score becomes a percentile among the models listed here, and the index is the mean of those percentiles. {len(scored)} of {len(doc["models"])} models have at least {MIN_FAMILIES} benchmark families.</p>
+  <p class="fine">Data: <a href="/api/v1/overall.json">overall.json</a>, <a href="/api/v1/overall.csv">overall.csv</a>.{arch}</p>
+</section>
+{chart_block}
+<section class="wrap block">
+  <h2>All models</h2>
+  <div class="table-wrap"><table class="results overall"><caption class="sr-only">Index and per-benchmark scores per model</caption>
+  <thead><tr>{head}</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>
+  <p class="fine">Index cells: mean percentile, then the number of benchmark families behind it. Benchmark cells: the published score, linked to its source, then its percentile. Sorting a benchmark column sorts by percentile. Click a header to sort.</p>
+</section>
+<section class="wrap block">
+  <h2>How it is computed</h2>
+  <ul class="fine">{"".join(f"<li>{esc(doc['method'][k])}</li>" for k in ("percentile", "row_choice", "version_choice", "secfix", "price", "pareto"))}</ul>
+  <h3>Read with care</h3>
+  <ul class="fine">{caveats}</ul>
+  <h3>Benchmark families</h3>
+  <div class="table-wrap"><table class="mini"><caption class="sr-only">Benchmark families in the index</caption>
+  <thead><tr><th scope="col">Family</th><th scope="col">Group</th><th scope="col">Versions used</th><th scope="col" class="num">Models</th></tr></thead><tbody>{"".join(fam_rows)}</tbody></table></div>
+  {src_block}
+  <h3>Not included</h3>
+  <ul class="fine">{not_used}</ul>
+</section>"""
+    write_page(ctx, "/overall/", "Overall LLM index across benchmarks, with price", f"A cross-benchmark percentile index for {len(doc['models'])} LLMs: security bug fixing, coding and reasoning leaderboards, OpenRouter prices and a Pareto frontier.", body, ctx["og_home"])
+
+
 def main():
     site = json.loads((DATA / "site.json").read_text())
     bench_files = sorted((DATA / "benchmarks").glob("*.json"))
@@ -2000,6 +2487,17 @@ def main():
         "feed": f"{base}/feed.xml",
     })
     payloads.update(extra)
+    ov = overall_doc(bench, cat, site, generated)
+    payloads["overall.json"] = ov
+    ov_archive = None
+    if ov["version"] and any(m["indexes"]["overall"]["score"] is not None for m in ov["models"]):
+        ov_name, ov_sha = freeze(ov, "overall", ov["version"])
+        ov_archive = f"/archive/{ov_name}"
+        idx["versions"].append({
+            "benchmark": "overall", "version": ov["version"], "url": f"{base}{ov_archive}", "sha256": ov_sha,
+            "note": "Cross-benchmark index as published on this date. Never edited.",
+        })
+    idx["endpoints"].update({"overall": f"{base}{API}/overall.json", "overall_csv": f"{base}{API}/overall.csv", "overall_page": f"{base}/overall/"})
     for rel, doc in payloads.items():
         dest = OUT / "api" / "v1" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -2009,6 +2507,7 @@ def main():
         msg, color = badge_text(*e["primary"])
         (OUT / "badges" / f"{mid}.svg").write_text(badge_svg(bid, msg, color))
     (OUT / "api" / "v1" / "models.csv").write_text(models_csv(payloads["models.json"]["models"]))
+    (OUT / "api" / "v1" / "overall.csv").write_text(overall_csv(ov))
     pre = payloads["recommend.json"]["presets"]
     (OUT / "api" / "v1" / "presets").mkdir()
     (OUT / "api" / "v1" / "presets" / "omp-model-roles.yml").write_text(
@@ -2044,6 +2543,7 @@ def main():
     for key, entries in sorted(pairs.items()):
         vs_page(ctx, key, entries)
     models_index(ctx)
+    overall_page(ctx, ov, ov_archive)
     compare_index(ctx)
     changes = load_changelog()
     changelog_page(ctx, changes)

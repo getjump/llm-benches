@@ -1,0 +1,3025 @@
+{
+  "schema": 1,
+  "version": "2026-12-04",
+  "scope": "A cross-benchmark index for the models on this site: our security bug-fix runs plus public coding and reasoning leaderboards, turned into percentiles and averaged.",
+  "method": {
+    "percentile": "Within each benchmark family and version, models are ranked by score among the models listed here; percentile = midrank / (n - 1) * 100, ties share a midrank. A version counts only with at least 5 models.",
+    "row_choice": "A version is one published table: one benchmark release from one publisher. When a model has several rows in it (agents, reasoning settings), the best score counts, as on the leaderboards themselves. Vendor-reported numbers are not used: each vendor picks its own scaffold and settings.",
+    "version_choice": "Each model uses the first version in the family's preference order that has enough models: the official leaderboard first, then independent evaluators, newest release first. Versions are never mixed inside one percentile.",
+    "secfix": "Percentile of F1 among complete models in the model's first run with at least 5 complete models. Runs used different harness revisions, so each run is its own group.",
+    "indexes": {
+      "overall": "Mean percentile over every family the model has, at least 2.",
+      "coding": "Mean percentile over the coding families the model has, at least 2: secfix, terminal-bench, swe-bench-verified.",
+      "general": "Mean percentile over the general families the model has, at least 2: gpqa-diamond, lmarena-text."
+    },
+    "price": "blended_usd = input + 3 x output, OpenRouter list prices in USD per million tokens on 2026-12-04.",
+    "pareto": "Per index: sorted by blended price, a model is on the frontier when no cheaper model has a higher index.",
+    "min_group": 5,
+    "min_families": 2,
+    "output_weight": 3
+  },
+  "license": "Index values and secfix numbers: CC BY 4.0. Third-party scores stay under their publishers' terms; each row links its source.",
+  "caveats": [
+    "A percentile is a rank among the models listed here, not a score on the benchmark. Adding or removing a model can move every percentile.",
+    "Models are scored on different subsets of benchmarks. Compare the family count before comparing two indexes.",
+    "External numbers come from their publishers with different harnesses, agents and reasoning settings. Only the secfix family was run here.",
+    "A dated snapshot (for example DeepSeek V4 Pro 0813) is listed as its own model with its own OpenRouter price. A leaderboard row for an undated name counts for the model that name points to on OpenRouter.",
+    "There is no confidence interval on the index. Treat gaps of a few points as noise.",
+    "Price is the OpenRouter list price per token, not the cost of a task: models that think longer cost more than the price suggests."
+  ],
+  "not_used": [
+    {
+      "name": "Artificial Analysis Intelligence Index",
+      "url": "https://artificialanalysis.ai/",
+      "reason": "Its terms do not allow republishing the numbers, so it is not part of this index and none of its data is here. Look it up at the source."
+    },
+    {
+      "name": "ARC-AGI-2",
+      "url": "https://arcprize.org/leaderboard",
+      "reason": "The ARC Prize terms forbid aggregating and republishing its results, so none of its numbers are here."
+    },
+    {
+      "name": "Humanity's Last Exam",
+      "url": "https://labs.scale.com/leaderboard/humanitys_last_exam",
+      "reason": "The Scale leaderboard terms allow use for internal purposes only. Other republishable copies cover 3 of these models, fewer than a version needs."
+    },
+    {
+      "name": "SWE-bench Pro",
+      "url": "https://labs.scale.com/leaderboard/swe_bench_pro_public",
+      "reason": "Scale's public board has none of these models yet. The other numbers are vendor-reported, each on its own scaffold."
+    },
+    {
+      "name": "Aider Polyglot",
+      "url": "https://aider.chat/docs/leaderboards/",
+      "reason": "The board has not been updated since October 2025 and has none of these models."
+    }
+  ],
+  "families": [
+    {
+      "id": "secfix",
+      "name": "Security bug fixing (secfix-v2, this site)",
+      "short": "secfix",
+      "group": "coding",
+      "unit": "f1",
+      "url": "https://bench.getjump.me/",
+      "versions": [
+        {
+          "version": "main",
+          "models": 8,
+          "used": true
+        },
+        {
+          "version": "premium",
+          "models": 10,
+          "used": true
+        },
+        {
+          "version": "supplemental",
+          "models": 4,
+          "used": false
+        },
+        {
+          "version": "blind",
+          "models": 8,
+          "used": false
+        }
+      ],
+      "models_scored": 18
+    },
+    {
+      "id": "terminal-bench",
+      "name": "Terminal-Bench",
+      "short": "TB",
+      "group": "coding",
+      "unit": "percent",
+      "url": "https://www.tbench.ai/leaderboard",
+      "note": "Official boards (4.1, 4.0) keep each model's best agent and reasoning setting: Claude Code, Codex, Antigravity CLI, mini-swe-agent and others. Vals boards run one harness for every model (Mini-SWE-agent on 4.0, Terminus 2 on 2.x).",
+      "versions": [
+        {
+          "version": "4.1",
+          "models": 31,
+          "used": true
+        },
+        {
+          "version": "4.0",
+          "models": 22,
+          "used": false
+        },
+        {
+          "version": "4.0 Vals",
+          "models": 33,
+          "used": true
+        },
+        {
+          "version": "2.1 Vals",
+          "models": 16,
+          "used": true
+        },
+        {
+          "version": "2.0 Vals",
+          "models": 2,
+          "used": false
+        }
+      ],
+      "models_scored": 37
+    },
+    {
+      "id": "swe-bench-verified",
+      "name": "SWE-bench Verified",
+      "short": "SWE-V",
+      "group": "coding",
+      "unit": "percent",
+      "url": "https://www.swebench.com/",
+      "note": "The official board has none of these models. Vals ran the 500-task set with bash-only mini-SWE-agent and archived the board on 2026-09-01.",
+      "versions": [
+        {
+          "version": "Vals",
+          "models": 8,
+          "used": true
+        }
+      ],
+      "models_scored": 8
+    },
+    {
+      "id": "gpqa-diamond",
+      "name": "GPQA Diamond",
+      "short": "GPQA",
+      "group": "general",
+      "unit": "percent",
+      "url": "https://epoch.ai/benchmarks/gpqa-diamond",
+      "note": "Epoch AI's own runs, no tools, pass@1 mean; the best reasoning setting per model counts.",
+      "versions": [
+        {
+          "version": "Epoch",
+          "models": 30,
+          "used": true
+        }
+      ],
+      "models_scored": 30
+    },
+    {
+      "id": "lmarena-text",
+      "name": "LMArena Text",
+      "short": "Arena",
+      "group": "general",
+      "unit": "elo",
+      "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+      "note": "Overall text rating with style control (the arena's default view), from LMArena's published dataset.",
+      "versions": [
+        {
+          "version": "2026-11-22",
+          "models": 28,
+          "used": true
+        }
+      ],
+      "models_scored": 28
+    }
+  ],
+  "sources": [
+    {
+      "host": "epoch.ai",
+      "name": "Epoch AI benchmarking hub",
+      "verdict": "attribution-required",
+      "quote": "free to use, distribute, and reproduce provided the source and authors are credited",
+      "url": "https://epoch.ai/benchmarks/gpqa-diamond",
+      "terms_url": "https://epoch.ai/data",
+      "checked": "2026-12-04"
+    },
+    {
+      "host": "hub.harborframework.com",
+      "name": "Terminal-Bench leaderboard (Harbor Hub, same data as tbench.ai)",
+      "verdict": "unclear",
+      "quote": null,
+      "note": "No data licence found. The Harbor Hub terms cover platform customers and say nothing about public leaderboard results; tbench.ai has no terms page.",
+      "url": "https://www.tbench.ai/leaderboard",
+      "terms_url": "https://hub.harborframework.com/terms",
+      "checked": "2026-12-04"
+    },
+    {
+      "host": "huggingface.co",
+      "name": "LMArena leaderboard dataset (Hugging Face)",
+      "verdict": "attribution-required",
+      "quote": "license: cc-by-4.0",
+      "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+      "terms_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+      "checked": "2026-12-04"
+    },
+    {
+      "host": "vals.ai",
+      "name": "Vals AI",
+      "verdict": "unclear",
+      "quote": "Copyright \u00a9 2026 Vals AI. All rights reserved.",
+      "note": "The footer reserves all rights, while the dataset metadata on the SWE-bench page lists CC BY 4.0. No terms of use for public results.",
+      "url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+      "terms_url": "https://www.vals.ai/llms.txt",
+      "checked": "2026-12-04"
+    }
+  ],
+  "prices": {
+    "source": "https://openrouter.ai/api/v1/models",
+    "date": "2026-12-04"
+  },
+  "ids": "openrouter is the OpenRouter slug; canonical is the models.dev canonical id where known; matched is manual when the slug comes from data/models.json in the source repository and auto when it comes from an exact name match in the OpenRouter model list.",
+  "models": [
+    {
+      "id": "gemini-4-neon",
+      "model": "Gemini 4 Neon",
+      "vendor": "Google",
+      "openrouter": "google/gemini-4-neon",
+      "canonical": "google/gemini-4-neon",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/gemini-4-neon/",
+      "indexes": {
+        "overall": {
+          "score": 90.6,
+          "families": 4
+        },
+        "coding": {
+          "score": 90.0,
+          "families": 2
+        },
+        "general": {
+          "score": 91.2,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 3.0,
+        "output_usd_per_m": 15.0,
+        "blended_usd": 48.0,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.6667,
+          "unit": "f1",
+          "percentile": 100.0,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/gemini-4-neon/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 61.2,
+          "unit": "percent",
+          "percentile": 80.0,
+          "group_n": 31,
+          "variant": "Antigravity CLI, reasoning=xhigh",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-18"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 96.28,
+          "unit": "percent",
+          "percentile": 89.7,
+          "group_n": 30,
+          "variant": "effort xhigh; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-11-19"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1512.2,
+          "unit": "elo",
+          "percentile": 92.6,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": false,
+        "general": true
+      }
+    },
+    {
+      "id": "gemini-4-carbon",
+      "model": "Gemini 4 Carbon",
+      "vendor": "Google",
+      "openrouter": "google/gemini-4-carbon",
+      "canonical": "google/gemini-4-carbon",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/gemini-4-carbon/",
+      "indexes": {
+        "overall": {
+          "score": 89.2,
+          "families": 4
+        },
+        "coding": {
+          "score": 80.0,
+          "families": 2
+        },
+        "general": {
+          "score": 98.3,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 4.0,
+        "output_usd_per_m": 20.0,
+        "blended_usd": 64.0,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.5263,
+          "unit": "f1",
+          "percentile": 66.7,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/gemini-4-carbon/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 64.5,
+          "unit": "percent",
+          "percentile": 93.3,
+          "group_n": 31,
+          "variant": "Antigravity CLI, reasoning=high",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-10-28"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 96.53,
+          "unit": "percent",
+          "percentile": 96.6,
+          "group_n": 30,
+          "variant": "effort high; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-11-02"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1526.5,
+          "unit": "elo",
+          "percentile": 100.0,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": true
+      }
+    },
+    {
+      "id": "claude-fable-5.2",
+      "model": "Claude Fable 5.2",
+      "vendor": "Anthropic",
+      "openrouter": "anthropic/claude-fable-5.2",
+      "canonical": "anthropic/claude-fable-5-2",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 81.9,
+          "families": 3
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": 73.7,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 8.0,
+        "output_usd_per_m": 40.0,
+        "blended_usd": 128.0,
+        "context": 1000000
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 65.8,
+          "unit": "percent",
+          "percentile": 98.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-09"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 93.88,
+          "unit": "percent",
+          "percentile": 62.1,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-11-06"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1502.2,
+          "unit": "elo",
+          "percentile": 85.2,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "gemini-4-argon",
+      "model": "Gemini 4 Argon",
+      "vendor": "Google",
+      "openrouter": "google/gemini-4-argon",
+      "canonical": "google/gemini-4-argon",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/gemini-4-argon/",
+      "indexes": {
+        "overall": {
+          "score": 77.3,
+          "families": 4
+        },
+        "coding": {
+          "score": 60.0,
+          "families": 2
+        },
+        "general": {
+          "score": 94.7,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 4.0,
+        "output_usd_per_m": 20.0,
+        "blended_usd": 64.0,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.4211,
+          "unit": "f1",
+          "percentile": 50.0,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/gemini-4-argon/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 55.5,
+          "unit": "percent",
+          "percentile": 70.0,
+          "group_n": 31,
+          "variant": "Antigravity CLI, reasoning=high",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-30"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 96.4,
+          "unit": "percent",
+          "percentile": 93.1,
+          "group_n": 30,
+          "variant": "effort high; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-10-13"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1519.8,
+          "unit": "elo",
+          "percentile": 96.3,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "model": "GPT-6.2 Sol",
+      "vendor": "OpenAI",
+      "openrouter": "openai/gpt-6.2-sol",
+      "canonical": "openai/gpt-6.2-sol",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/gpt-6.2-sol/",
+      "indexes": {
+        "overall": {
+          "score": 76.6,
+          "families": 4
+        },
+        "coding": {
+          "score": 91.7,
+          "families": 2
+        },
+        "general": {
+          "score": 61.6,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 2.0,
+        "output_usd_per_m": 10.0,
+        "blended_usd": 32.0,
+        "context": 1050000
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.6667,
+          "unit": "f1",
+          "percentile": 100.0,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/gpt-6.2-sol/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 61.5,
+          "unit": "percent",
+          "percentile": 83.3,
+          "group_n": 31,
+          "variant": "Codex, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-17"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 96.21,
+          "unit": "percent",
+          "percentile": 86.2,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-11-27"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1463.7,
+          "unit": "elo",
+          "percentile": 37.0,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": true,
+        "general": false
+      }
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "model": "GPT-6.2 Astra",
+      "vendor": "OpenAI",
+      "openrouter": "openai/gpt-6.2-astra",
+      "canonical": "openai/gpt-6.2-astra",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 75.8,
+          "families": 3
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": 70.3,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 8.0,
+        "output_usd_per_m": 40.0,
+        "blended_usd": 128.0,
+        "context": 1050000
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 62.1,
+          "unit": "percent",
+          "percentile": 86.7,
+          "group_n": 31,
+          "variant": "Codex, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-17"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 96.84,
+          "unit": "percent",
+          "percentile": 100.0,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-10-27"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1466.7,
+          "unit": "elo",
+          "percentile": 40.7,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "model": "Kimi K3.1 Pro",
+      "vendor": "MoonshotAI",
+      "openrouter": "moonshotai/kimi-k3.1-pro",
+      "canonical": "moonshotai/kimi-k3.1-pro",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/kimi-k3.1-pro/",
+      "indexes": {
+        "overall": {
+          "score": 74.6,
+          "families": 4
+        },
+        "coding": {
+          "score": 79.5,
+          "families": 2
+        },
+        "general": {
+          "score": 69.7,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.253,
+        "output_usd_per_m": 8.8,
+        "blended_usd": 26.653,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.3951,
+          "unit": "f1",
+          "percentile": 85.7,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/kimi-k3.1-pro/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 59.7,
+          "unit": "percent",
+          "percentile": 73.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-10-24"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 94.19,
+          "unit": "percent",
+          "percentile": 69.0,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-11-06"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1483.1,
+          "unit": "elo",
+          "percentile": 70.4,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": true,
+        "general": false
+      }
+    },
+    {
+      "id": "gpt-6.1-sol",
+      "model": "GPT-6.1 Sol",
+      "vendor": "OpenAI",
+      "openrouter": "openai/gpt-6.1-sol",
+      "canonical": "openai/gpt-6.1-sol",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 73.7,
+          "families": 3
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": 72.2,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 2.0,
+        "output_usd_per_m": 10.0,
+        "blended_usd": 32.0,
+        "context": 1050000
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 60.9,
+          "unit": "percent",
+          "percentile": 76.7,
+          "group_n": 31,
+          "variant": "Codex, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-29"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 95.39,
+          "unit": "percent",
+          "percentile": 77.6,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-09-29"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1481.9,
+          "unit": "elo",
+          "percentile": 66.7,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "claude-sonnet-5.5",
+      "model": "Claude Sonnet 5.5",
+      "vendor": "Anthropic",
+      "openrouter": "anthropic/claude-sonnet-5.5",
+      "canonical": "anthropic/claude-sonnet-5-5",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/claude-sonnet-5.5/",
+      "indexes": {
+        "overall": {
+          "score": 66.8,
+          "families": 4
+        },
+        "coding": {
+          "score": 70.0,
+          "families": 2
+        },
+        "general": {
+          "score": 63.6,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 2.0,
+        "output_usd_per_m": 10.0,
+        "blended_usd": 32.0,
+        "context": 1000000
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.4211,
+          "unit": "f1",
+          "percentile": 50.0,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/claude-sonnet-5.5/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 63.9,
+          "unit": "percent",
+          "percentile": 90.0,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-28"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 95.58,
+          "unit": "percent",
+          "percentile": 82.8,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-09-29"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1473.0,
+          "unit": "elo",
+          "percentile": 44.4,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "gpt-6.1-terra",
+      "model": "GPT-6.1 Terra",
+      "vendor": "OpenAI",
+      "openrouter": "openai/gpt-6.1-terra",
+      "canonical": "openai/gpt-6.1-terra",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/gpt-6.1-terra/",
+      "indexes": {
+        "overall": {
+          "score": 66.2,
+          "families": 4
+        },
+        "coding": {
+          "score": 72.2,
+          "families": 2
+        },
+        "general": {
+          "score": 60.2,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 1.0,
+        "output_usd_per_m": 5.0,
+        "blended_usd": 16.0,
+        "context": 1050000
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.5455,
+          "unit": "f1",
+          "percentile": 77.8,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/gpt-6.1-terra/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 53.3,
+          "unit": "percent",
+          "percentile": 66.7,
+          "group_n": 31,
+          "variant": "Codex, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-10-26"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 94.32,
+          "unit": "percent",
+          "percentile": 72.4,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-10-26"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1473.9,
+          "unit": "elo",
+          "percentile": 48.1,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": true,
+        "general": false
+      }
+    },
+    {
+      "id": "qwen4-max",
+      "model": "Qwen4 Max",
+      "vendor": "Qwen",
+      "openrouter": "qwen/qwen4-max",
+      "canonical": "alibaba/qwen4-max",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/qwen4-max/",
+      "indexes": {
+        "overall": {
+          "score": 64.4,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 1.425,
+        "output_usd_per_m": 4.275,
+        "blended_usd": 14.25,
+        "context": 1000000
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 45.2,
+          "unit": "percent",
+          "percentile": 63.3,
+          "group_n": 31,
+          "variant": "mini-swe-agent, reasoning=xhigh",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-16"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 94.0,
+          "unit": "percent",
+          "percentile": 65.5,
+          "group_n": 30,
+          "variant": "effort xhigh; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-11-20"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "claude-opus-5.5",
+      "model": "Claude Opus 5.5",
+      "vendor": "Anthropic",
+      "openrouter": "anthropic/claude-opus-5.5",
+      "canonical": "anthropic/claude-opus-5-5",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/claude-opus-5.5/",
+      "indexes": {
+        "overall": {
+          "score": 62.9,
+          "families": 4
+        },
+        "coding": {
+          "score": 65.8,
+          "families": 2
+        },
+        "general": {
+          "score": 60.0,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 4.0,
+        "output_usd_per_m": 20.0,
+        "blended_usd": 64.0,
+        "context": 1000000
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.3333,
+          "unit": "f1",
+          "percentile": 33.3,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/claude-opus-5.5/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 65.8,
+          "unit": "percent",
+          "percentile": 98.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-22"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 90.59,
+          "unit": "percent",
+          "percentile": 31.0,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-09-22"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1507.0,
+          "unit": "elo",
+          "percentile": 88.9,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "glm-5.3",
+      "model": "GLM 5.3",
+      "vendor": "Z.ai",
+      "openrouter": "z-ai/glm-5.3",
+      "canonical": "zhipuai/glm-5.3",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/glm-5.3/",
+      "indexes": {
+        "overall": {
+          "score": 59.5,
+          "families": 4
+        },
+        "coding": {
+          "score": 71.2,
+          "families": 2
+        },
+        "general": {
+          "score": 47.8,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.0697,
+        "output_usd_per_m": 1.4,
+        "blended_usd": 4.2697,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 41.2,
+          "unit": "percent",
+          "percentile": 56.7,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-08-14"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 95.4,
+          "unit": "percent",
+          "percentile": 85.7,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 90.91,
+          "unit": "percent",
+          "percentile": 36.2,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-08-24"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1481.1,
+          "unit": "elo",
+          "percentile": 59.3,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": true,
+        "general": true
+      }
+    },
+    {
+      "id": "kimi-k3",
+      "model": "Kimi K3",
+      "vendor": "MoonshotAI",
+      "openrouter": "moonshotai/kimi-k3",
+      "canonical": "moonshotai/kimi-k3",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 56.0,
+          "families": 4
+        },
+        "coding": {
+          "score": 47.4,
+          "families": 2
+        },
+        "general": {
+          "score": 64.7,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.192,
+        "output_usd_per_m": 15.9,
+        "blended_usd": 47.892,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 23.0,
+          "unit": "percent",
+          "percentile": 23.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-07-16"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 93.4,
+          "unit": "percent",
+          "percentile": 71.4,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 93.12,
+          "unit": "percent",
+          "percentile": 55.2,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-07-16"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1487.9,
+          "unit": "elo",
+          "percentile": 74.1,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "gemini-3.8-flash",
+      "model": "Gemini 3.8 Flash",
+      "vendor": "Google",
+      "openrouter": "google/gemini-3.8-flash",
+      "canonical": "google/gemini-3.8-flash",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 55.5,
+          "families": 4
+        },
+        "coding": {
+          "score": 31.4,
+          "families": 2
+        },
+        "general": {
+          "score": 79.5,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.825,
+        "output_usd_per_m": 4.125,
+        "blended_usd": 13.2,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 18.2,
+          "unit": "percent",
+          "percentile": 20.0,
+          "group_n": 31,
+          "variant": "mini-SWE-agent, reasoning=high",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-02"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 80.0,
+          "unit": "percent",
+          "percentile": 42.9,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 95.39,
+          "unit": "percent",
+          "percentile": 77.6,
+          "group_n": 30,
+          "variant": "effort high; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-09-02"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1498.0,
+          "unit": "elo",
+          "percentile": 81.5,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": true
+      }
+    },
+    {
+      "id": "grok-4.7",
+      "model": "Grok 4.7",
+      "vendor": "SpaceXSI",
+      "openrouter": "x-ai/grok-4.7",
+      "canonical": "xai/grok-4.7",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/grok-4.7/",
+      "indexes": {
+        "overall": {
+          "score": 54.1,
+          "families": 4
+        },
+        "coding": {
+          "score": 69.5,
+          "families": 2
+        },
+        "general": {
+          "score": 38.8,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 2.0,
+        "output_usd_per_m": 6.0,
+        "blended_usd": 20.0,
+        "context": 500000
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.6,
+          "unit": "f1",
+          "percentile": 88.9,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/grok-4.7/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 38.8,
+          "unit": "percent",
+          "percentile": 50.0,
+          "group_n": 31,
+          "variant": "Grok Build, reasoning=xhigh",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-21"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 92.74,
+          "unit": "percent",
+          "percentile": 51.7,
+          "group_n": 30,
+          "variant": "effort xhigh; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-09-22"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1443.8,
+          "unit": "elo",
+          "percentile": 25.9,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "muse-ember",
+      "model": "Muse Ember",
+      "vendor": "Meta",
+      "openrouter": "meta/muse-ember",
+      "canonical": "meta/muse-ember-1.0",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/muse-ember/",
+      "indexes": {
+        "overall": {
+          "score": 54.1,
+          "families": 2
+        },
+        "coding": {
+          "score": 54.1,
+          "families": 2
+        },
+        "general": {
+          "score": null,
+          "families": 0
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.1,
+        "output_usd_per_m": 0.5,
+        "blended_usd": 1.6,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.3256,
+          "unit": "f1",
+          "percentile": 71.4,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/muse-ember/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 30.6,
+          "unit": "percent",
+          "percentile": 36.7,
+          "group_n": 31,
+          "variant": "Muse Code, reasoning=xhigh",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-09"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": true,
+        "general": false
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash-1017",
+      "model": "DeepSeek V4.1 Flash 1017",
+      "vendor": "DeepSeek",
+      "openrouter": "deepseek/deepseek-v4.1-flash-1017",
+      "canonical": null,
+      "matched": "auto",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 52.7,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.02,
+        "output_usd_per_m": 0.2,
+        "blended_usd": 0.62,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 38.5,
+          "unit": "percent",
+          "percentile": 46.7,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-10-17"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 93.18,
+          "unit": "percent",
+          "percentile": 58.6,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-10-19"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "amazon-ergo-1.0",
+      "model": "Amazon Ergo 1.0",
+      "vendor": "Amazon",
+      "openrouter": "amazon/ergo-1.0",
+      "canonical": null,
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/amazon-ergo-1.0/",
+      "indexes": {
+        "overall": {
+          "score": 52.0,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 1.0,
+        "output_usd_per_m": 3.0,
+        "blended_usd": 10.0,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.0 Vals",
+          "value": 42.93,
+          "unit": "percent",
+          "percentile": 62.5,
+          "group_n": 33,
+          "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Ergo 1.0'",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "source_kind": "independent-eval",
+          "published": "2026-12-02"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 91.54,
+          "unit": "percent",
+          "percentile": 41.4,
+          "group_n": 30,
+          "variant": "effort default; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-12-02"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "glm-5.3-flash",
+      "model": "GLM 5.3 Flash",
+      "vendor": "Z.ai",
+      "openrouter": "z-ai/glm-5.3-flash",
+      "canonical": "zhipuai/glm-5.3-flash",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/glm-5.3-flash/",
+      "indexes": {
+        "overall": {
+          "score": 46.1,
+          "families": 5
+        },
+        "coding": {
+          "score": 51.4,
+          "families": 3
+        },
+        "general": {
+          "score": 38.1,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.15,
+        "output_usd_per_m": 0.5,
+        "blended_usd": 1.65,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.2759,
+          "unit": "f1",
+          "percentile": 57.1,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/glm-5.3-flash/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 37.0,
+          "unit": "percent",
+          "percentile": 40.0,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-08-26"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 92.0,
+          "unit": "percent",
+          "percentile": 57.1,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 90.15,
+          "unit": "percent",
+          "percentile": 20.7,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-08-26"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1475.8,
+          "unit": "elo",
+          "percentile": 55.6,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": true
+      }
+    },
+    {
+      "id": "muse-spark-1.3",
+      "model": "Muse Spark 1.3",
+      "vendor": "Meta",
+      "openrouter": "meta/muse-spark-1.3",
+      "canonical": "meta/muse-spark-1.3",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 45.5,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 1.25,
+        "output_usd_per_m": 4.25,
+        "blended_usd": 14.0,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 14.8,
+          "unit": "percent",
+          "percentile": 13.3,
+          "group_n": 31,
+          "variant": "Muse Code, reasoning=xhigh",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-02"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1497.8,
+          "unit": "elo",
+          "percentile": 77.8,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "deepseek-v4-pro-0813",
+      "model": "DeepSeek V4 Pro 0813",
+      "vendor": "DeepSeek",
+      "openrouter": "deepseek/deepseek-v4-pro-0813",
+      "canonical": null,
+      "matched": "auto",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 45.4,
+          "families": 4
+        },
+        "coding": {
+          "score": 51.6,
+          "families": 2
+        },
+        "general": {
+          "score": 39.0,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.1307,
+        "output_usd_per_m": 4.4,
+        "blended_usd": 13.3307,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 6.7,
+          "unit": "percent",
+          "percentile": 3.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-08-13"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 96.4,
+          "unit": "percent",
+          "percentile": 100.0,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 91.67,
+          "unit": "percent",
+          "percentile": 44.8,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-08-18"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1463.6,
+          "unit": "elo",
+          "percentile": 33.3,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "mimo-v2.6-pro",
+      "model": "MiMo V2.6 Pro",
+      "vendor": "Xiaomi",
+      "openrouter": "xiaomi/mimo-v2.6-pro",
+      "canonical": "xiaomi/mimo-v2.6-pro",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/mimo-v2.6-pro/",
+      "indexes": {
+        "overall": {
+          "score": 44.7,
+          "families": 3
+        },
+        "coding": {
+          "score": 35.6,
+          "families": 2
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.435,
+        "output_usd_per_m": 0.87,
+        "blended_usd": 3.045,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.2716,
+          "unit": "f1",
+          "percentile": 42.9,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/mimo-v2.6-pro/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 27.0,
+          "unit": "percent",
+          "percentile": 28.3,
+          "group_n": 31,
+          "variant": "mini-swe-agent, reasoning=none",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-22"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1481.3,
+          "unit": "elo",
+          "percentile": 63.0,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "glm-5.4",
+      "model": "GLM 5.4",
+      "vendor": "Z.ai",
+      "openrouter": "z-ai/glm-5.4",
+      "canonical": "zhipuai/glm-5.4",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/glm-5.4/",
+      "indexes": {
+        "overall": {
+          "score": 43.8,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 1.4,
+        "output_usd_per_m": 4.4,
+        "blended_usd": 14.6,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 44.2,
+          "unit": "percent",
+          "percentile": 60.0,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-12-02"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 90.53,
+          "unit": "percent",
+          "percentile": 27.6,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-12-03"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "qwen3.8-max",
+      "model": "Qwen3.8 Max",
+      "vendor": "Qwen",
+      "openrouter": "qwen/qwen3.8-max-0902",
+      "canonical": "alibaba/qwen3.8-max-0902",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 38.3,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 2.0,
+        "output_usd_per_m": 6.0,
+        "blended_usd": 20.0,
+        "context": 1000000
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 27.0,
+          "unit": "percent",
+          "percentile": 28.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-02"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 92.3,
+          "unit": "percent",
+          "percentile": 48.3,
+          "group_n": 30,
+          "variant": "effort xhigh; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-09-02"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "model": "DeepSeek V4.1 Flash",
+      "vendor": "DeepSeek",
+      "openrouter": "deepseek/deepseek-v4.1-flash",
+      "canonical": "deepseek/deepseek-v4.1-flash",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/deepseek-v4.1-flash/",
+      "indexes": {
+        "overall": {
+          "score": 30.3,
+          "families": 4
+        },
+        "coding": {
+          "score": 26.0,
+          "families": 2
+        },
+        "general": {
+          "score": 34.5,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.0503,
+        "output_usd_per_m": 0.48,
+        "blended_usd": 1.4903,
+        "context": 1048576
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.2222,
+          "unit": "f1",
+          "percentile": 28.6,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/deepseek-v4.1-flash/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.0 Vals",
+          "value": 19.7,
+          "unit": "percent",
+          "percentile": 23.4,
+          "group_n": 33,
+          "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "source_kind": "independent-eval",
+          "published": "2026-12-02"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 89.84,
+          "unit": "percent",
+          "percentile": 17.2,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-10-09"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1474.4,
+          "unit": "elo",
+          "percentile": 51.9,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": true,
+        "general": true
+      }
+    },
+    {
+      "id": "claude-haiku-5.5",
+      "model": "Claude Haiku 5.5",
+      "vendor": "Anthropic",
+      "openrouter": "anthropic/claude-haiku-5.5",
+      "canonical": "anthropic/claude-haiku-5-5",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/claude-haiku-5.5/",
+      "indexes": {
+        "overall": {
+          "score": 22.2,
+          "families": 4
+        },
+        "coding": {
+          "score": 33.8,
+          "families": 2
+        },
+        "general": {
+          "score": 10.6,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.1,
+        "output_usd_per_m": 0.5,
+        "blended_usd": 1.6,
+        "context": 1000000
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.1558,
+          "unit": "f1",
+          "percentile": 14.3,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/claude-haiku-5.5/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 40.0,
+          "unit": "percent",
+          "percentile": 53.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-10-07"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 89.65,
+          "unit": "percent",
+          "percentile": 13.8,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-10-09"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1421.1,
+          "unit": "elo",
+          "percentile": 7.4,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "kimi-k2.7-code",
+      "model": "Kimi K2.7 Code",
+      "vendor": "MoonshotAI",
+      "openrouter": "moonshotai/kimi-k2.7-code",
+      "canonical": "moonshotai/kimi-k2.7-code",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 21.8,
+          "families": 3
+        },
+        "coding": {
+          "score": 30.9,
+          "families": 2
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.63,
+        "output_usd_per_m": 3.5,
+        "blended_usd": 11.13,
+        "context": 262144
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "2.1 Vals",
+          "value": 67.04,
+          "unit": "percent",
+          "percentile": 33.3,
+          "group_n": 16,
+          "variant": "Terminus 2 (Vals harness); reasoning setting not stated in table",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "source_kind": "independent-eval",
+          "published": "2026-10-01"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 78.2,
+          "unit": "percent",
+          "percentile": 28.6,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 87.88,
+          "unit": "percent",
+          "percentile": 3.4,
+          "group_n": 30,
+          "variant": "effort default; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-08-07"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "minimax-m3",
+      "model": "MiniMax M3",
+      "vendor": "MiniMax",
+      "openrouter": "minimax/minimax-m3",
+      "canonical": "minimax/MiniMax-M3",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 18.0,
+          "families": 4
+        },
+        "coding": {
+          "score": 10.5,
+          "families": 2
+        },
+        "general": {
+          "score": 25.5,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.3,
+        "output_usd_per_m": 1.2,
+        "blended_usd": 3.9,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 7.6,
+          "unit": "percent",
+          "percentile": 6.7,
+          "group_n": 31,
+          "variant": "mini-swe-agent, reasoning=none",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-06-01"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 75.0,
+          "unit": "percent",
+          "percentile": 14.3,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 90.91,
+          "unit": "percent",
+          "percentile": 36.2,
+          "group_n": 30,
+          "variant": "effort default; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-08-10"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1434.1,
+          "unit": "elo",
+          "percentile": 14.8,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "model": "DeepSeek V4 Pro",
+      "vendor": "DeepSeek",
+      "openrouter": "deepseek/deepseek-v4-pro",
+      "canonical": "deepseek/deepseek-v4-pro",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 17.9,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.69642,
+        "output_usd_per_m": 1.5428,
+        "blended_usd": 5.3248,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.0 Vals",
+          "value": 11.11,
+          "unit": "percent",
+          "percentile": 6.2,
+          "group_n": 33,
+          "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'DeepSeek V4'",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "source_kind": "independent-eval",
+          "published": "2026-12-02"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1458.0,
+          "unit": "elo",
+          "percentile": 29.6,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "mistral-large-4",
+      "model": "Mistral Large 4",
+      "vendor": "Mistral",
+      "openrouter": "mistralai/mistral-large-4-0",
+      "canonical": "mistral/mistral-large-4",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 17.1,
+          "families": 3
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": 9.0,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.7,
+        "output_usd_per_m": 2.1,
+        "blended_usd": 7.0,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 27.6,
+          "unit": "percent",
+          "percentile": 33.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-10-06"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 88.07,
+          "unit": "percent",
+          "percentile": 6.9,
+          "group_n": 30,
+          "variant": "effort high; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-10-12"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1423.5,
+          "unit": "elo",
+          "percentile": 11.1,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "gpt-6-luna",
+      "model": "GPT-6 Luna",
+      "vendor": "OpenAI",
+      "openrouter": "openai/gpt-6-luna",
+      "canonical": "openai/gpt-6-luna",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/gpt-6-luna/",
+      "indexes": {
+        "overall": {
+          "score": 15.8,
+          "families": 4
+        },
+        "coding": {
+          "score": 8.3,
+          "families": 2
+        },
+        "general": {
+          "score": 23.1,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.1,
+        "output_usd_per_m": 0.5,
+        "blended_usd": 1.6,
+        "context": 1050000
+      },
+      "scores": {
+        "secfix": {
+          "version": "main",
+          "value": 0.0976,
+          "unit": "f1",
+          "percentile": 0.0,
+          "group_n": 8,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/gpt-6-luna/#run-main",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 15.2,
+          "unit": "percent",
+          "percentile": 16.7,
+          "group_n": 31,
+          "variant": "Codex, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-09-22"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 90.47,
+          "unit": "percent",
+          "percentile": 24.1,
+          "group_n": 30,
+          "variant": "effort max; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-09-22"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1443.0,
+          "unit": "elo",
+          "percentile": 22.2,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "grok-4.3",
+      "model": "Grok 4.3",
+      "vendor": "SpaceXSI",
+      "openrouter": "x-ai/grok-4.3",
+      "canonical": "xai/grok-4.3",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/grok-4.3/",
+      "indexes": {
+        "overall": {
+          "score": 6.9,
+          "families": 5
+        },
+        "coding": {
+          "score": 1.9,
+          "families": 3
+        },
+        "general": {
+          "score": 14.4,
+          "families": 2
+        }
+      },
+      "price": {
+        "input_usd_per_m": 1.25,
+        "output_usd_per_m": 2.5,
+        "blended_usd": 8.75,
+        "context": 1000000
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.0,
+          "unit": "f1",
+          "percentile": 5.6,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/grok-4.3/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "terminal-bench": {
+          "version": "2.1 Vals",
+          "value": 41.95,
+          "unit": "percent",
+          "percentile": 0.0,
+          "group_n": 16,
+          "variant": "Terminus 2 (Vals harness); reasoning setting not stated in table",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "source_kind": "independent-eval",
+          "published": "2026-10-01"
+        },
+        "swe-bench-verified": {
+          "version": "Vals",
+          "value": 71.4,
+          "unit": "percent",
+          "percentile": 0.0,
+          "group_n": 8,
+          "variant": "mini-SWE-agent (bash-only)",
+          "source_url": "https://www.vals.ai/benchmarks/swebench",
+          "source_kind": "independent-eval",
+          "published": "2026-09-01"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 88.83,
+          "unit": "percent",
+          "percentile": 10.3,
+          "group_n": 30,
+          "variant": "effort high; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-06-17"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1441.6,
+          "unit": "elo",
+          "percentile": 18.5,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "qwen3.7-flash",
+      "model": "Qwen3.7 Flash",
+      "vendor": "Qwen",
+      "openrouter": "qwen/qwen3.7-flash",
+      "canonical": "alibaba/qwen3.7-flash",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/qwen3.7-flash/",
+      "indexes": {
+        "overall": {
+          "score": 2.8,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.03,
+        "output_usd_per_m": 0.13,
+        "blended_usd": 0.42,
+        "context": 1000000
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.0,
+          "unit": "f1",
+          "percentile": 5.6,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/qwen3.7-flash/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        },
+        "gpqa-diamond": {
+          "version": "Epoch",
+          "value": 82.32,
+          "unit": "percent",
+          "percentile": 0.0,
+          "group_n": 30,
+          "variant": "effort default; no tools; pass@1 mean",
+          "source_url": "https://epoch.ai/data/benchmark_data.zip",
+          "source_kind": "independent-eval",
+          "published": "2026-08-07"
+        }
+      },
+      "pareto": {
+        "overall": true,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "nemotron-3.5-super-vl",
+      "model": "Nemotron 3.5 Super VL",
+      "vendor": "NVIDIA",
+      "openrouter": "nvidia/nemotron-3.5-super-vl",
+      "canonical": null,
+      "matched": "auto",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": 1.9,
+          "families": 2
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.15,
+        "output_usd_per_m": 0.47,
+        "blended_usd": 1.56,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 0.3,
+          "unit": "percent",
+          "percentile": 0.0,
+          "group_n": 31,
+          "variant": "mini-swe-agent, reasoning=none",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-10-15"
+        },
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1414.8,
+          "unit": "elo",
+          "percentile": 3.7,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "hy4",
+      "model": "Hy4",
+      "vendor": "Tencent",
+      "openrouter": "tencent/hy4",
+      "canonical": "tencent/hy4",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/hy4/",
+      "indexes": {
+        "overall": {
+          "score": null,
+          "families": 1
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 0
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.417,
+        "output_usd_per_m": 1.2505,
+        "blended_usd": 4.1685,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 37.9,
+          "unit": "percent",
+          "percentile": 43.3,
+          "group_n": 31,
+          "variant": "Claude Code, reasoning=max",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-04"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "hy4-flash",
+      "model": "Hy4 Flash",
+      "vendor": "Tencent",
+      "openrouter": "tencent/hy4-flash",
+      "canonical": "tencent/hy4-flash",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/hy4-flash/",
+      "indexes": {
+        "overall": {
+          "score": null,
+          "families": 1
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 0
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.07,
+        "output_usd_per_m": 0.281,
+        "blended_usd": 0.913,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.1",
+          "value": 11.8,
+          "unit": "percent",
+          "percentile": 10.0,
+          "group_n": 31,
+          "variant": "mini-swe-agent, reasoning=none",
+          "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-16"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "minimax-m3.1-flash",
+      "model": "MiniMax M3.1 Flash",
+      "vendor": "MiniMax",
+      "openrouter": "minimax/minimax-m3.1-flash",
+      "canonical": "minimax/MiniMax-M3.1-Flash",
+      "matched": "manual",
+      "page": null,
+      "indexes": {
+        "overall": {
+          "score": null,
+          "families": 1
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 0
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.075,
+        "output_usd_per_m": 0.3,
+        "blended_usd": 0.975,
+        "context": 1048576
+      },
+      "scores": {
+        "terminal-bench": {
+          "version": "4.0 Vals",
+          "value": 25.25,
+          "unit": "percent",
+          "percentile": 31.2,
+          "group_n": 33,
+          "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'MiniMax-M3.1-Flash'",
+          "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "source_kind": "independent-eval",
+          "published": "2026-12-02"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "nova-2-lite",
+      "model": "Nova 2 Lite",
+      "vendor": "Amazon",
+      "openrouter": "amazon/nova-2-lite-v1",
+      "canonical": "amazon/nova-2-lite-v1",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/nova-2-lite/",
+      "indexes": {
+        "overall": {
+          "score": null,
+          "families": 1
+        },
+        "coding": {
+          "score": null,
+          "families": 0
+        },
+        "general": {
+          "score": null,
+          "families": 1
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.33,
+        "output_usd_per_m": 2.75,
+        "blended_usd": 8.58,
+        "context": 1000000
+      },
+      "scores": {
+        "lmarena-text": {
+          "version": "2026-11-22",
+          "value": 1334.7,
+          "unit": "elo",
+          "percentile": 0.0,
+          "group_n": 28,
+          "variant": "style control (arena default view)",
+          "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "source_kind": "official-leaderboard",
+          "published": "2026-11-22"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    },
+    {
+      "id": "qwen3.8-flash",
+      "model": "Qwen3.8 Flash",
+      "vendor": "Qwen",
+      "openrouter": "qwen/qwen3.8-flash",
+      "canonical": "alibaba/qwen3.8-flash",
+      "matched": "manual",
+      "page": "https://bench.getjump.me/models/qwen3.8-flash/",
+      "indexes": {
+        "overall": {
+          "score": null,
+          "families": 1
+        },
+        "coding": {
+          "score": null,
+          "families": 1
+        },
+        "general": {
+          "score": null,
+          "families": 0
+        }
+      },
+      "price": {
+        "input_usd_per_m": 0.15,
+        "output_usd_per_m": 0.47,
+        "blended_usd": 1.56,
+        "context": 1000000
+      },
+      "scores": {
+        "secfix": {
+          "version": "premium",
+          "value": 0.1111,
+          "unit": "f1",
+          "percentile": 22.2,
+          "group_n": 10,
+          "variant": "thinking off, OpenRouter",
+          "source_url": "https://bench.getjump.me/models/qwen3.8-flash/#run-premium",
+          "source_kind": "this-site",
+          "published": "2026-12-04"
+        }
+      },
+      "pareto": {
+        "overall": false,
+        "coding": false,
+        "general": false
+      }
+    }
+  ],
+  "pareto": {
+    "overall": [
+      "qwen3.7-flash",
+      "deepseek-v4.1-flash-1017",
+      "muse-ember",
+      "glm-5.3",
+      "qwen4-max",
+      "gpt-6.1-terra",
+      "kimi-k3.1-pro",
+      "gpt-6.2-sol",
+      "gemini-4-neon"
+    ],
+    "coding": [
+      "deepseek-v4.1-flash",
+      "muse-ember",
+      "glm-5.3",
+      "gpt-6.1-terra",
+      "kimi-k3.1-pro",
+      "gpt-6.2-sol"
+    ],
+    "general": [
+      "deepseek-v4.1-flash",
+      "glm-5.3-flash",
+      "glm-5.3",
+      "gemini-3.8-flash",
+      "gemini-4-neon",
+      "gemini-4-carbon"
+    ]
+  }
+}

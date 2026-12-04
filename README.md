@@ -3,7 +3,9 @@
 Static site and JSON API for LLM benchmark results: https://bench.getjump.me
 
 - `data/benchmarks/*.json` - aggregate-only benchmark exports, committed. No case files, bug-class names or model answers.
-- `data/models.json` - display name -> vendor and OpenRouter slug.
+- `data/models.json` - manual model entries: display name -> vendor, OpenRouter slug (`null` when not on OpenRouter) and models.dev canonical id. The overall index needs an entry only when the name does not match the OpenRouter list exactly; every other model is resolved automatically.
+- `data/external/openrouter-<date>.json` - OpenRouter model list with list prices, from `scripts/snapshot_prices.py`. The build uses the newest snapshot.
+- `data/external/scores.json` - published third-party scores for the overall index: `families` (id, name, short, group `coding`/`general`, unit, url, optional `versions` preference order and `note`), `sources` keyed by host with a terms review (`verdict`: `yes`, `attribution-required`, `no`, `unclear`; `quote`; `note`; `terms_url`), `not_used` (benchmarks left out, with the reason) and `rows` (`model` or `openrouter`, `bench`, `version`, `variant`, `score`, `unit`, `source_url`, `source_kind`, `published`, `notes`). A `version` is one published table (for example `4.1` for the official Terminal-Bench board, `4.0 Vals` for Vals AI's run). A row is dropped when its source host has no terms review, when the verdict is `no`, or when `source_kind` is `vendor-card`; `unclear` sources are kept and shown as unclear on the page. A dated snapshot is its own `model` name (`DeepSeek V4 Pro 0813`) so it resolves to its own OpenRouter slug. `version` set freezes `/archive/overall@<version>.json`.
 - `data/site.json` - site metadata and donation addresses. An entry with `"address": null` is not rendered; `links` takes `{"label", "url", "live"}` for fiat donation pages, and an entry with `"live": false` is kept but not rendered (for a page that is not approved yet); `sponsor` is the sponsored-run offer.
 - `data/changelog.json` - entries for `/changelog/` and `/feed.xml`, newest first within a date.
 - `data/archive/<id>@<version>.json` - frozen copy of each published benchmark file. The build creates it once (exclusive create) and warns if the live data no longer matches; publish a new version instead of editing it. `version` is the benchmark's `version` field or, without one, its `date`.
@@ -17,6 +19,7 @@ Static site and JSON API for LLM benchmark results: https://bench.getjump.me
 ```sh
 python3 -m venv .venv && .venv/bin/pip install segno   # QR codes; the build works without it
 python3 scripts/export_model_eval.py path/to/model-eval-v2-full-2026-12-04.sqlite
+python3 scripts/snapshot_prices.py   # OpenRouter prices for the overall index
 .venv/bin/python build.py
 python3 -m http.server 8765 --directory public
 ```
@@ -46,6 +49,8 @@ Then add the custom domain `bench.getjump.me` in the Pages project (Custom domai
 | `/api/v1/pairs.json` | pairwise F1 tests for every pair of complete models in a run |
 | `/api/v1/models/<id>.json` | one model: every run, rank and head-to-head verdicts |
 | `/api/v1/badges/<id>.json` | shields.io endpoint badge; static SVG at `/badges/<id>.svg` |
+| `/api/v1/overall.json` | cross-benchmark index: per-family percentiles, overall/coding/general indexes, OpenRouter price, Pareto frontier per index; page at `/overall/` |
+| `/api/v1/overall.csv` | one row per model with indexes, price and every family value, version and percentile |
 
 Runs inside one benchmark used different harness revisions: compare models within a run only.
 
@@ -58,7 +63,8 @@ Runs inside one benchmark used different harness revisions: compare models withi
 - Head to head: for every pair of complete models in a run, the 2.5th and 97.5th percentiles of the per-draw F1 difference; `ahead`/`behind` when the interval excludes zero, `tie` otherwise. Each model's draws are independent, so the test is conservative compared with a paired one.
 - Budget picker (home page, client side): best F1 among complete models under the budget per 1,000 tasks and the false-alarm cap (optionally the upper end of its Wilson interval), then the cheapest model in a `tie` with it.
 - Seed agreement: share of class and kind pairs with the same outcome on seed 0 and seed 1 (main run only).
+- Overall index: within each family and version (one published table), midrank percentile among the models listed (`MIN_GROUP` = 5 models per version); one row per model and version, the best score when a table has several agents or reasoning settings; vendor-reported numbers are not used; each model uses the first usable version in the family's `versions` order (official board first, then independent evaluators, newest first); the index is the mean percentile over at least `MIN_FAMILIES` = 2 families. secfix enters as the F1 percentile in the model's first run with at least 5 complete models. Price is `input + 3 x output` in USD per million tokens. No interval: percentiles move when models are added.
 
 ## License
 
-Code (`build.py`, `scripts/`, `src/`) is MIT, see `LICENSE`. Benchmark data (`data/`, the published `/api/v1/*` and `/archive/*` files) is CC BY 4.0.
+Code (`build.py`, `scripts/`, `src/`) is MIT, see `LICENSE`. Benchmark data (`data/`, the published `/api/v1/*` and `/archive/*` files) is CC BY 4.0, except third-party numbers in `data/external/` and in the overall index: they stay under their publishers' terms, each with its source link. Artificial Analysis data is not used, because its terms do not allow republishing.
