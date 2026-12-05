@@ -233,4 +233,10 @@
     picker.addEventListener("change", render);
     picker.addEventListener("submit", (e) => e.preventDefault());
   }
+
+  try {
+    const body = JSON.stringify({ path: location.pathname, ref: document.referrer });
+    const sent = navigator.sendBeacon && navigator.sendBeacon("/e", new Blob([body], { type: "application/json" }));
+    if (!sent) fetch("/e", { method: "POST", body, keepalive: true, headers: { "content-type": "application/json" } }).catch(() => {});
+  } catch (e) {}
 })();

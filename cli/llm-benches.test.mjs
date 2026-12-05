@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -194,4 +195,22 @@ test("the published roles document matches the client", () => {
   const doc = JSON.parse(readFileSync(join(dirname(CLI), "..", "public", "api", "v1", "presets", "roles.json"), "utf8"));
   assert.equal(doc.schema, 1);
   for (const p of Object.values(doc.profiles)) for (const rid of Object.values(p.roles)) assert.ok(doc.rankings[rid]?.candidates.length, rid);
+});
+
+test("the client identifies itself with its version when it fetches roles", async () => {
+  let ua = null;
+  const server = createServer((req, res) => {
+    ua = req.headers["user-agent"];
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify(ROLES));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const cache = mkdtempSync(join(tmpdir(), "llm-benches-cache-"));
+  const url = `http://127.0.0.1:${server.address().port}/roles.json`;
+  const child = spawn(process.execPath, [CLI, "show", "--roles", url, "--json"], { env: { ...process.env, XDG_CACHE_HOME: cache } });
+  const code = await new Promise((r) => child.on("close", r));
+  server.close();
+  const version = spawnSync(process.execPath, [CLI, "--version"], { encoding: "utf8" }).stdout.trim();
+  assert.equal(code, 0);
+  assert.equal(ua, `llm-benches-cli/${version}`);
 });

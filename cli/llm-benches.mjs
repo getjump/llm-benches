@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, statSyn
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const SCHEMA = 1;
 const ROLES_URL = "https://bench.getjump.me/api/v1/presets/roles.json";
 const CACHE = join(process.env.XDG_CACHE_HOME || join(homedir(), ".cache"), "llm-benches", "roles.json");
@@ -66,7 +66,7 @@ async function loadRoles(src, offline) {
   const url = src || ROLES_URL;
   if (!offline) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { accept: "application/json" } });
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { accept: "application/json", "user-agent": `llm-benches-cli/${VERSION}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const doc = checkDoc(JSON.parse(text));

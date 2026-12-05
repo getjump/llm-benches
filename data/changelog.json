@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-05-counters",
+      "date": "2026-12-05",
+      "title": "Cookie-less counters for pages, API and the client",
+      "body": "The site now counts page views, API calls and client runs without cookies or stored IPs: a counter per day, path and client class for /api and /cli, and page views with a visitor id that cannot be linked across days. llm-benches.mjs 0.1.1 identifies itself as llm-benches-cli/0.1.1. Details are in the README.",
+      "url": "https://github.com/getjump/llm-benches#analytics"
+    },
+    {
       "id": "2026-12-04-roles",
       "date": "2026-12-04",
       "title": "Model roles for coding agents, and a client that applies them",

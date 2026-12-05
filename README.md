@@ -11,6 +11,8 @@ Static site and JSON API for LLM benchmark results: https://bench.getjump.me
 - `data/archive/<id>@<version>.json` - frozen copy of each published benchmark file. The build creates it once (exclusive create) and warns if the live data no longer matches; publish a new version instead of editing it. `version` is the benchmark's `version` field or, without one, its `date`.
 - `scripts/export_model_eval.py` - SQLite store of a model-eval v2 campaign -> `data/benchmarks/secfix-v2.json`.
 - `build.py` - data -> `public/` (home page, a page per model under `/models/`, a page per pair of models in a shared run under `/compare/`, `/changelog/`, `feed.xml`, `sitemap.xml`, badges, OG images, `/api/v1/*`, `/archive/*`, `_headers`, `llms.txt`). Pareto frontiers, role picks (`ROLE_RULES`), 95% intervals, ties and the "Why this one" charts are computed here. The competitor table is `COMPARE_ROWS`, checked on `COMPARE_CHECKED`.
+- `functions/`, `migrations/`, `wrangler.toml` - cookie-less counters for pages, API and CLI on Cloudflare D1, see Analytics.
+- `scripts/metrics.py` - the counters, GitHub traffic and the gate checks for a window of days.
 - `cli/llm-benches.mjs` - zero-dependency Node client (Node 18+) that writes the roles from `/api/v1/presets/roles.json` into omp or opencode configs; served at `/cli/llm-benches.mjs`. Tests: `node --test cli/` (run after a build: one test reads `public/`).
 - `src/` - home template (`index.html`), subpage shell (`page.html`), CSS, JS (tabs, sorting, tooltips, budget picker).
 - `.cache/og/` - rendered OG PNGs keyed by SVG hash; ignored by git. OG images need `rsvg-convert` (`brew install librsvg`); without it pages fall back to a summary card.
@@ -29,10 +31,11 @@ python3 -m http.server 8765 --directory public
 
 ```sh
 wrangler pages project create llm-benches --production-branch main
+wrangler d1 migrations apply llm-benches --remote
 wrangler pages deploy public --project-name llm-benches --branch main
 ```
 
-Then add the custom domain `bench.getjump.me` in the Pages project (Custom domains). The zone is on Cloudflare, so the CNAME is created automatically.
+Run the deploy from the repository root: `wrangler.toml` binds the D1 database `llm-benches` as `DB`, and `functions/` holds the counters below. Then add the custom domain `bench.getjump.me` in the Pages project (Custom domains). The zone is on Cloudflare, so the CNAME is created automatically.
 
 ## API
 
@@ -69,7 +72,18 @@ node llm-benches.mjs check --agent omp          # exit 1 when the config lags th
 - Roles: `default`, `impl`, `smol`, `slow`, `plan`. omp: `modelRoles` (or `modelPresets.<name>.modelRoles` with `--preset`); other roles (`judge`, `web`, `memory`, ...) and `retry.fallbackChains` are not touched. opencode: `model`, `agents.plan.model` (inserted when missing), and `agents.build.model`, `agents.title.model`, `small_model` when they already exist; the deprecated `agent` key is used when the file has it.
 - Edits are in place: only the model string changes, effort suffixes (`:high`, `#high`), comments, quotes and formatting stay; a second parse checks the result before anything is written; a backup `<file>.bak.llm-benches.<timestamp>` comes first; `apply` without `--yes` is a dry run.
 - Refs are `openrouter/<slug>`, so the agent needs an OpenRouter provider; the client warns when a key moves from another provider. `--exclude google,openai` skips vendors, ids or slug prefixes and falls through to the next candidate.
+- The client sends `User-Agent: llm-benches-cli/<version>` and nothing else about you or your config.
 - The roles document is cached in `~/.cache/llm-benches/roles.json`; `--offline` uses the cache, `--roles` takes another URL or file. A newer `schema` than the client knows is refused.
+
+## Analytics
+
+No cookies and no third-party scripts. Pages Functions in `functions/` write to D1:
+
+- `/api/*` and `/cli/*`: one counter per day, path and client class (`cli/<version>`, `script`, `browser`, `bot`, `camo`, `empty`), from the User-Agent of successful GET requests. No IP, no full User-Agent.
+- Page views: `app.js` posts the path and the referrer host to `/e`. Stored: time, path, referrer host, country, whether the view started a visit, and a visitor id that is a SHA-256 of a salt, the IP and the User-Agent; the salt changes every UTC day and old salts are deleted, so ids cannot be linked across days. Bots, scripts and cross-site posts are dropped.
+- Daily caps (20,000 writes per kind) keep a flood inside the D1 free tier.
+
+`scripts/metrics.py` prints visits, referrers, pages, API and CLI calls by client, GitHub stars, views, clones and referrers for the last 7 days (`--days N`, `--json`, `--local` for `wrangler pages dev`). GitHub keeps traffic for 14 days only, so the script merges each run into `.metrics/github-traffic.json` (not committed); run it at least every two weeks. Set `WRANGLER` if `wrangler` is not on the PATH.
 
 ## Statistics
 
