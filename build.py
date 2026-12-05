@@ -2682,6 +2682,7 @@ def main():
     calls_total = sum(a["model_calls"] for a in bench["arms"])
 
     css, js = asset("style.css"), asset("app.js")
+    asset("posthog-1.457.11.js")  # posthog-js slim build (MIT), imported by app.js on the production host
     host = base.split("://", 1)[-1]
     og_home = render_og(og_svg(
         f'{bid.upper()} / {bench["date"]}', ["Which LLMs fix security bugs", "without false alarms"],

@@ -77,11 +77,13 @@ node llm-benches.mjs check --agent omp          # exit 1 when the config lags th
 
 ## Analytics
 
-No cookies and no third-party scripts. Pages Functions in `functions/` write to D1:
+No cookies. Two counters run in parallel:
 
-- `/api/*` and `/cli/*`: one counter per day, path and client class (`cli/<version>`, `script`, `browser`, `bot`, `camo`, `empty`), from the User-Agent of successful GET requests. No IP, no full User-Agent.
-- Page views: `app.js` posts the path and the referrer host to `/e`. Stored: time, path, referrer host, country, whether the view started a visit, and a visitor id that is a SHA-256 of a salt, the IP and the User-Agent; the salt changes every UTC day and old salts are deleted, so ids cannot be linked across days. Bots, scripts and cross-site posts are dropped.
-- Daily caps (20,000 writes per kind) keep a flood inside the D1 free tier.
+- PostHog (EU cloud, Frankfurt) for page views, page exits, outbound clicks, run tabs, table sorts, copy buttons and the budget picker (`src/app.js`). The library is served from this site (`src/posthog-1.457.11.js`, posthog-js slim build) and loads only on bench.getjump.me. Events go through my proxy at e.getjump.me (a Cloudflare Worker), which drops bots and adds the country. PostHog runs in cookieless mode: nothing is stored in the browser, and unique visitors are a hash of IP, User-Agent and domain with a salt that changes every day; PostHog discards the IP and the User-Agent after hashing.
+- Pages Functions in `functions/` write to D1:
+  - `/api/*` and `/cli/*`: one counter per day, path and client class (`cli/<version>`, `script`, `browser`, `bot`, `camo`, `empty`), from the User-Agent of successful GET requests. No IP, no full User-Agent.
+  - Page views: `app.js` posts the path and the referrer host to `/e`. Stored: time, path, referrer host, country, whether the view started a visit, and a visitor id that is a SHA-256 of a salt, the IP and the User-Agent; the salt changes every UTC day and old salts are deleted, so ids cannot be linked across days. Bots, scripts and cross-site posts are dropped.
+  - Daily caps (20,000 writes per kind) keep a flood inside the D1 free tier.
 
 `scripts/metrics.py` prints visits, referrers, pages, API and CLI calls by client, GitHub stars, views, clones and referrers for the last 7 days (`--days N`, `--json`, `--local` for `wrangler pages dev`). GitHub keeps traffic for 14 days only, so the script merges each run into `.metrics/github-traffic.json` (not committed); run it at least every two weeks. Set `WRANGLER` if `wrangler` is not on the PATH.
 

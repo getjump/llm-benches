@@ -1,6 +1,50 @@
 (() => {
   document.documentElement.classList.add("js");
 
+  // PostHog web analytics, cookieless, through the e.getjump.me proxy (README, Analytics). Only the production
+  // host loads it; events before the library arrives wait in a queue. The D1 counter at the end keeps running.
+  let ph = null;
+  let queue = [];
+  const track = (name, props) => {
+    if (ph) ph.capture(name, props);
+    else if (queue) queue.push([name, props]);
+  };
+  if (location.hostname === "bench.getjump.me") {
+    import("/assets/posthog-1.457.11.js")
+      .then(({ default: posthog }) => {
+        posthog.init("phc_tRUr4PfoicZzgMbvGNbivDuvyc2A2E39fxRQRiA3NFea", {
+          api_host: "https://e.getjump.me",
+          ui_host: "https://eu.posthog.com",
+          cookieless_mode: "always",
+          person_profiles: "never",
+          mask_personal_data_properties: true,
+          autocapture: false,
+          capture_pageview: true,
+          capture_pageleave: true,
+          capture_dead_clicks: false,
+          capture_exceptions: false,
+          capture_performance: false,
+          disable_session_recording: true,
+          disable_surveys: true,
+          disable_web_experiments: true,
+          disable_product_tours: true,
+          disable_conversations: true,
+          advanced_disable_flags: true,
+        });
+        ph = posthog;
+        queue.forEach(([name, props]) => ph.capture(name, props));
+        queue = null;
+      })
+      .catch(() => { queue = null; });
+  } else queue = null;
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a) return;
+    const url = new URL(a.href, location.href);
+    if (url.host === location.host || !/^https?:$/.test(url.protocol)) return;
+    track("link_click", { kind: "outbound", target: url.host + url.pathname, text: a.textContent.trim().slice(0, 80) });
+  });
+
   const tabs = [...document.querySelectorAll('[role="tab"][data-run]')];
   const panels = [...document.querySelectorAll('[role="tabpanel"][data-run]')];
 
@@ -19,6 +63,7 @@
     t.addEventListener("click", () => {
       selectRun(t.dataset.run);
       history.replaceState(null, "", "#run=" + t.dataset.run);
+      track("run_tab", { run: t.dataset.run });
     });
     t.addEventListener("keydown", (e) => {
       const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
@@ -42,6 +87,7 @@
         const dir = cur === "descending" ? "ascending" : cur === "ascending" ? "descending" : numeric ? "descending" : "ascending";
         heads.forEach((h) => h.removeAttribute("aria-sort"));
         th.setAttribute("aria-sort", dir);
+        track("table_sort", { column: th.textContent.trim().slice(0, 40), dir });
         const body = table.tBodies[0];
         const rows = [...body.rows];
         const key = (r) => {
@@ -100,6 +146,7 @@
     btn.addEventListener("click", async () => {
       const src = btn.dataset.copyFrom ? document.getElementById(btn.dataset.copyFrom) : null;
       const text = src ? src.textContent : btn.dataset.copy;
+      track("copy", { what: btn.dataset.copyFrom || "wallet" });
       try {
         await navigator.clipboard.writeText(text);
         btn.textContent = "Copied";
@@ -231,6 +278,14 @@
       .catch(() => out.replaceChildren(el("p", "fine", "Could not load the model data.")));
     picker.addEventListener("input", render);
     picker.addEventListener("change", render);
+    let pickTimer;
+    picker.addEventListener("change", () => {
+      clearTimeout(pickTimer);
+      pickTimer = setTimeout(() => {
+        const f = new FormData(picker);
+        track("budget_pick", { run: f.get("run"), budget: f.get("budget") || null, fa: f.get("fa"), strict: f.get("strict") === "on" });
+      }, 1500);
+    });
     picker.addEventListener("submit", (e) => e.preventDefault());
   }
 
