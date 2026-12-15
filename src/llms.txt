@@ -1,18 +1,23 @@
 # LLM Benches
 
-> Independent LLM benchmarks graded by deterministic local checks, with provider-billed costs.
+> Independent LLM benchmarks graded by deterministic local checks, with provider-billed or pinned-rate estimated costs.
 
 All data is static JSON, CORS open, no key.
 
+- [Benchmarks](https://bench.getjump.me/): catalog of every benchmark on the site, with links to each benchmark page
+- [Security fix benchmark v2](https://bench.getjump.me/benchmarks/secfix-v2/): results, charts, picker, method and data for this benchmark
+- [DeepSeek search and effort on BBEH Mini](https://bench.getjump.me/benchmarks/bbeh-search-effort/): 100-task BBEH Mini, official scorer, 84 configurations per DeepSeek V4.1 Flash version, 1017 vs 1214, 16k output-cap follow-up; costs are pinned-rate estimates
+- [BBEH search and effort data](https://bench.getjump.me/api/v1/benchmarks/bbeh-search-effort.json): full aggregate data; per-benchmark files under /api/v1/benchmarks/bbeh-search-effort/ (models.json, models.csv, pareto.json, recommend.json, pairs.json)
 - [Index](/api/v1/index.json): benchmarks and endpoints
 - [Recommendations](/api/v1/recommend.json): model picks per run and role (quality, cheapest top tier, value, budget, precision, detector), models statistically tied with the best, selection rules, omp and opencode presets
 - [Pareto frontier](/api/v1/pareto.json): cost vs F1 frontier per run
+- [Model roles and Pareto sets](/api/v1/fit.json): omp/opencode roles from the modelfit catalog with role scores, picks, role Pareto sets and an intelligence vs cost per task chart, plus a separate uncensored/abliterated section (Venice AI prices and role picks); [page](/roles/)
 - [Overall index](/api/v1/overall.json): cross-benchmark index for every model with scores: secfix runs plus public coding and reasoning leaderboards as percentiles, overall/coding/general means, OpenRouter price and a Pareto frontier per index; [CSV](/api/v1/overall.csv), [page](/overall/)
 - [Agent roles](/api/v1/presets/roles.json): model picks for coding-agent roles (default, impl, smol, slow, plan) from the overall index and price, in two profiles (quality, value), each with ranked candidates; the [client](/cli/llm-benches.mjs) writes them into omp or opencode configs (`node llm-benches.mjs diff --agent omp`)
 - [Models](/api/v1/models.json): one flat row per run and model
 - [Models CSV](/api/v1/models.csv): the same rows as CSV, with 95% intervals, verdict-only F1, false-alarm rate, seed agreement and cost per accepted fix
 - [omp preset](/api/v1/presets/omp-model-roles.yml) and [opencode preset](/api/v1/presets/opencode.json): ready config files
-- [Security fix benchmark v2](/api/v1/benchmarks/secfix-v2.json): full aggregate data
+- [Security fix benchmark v2 data](/api/v1/benchmarks/secfix-v2.json): full aggregate data; per-benchmark files under /api/v1/benchmarks/secfix-v2/ (models.json, models.csv, pareto.json, recommend.json, pairs.json, presets/omp-model-roles.yml, presets/opencode.json)
 - [Frozen release](/archive/secfix-v2@2026-12-04.json): the same data as published on 2026-12-04, never edited; cite this file
 - [Pairwise tests](/api/v1/pairs.json): F1 difference and 95% interval for every pair of complete models in a run
 - Per model: /api/v1/models/{id}.json (runs, rank, head-to-head verdicts) and the page /models/{id}/
@@ -21,3 +26,6 @@ All data is static JSON, CORS open, no key.
 - [Source code](https://github.com/getjump/llm-benches): site generator and exporter, MIT; data CC BY 4.0
 
 Runs inside one benchmark used different harness revisions: compare models within a run only.
+
+- [Subscriptions](https://bench.getjump.me/subscriptions/): AI coding subscription value ranking vs direct API and OpenRouter prices; provider Pareto models.
+- API: https://bench.getjump.me/api/v1/subscriptions.json and https://bench.getjump.me/api/v1/providers.json (per provider: /api/v1/providers/{provider}.json).

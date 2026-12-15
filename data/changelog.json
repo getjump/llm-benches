@@ -1,6 +1,41 @@
 {
   "entries": [
     {
+      "id": "2026-12-15-roles-uncensored",
+      "date": "2026-12-15",
+      "title": "Roles page refreshed from modelfit v0.2.0, with uncensored models",
+      "body": "The /roles/ page now exports from modelfit v0.2.0 and a fresh catalog: updated role picks, Pareto sets and intelligence vs cost per task points. Uncensored and abliterated models are listed separately with Venice AI prices, base models, role picks and Pareto sets from the venice-parreto profile. Data in /api/v1/fit.json.",
+      "url": "/roles/"
+    },
+    {
+      "id": "2026-12-15-bbeh-search-effort",
+      "date": "2026-12-15",
+      "title": "DeepSeek search and effort on BBEH Mini: second benchmark",
+      "body": "A second benchmark compares DeepSeek V4.1 Flash 1017 and 1214 on 100 BBEH Mini tasks: search strategies on 100 tasks, an 84-configuration effort/search grid screened on 20 tasks with four finalists confirmed on 100, and a 16k output-cap follow-up. Answers are scored by the official BBEH evaluator; costs are pinned-rate estimates, marked as estimated. Data at /api/v1/benchmarks/bbeh-search-effort.json; page at /benchmarks/bbeh-search-effort/.",
+      "url": "/benchmarks/bbeh-search-effort/"
+    },
+    {
+      "id": "2026-12-15-subscriptions",
+      "date": "2026-12-15",
+      "title": "AI subscription value ranking and per-provider Pareto models",
+      "body": "A new /subscriptions/ page ranks AI coding subscriptions (OpenCode Go, Command Code, Z.ai GLM Coding Plan) by how many times the monthly fee returns in included credits and model allowances compared with direct API and OpenRouter prices. It includes the cheapest direct price per model, break-even usage, an interactive provider Pareto explorer and APIs at /api/v1/subscriptions.json, /api/v1/providers.json and /api/v1/providers/{provider}.json.",
+      "url": "/subscriptions/"
+    },
+    {
+      "id": "2026-12-15-benchmark-catalog",
+      "date": "2026-12-15",
+      "title": "Benchmark catalog home page and a page per benchmark",
+      "body": "The home page now lists every benchmark with its stats, latest result and links to its own page. Security fix benchmark v2 moved to /benchmarks/secfix-v2/ with results, charts, picker, method and its own API files; the home page keeps global indexes, subscriptions, roles, API and support. Global pages use the new Benchmarks navigation.",
+      "url": "/"
+    },
+    {
+      "id": "2026-12-15-roles-pareto",
+      "date": "2026-12-15",
+      "title": "Model roles with Pareto sets and an intelligence vs cost per task chart",
+      "body": "A new /roles/ page builds omp and opencode roles (default, impl, smol, slow, plan, advisor, task, memory) from the modelfit catalog: role picks and Pareto sets on score vs cost per task, plus an interactive intelligence (AA Intelligence Index) vs cost per task chart with a Pareto frontier, both overall and per role. Data is in /api/v1/fit.json, exported by scripts/export_modelfit.mjs.",
+      "url": "/roles/"
+    },
+    {
       "id": "2026-12-05-counters",
       "date": "2026-12-05",
       "title": "Cookie-less counters for pages, API and the client",

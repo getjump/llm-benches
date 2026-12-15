@@ -1,0 +1,92 @@
+{
+  "updated_at": "2026-12-09T12:16:51.044Z",
+  "window_days": 30,
+  "sources": [
+    "omp",
+    "opencode"
+  ],
+  "roles": {
+    "main": {
+      "turns": 75833,
+      "sessions": 1179,
+      "token_mix": {
+        "uncached": 0.045420834470138644,
+        "cache_read": 0.9502170860043759,
+        "cache_write": 0.0006642150210286237,
+        "output": 0.0036978645044568144
+      },
+      "tokens_per_turn": {
+        "p50": 150420,
+        "p90": 228647
+      },
+      "turns_per_task": {
+        "p50": 15,
+        "p90": 65
+      },
+      "tokens_per_task": {
+        "p50": 1634083,
+        "p90": 12563878
+      },
+      "cost_per_task_usd": 0.086727,
+      "tasks": 3001,
+      "cost_usd": 260.284849
+    },
+    "subagent": {
+      "turns": 147537,
+      "sessions": 2614,
+      "token_mix": {
+        "uncached": 0.03594312100198507,
+        "cache_read": 0.9567753932155386,
+        "cache_write": 0.0006464943678118379,
+        "output": 0.006634991414664472
+      },
+      "tokens_per_turn": {
+        "p50": 90530,
+        "p90": 180848
+      },
+      "turns_per_task": {
+        "p50": 38,
+        "p90": 102
+      },
+      "tokens_per_task": {
+        "p50": 2640949,
+        "p90": 11819040
+      },
+      "cost_per_task_usd": 0.047112,
+      "tasks": 2958,
+      "cost_usd": 139.33748
+    },
+    "advisor": {
+      "turns": 1768,
+      "sessions": 147,
+      "token_mix": {
+        "uncached": 0.17232819036003977,
+        "cache_read": 0.801793691156041,
+        "cache_write": 0.012930165710310486,
+        "output": 0.012947952773608674
+      },
+      "tokens_per_turn": {
+        "p50": 105983,
+        "p90": 161306
+      },
+      "turns_per_task": {
+        "p50": 3,
+        "p90": 25
+      },
+      "tokens_per_task": {
+        "p50": 211629,
+        "p90": 2624005
+      },
+      "cost_per_task_usd": 0.135397,
+      "tasks": 148,
+      "cost_usd": 20.038719
+    }
+  },
+  "omitted": [
+    {
+      "bucket": "memory",
+      "turns": 330,
+      "sessions": 85
+    }
+  ]
+}

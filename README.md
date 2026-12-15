@@ -2,7 +2,7 @@
 
 Static site and JSON API for LLM benchmark results: https://bench.getjump.me
 
-- `data/benchmarks/*.json` - aggregate-only benchmark exports, committed. No case files, bug-class names or model answers.
+- `data/benchmarks/*.json` - aggregate-only benchmark exports, committed. No case files, bug-class names or model answers. `kind` selects the renderer: `secfix` (default) or `bbeh`.
 - `data/models.json` - manual model entries: display name -> vendor, OpenRouter slug (`null` when not on OpenRouter) and models.dev canonical id. The overall index needs an entry only when the name does not match the OpenRouter list exactly; every other model is resolved automatically.
 - `data/external/openrouter-<date>.json` - OpenRouter model list with list prices, from `scripts/snapshot_prices.py`. The build uses the newest snapshot.
 - `data/external/scores.json` - published third-party scores for the overall index: `families` (id, name, short, group `coding`/`general`, unit, url, optional `versions` preference order and `note`), `sources` keyed by host with a terms review (`verdict`: `yes`, `attribution-required`, `no`, `unclear`; `quote`; `note`; `terms_url`), `not_used` (benchmarks left out, with the reason) and `rows` (`model` or `openrouter`, `bench`, `version`, `variant`, `score`, `unit`, `source_url`, `source_kind`, `published`, `notes`). A `version` is one published table (for example `4.1` for the official Terminal-Bench board, `4.0 Vals` for Vals AI's run). A row is dropped when its source host has no terms review, when the verdict is `no`, or when `source_kind` is `vendor-card`; `unclear` sources are kept and shown as unclear on the page. A dated snapshot is its own `model` name (`DeepSeek V4 Pro 0813`) so it resolves to its own OpenRouter slug. `version` set freezes `/archive/overall@<version>.json`.
@@ -10,11 +10,13 @@ Static site and JSON API for LLM benchmark results: https://bench.getjump.me
 - `data/changelog.json` - entries for `/changelog/` and `/feed.xml`, newest first within a date.
 - `data/archive/<id>@<version>.json` - frozen copy of each published benchmark file. The build creates it once (exclusive create) and warns if the live data no longer matches; publish a new version instead of editing it. `version` is the benchmark's `version` field or, without one, its `date`.
 - `scripts/export_model_eval.py` - SQLite store of a model-eval v2 campaign -> `data/benchmarks/secfix-v2.json`.
-- `build.py` - data -> `public/` (home page, a page per model under `/models/`, a page per pair of models in a shared run under `/compare/`, `/changelog/`, `feed.xml`, `sitemap.xml`, badges, OG images, `/api/v1/*`, `/archive/*`, `_headers`, `llms.txt`). Pareto frontiers, role picks (`ROLE_RULES`), 95% intervals, ties and the "Why this one" charts are computed here. The competitor table is `COMPARE_ROWS`, checked on `COMPARE_CHECKED`.
+- `scripts/export_bbeh.py` - aggregate run files from `~/Own/omp-trajectory-search` (BBEH search comparison, 84-configuration effort screen for 1017 and 1214, 16k follow-up) -> `data/benchmarks/bbeh-search-effort.json`. No task texts, gold answers or model outputs.
+- `scripts/export_modelfit.mjs` - exports the modelfit catalog and role profile (`~/.cache/modelfit/catalog.json`, `~/.config/modelfit/profiles/openrouter-parreto.json`, calibration from `config.json`) to `data/fit.json`: role picks and Pareto sets, intelligence vs cost per task points and frontiers, plus a separate `uncensored` block for uncensored/abliterated models (Venice AI prices, base models, role picks and Pareto sets from modelfit's venice-parreto profile). It also collects live provider economics (omp/opencode configs, omp usage, provider APIs/docs) into `data/providers.json` (role picks and Pareto sets per provider) and `data/subscriptions.json` (subscription value ranking vs direct API prices). Needs a local modelfit checkout (`MODELFIT_DIR`, default `../modelfit` or `~/Own/modelfit`).
+- `build.py` - data -> `public/` (home page catalog listing every benchmark from `data/benchmarks/*.json`, a page per benchmark under `/benchmarks/<id>/`, a page per model under `/models/`, a page per pair of models in a shared run under `/compare/`, `/roles/`, `/subscriptions/` with subscription value ranking and provider Pareto models, `/changelog/`, `feed.xml`, `sitemap.xml`, badges, OG images, `/api/v1/*`, `/archive/*`, `_headers`, `llms.txt`). Pareto frontiers, role picks (`ROLE_RULES`), 95% intervals, ties and the "Why this one" charts are computed here. The competitor table is `COMPARE_ROWS`, checked on `COMPARE_CHECKED`.
 - `functions/`, `migrations/`, `wrangler.toml` - cookie-less counters for pages, API and CLI on Cloudflare D1, see Analytics.
 - `scripts/metrics.py` - the counters, GitHub traffic and the gate checks for a window of days.
 - `cli/llm-benches.mjs` - zero-dependency Node client (Node 18+) that writes the roles from `/api/v1/presets/roles.json` into omp or opencode configs; served at `/cli/llm-benches.mjs`. Tests: `node --test cli/` (run after a build: one test reads `public/`).
-- `src/` - home template (`index.html`), subpage shell (`page.html`), CSS, JS (tabs, sorting, tooltips, budget picker).
+- `src/` - shared page shell (`page.html`), CSS, JS (tabs, sorting, tooltips, budget picker); home and benchmark pages are rendered by `build.py`.
 - `.cache/og/` - rendered OG PNGs keyed by SVG hash; ignored by git. OG images need `rsvg-convert` (`brew install librsvg`); without it pages fall back to a summary card.
 
 ## Update and build
@@ -22,6 +24,7 @@ Static site and JSON API for LLM benchmark results: https://bench.getjump.me
 ```sh
 python3 -m venv .venv && .venv/bin/pip install segno   # QR codes; the build works without it
 python3 scripts/export_model_eval.py path/to/model-eval-v2-full-2026-12-04.sqlite
+python3 scripts/export_bbeh.py       # aggregate BBEH search/effort results
 python3 scripts/snapshot_prices.py   # OpenRouter prices for the overall index
 .venv/bin/python build.py
 python3 -m http.server 8765 --directory public
@@ -49,6 +52,8 @@ Run the deploy from the repository root: `wrangler.toml` binds the D1 database `
 | `/api/v1/presets/omp-model-roles.yml` | `modelRoles` block for omp |
 | `/api/v1/presets/opencode.json` | opencode config with `model` and the plan agent |
 | `/api/v1/benchmarks/<id>.json` | full aggregate data |
+| `/api/v1/benchmarks/<id>/models.json`, `models.csv`, `pareto.json`, `recommend.json`, `pairs.json` | per-benchmark rows, CSV, frontier, picks and pairwise tests; the global endpoints above stay on the first benchmark for compatibility |
+| `/api/v1/benchmarks/<id>/presets/omp-model-roles.yml`, `presets/opencode.json` | per-benchmark presets |
 | `/archive/<id>@<version>.json` | the same data frozen at publication, listed with sha256 under `versions` in `index.json` |
 | `/api/v1/pairs.json` | pairwise F1 tests for every pair of complete models in a run |
 | `/api/v1/models/<id>.json` | one model: every run, rank and head-to-head verdicts |
@@ -56,6 +61,10 @@ Run the deploy from the repository root: `wrangler.toml` binds the D1 database `
 | `/api/v1/overall.json` | cross-benchmark index: per-family percentiles, overall/coding/general indexes, OpenRouter price, Pareto frontier per index; page at `/overall/` |
 | `/api/v1/overall.csv` | one row per model with indexes, price and every family value, version and percentile |
 | `/api/v1/presets/roles.json` | model roles for coding agents from the overall index: ranked candidates per ranking (`coding`, `reasoning`, `coding_value`, `reasoning_value`, `cheap`) and profiles (`quality`, `value`) mapping omp roles to rankings |
+| `/api/v1/fit.json` | model roles, picks and Pareto sets from the modelfit catalog, plus intelligence vs cost per task points and frontiers; page at `/roles/` |
+| `/api/v1/subscriptions.json` | AI coding subscription value ranking: included credits and allowances valued at provider list and cheapest direct API prices, break-even usage and direct price comparison; page at `/subscriptions/` |
+| `/api/v1/providers.json` | role picks and Pareto sets for every provider with live credits, quotas, promos and effective prices |
+| `/api/v1/providers/<provider>.json` | one provider: models, roles, picks, Pareto sets, plan and usage |
 
 Runs inside one benchmark used different harness revisions: compare models within a run only.
 
