@@ -1,0 +1,106 @@
+{
+  "name": "openrouter-parreto",
+  "token_mix": { "uncached": 0.045, "cache_read": 0.95, "cache_write": 0.001, "output": 0.004 },
+  "roles": {
+    "default": {
+      "require": {
+        "min_context": 200000,
+        "tools": true,
+        "providers": ["openrouter"],
+        "allow_free": true,
+        "max_price_out": 1
+      },
+      "axes": { "aa.intelligence": 1, "lb.coding": 1, "vals.vibe_code": 0.5 },
+      "effort": null,
+      "select": "value"
+    },
+    "smol": {
+      "require": {
+        "min_context": 200000,
+        "tools": true,
+        "providers": ["openrouter"],
+        "allow_free": true,
+        "max_price_out": 1
+      },
+      "axes": { "aa.intelligence": 1, "lb.coding": 1 },
+      "effort": null,
+      "select": "value"
+    },
+    "task": {
+      "require": {
+        "min_context": 200000,
+        "tools": true,
+        "providers": ["openrouter"],
+        "allow_free": true,
+        "max_price_out": 1
+      },
+      "axes": { "aa.intelligence": 1, "lb.coding": 1 },
+      "effort": null,
+      "select": "value"
+    },
+    "impl": {
+      "require": {
+        "min_context": 200000,
+        "tools": true,
+        "providers": ["openrouter"],
+        "allow_free": true,
+        "max_price_out": 1
+      },
+      "axes": { "aa.intelligence": 1, "lb.coding": 1, "vals.vibe_code": 0.5 },
+      "effort": null,
+      "select": "value"
+    },
+    "memory": {
+      "require": {
+        "min_context": 200000,
+        "tools": true,
+        "providers": ["openrouter"],
+        "allow_free": true,
+        "max_price_out": 1
+      },
+      "axes": { "aa.intelligence": 1 },
+      "effort": null,
+      "select": "value"
+    },
+    "plan": {
+      "require": {
+        "min_context": 200000,
+        "min_max_output": 16000,
+        "tools": true,
+        "reasoning": true,
+        "providers": ["openrouter"],
+        "max_price_out": 20
+      },
+      "axes": { "aa.frontiercode": 1, "aa.intelligence": 0.5, "lb.reasoning": 0.5 },
+      "min_axes": { "aa.intelligence": 50 },
+      "effort": "high",
+      "select": "value"
+    },
+    "slow": {
+      "require": {
+        "min_context": 200000,
+        "min_max_output": 16000,
+        "tools": true,
+        "reasoning": true,
+        "providers": ["openrouter"]
+      },
+      "axes": { "aa.frontiercode": 1, "aa.intelligence": 0.5, "lb.reasoning": 0.5 },
+      "min_axes": { "aa.intelligence": 50 },
+      "effort": "high",
+      "select": "best"
+    },
+    "advisor": {
+      "require": {
+        "min_context": 200000,
+        "tools": true,
+        "reasoning": true,
+        "providers": ["openrouter"],
+        "max_price_out": 15
+      },
+      "axes": { "aa.intelligence": 1, "aa.frontiercode": 0.5, "lb.reasoning": 0.5 },
+      "min_axes": { "aa.intelligence": 50 },
+      "effort": "high",
+      "select": "value"
+    }
+  }
+}

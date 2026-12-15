@@ -55,6 +55,16 @@ SCOPE = (
 )
 
 
+def is_bbeh(bench):
+    return bench.get("kind") == "bbeh"
+
+
+def bench_model_names(bench):
+    if is_bbeh(bench):
+        return {a["name"] for a in bench["arms"]}
+    return {m["name"] for a in bench["arms"] for m in a["models"]}
+
+
 def esc(value):
     return html.escape("" if value is None else str(value), quote=True)
 
@@ -206,6 +216,8 @@ def pick_roles(arm, front):
 
 
 def analyze(bench):
+    if is_bbeh(bench):
+        return bench
     for arm in bench["arms"]:
         front = pareto(arm["models"])
         ids = {m["id"] for m in front}
@@ -283,6 +295,8 @@ def presets(bench):
 
 
 def api_payloads(bench, site, generated):
+    if is_bbeh(bench):
+        return bbeh_api_payloads(bench, site, generated)
     base = site["url"].rstrip("/")
     bid = bench["id"]
     arms_public = []
@@ -1788,7 +1802,8 @@ def rss(ctx, entries, site):
 
 
 def sitemap(ctx, lastmod):
-    urls = "".join(f"<url><loc>{esc(ctx['base'] + p)}</loc><lastmod>{lastmod}</lastmod></url>\n" for p in ["/"] + ctx["sitemap"])
+    paths = ["/"] + [p for p in ctx["sitemap"] if p != "/"]
+    urls = "".join(f"<url><loc>{esc(ctx['base'] + p)}</loc><lastmod>{lastmod}</lastmod></url>\n" for p in paths)
     return f'<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
 
@@ -1933,8 +1948,8 @@ def not_found_page(ctx):
 <section class="hero wrap page-hero">
   <p class="eyebrow">404</p>
   <h1>Page not found</h1>
-  <p class="lead">Nothing lives at this address. Model pages are under <a href="/models/">/models/</a>, pairwise comparisons under <a href="/compare/">/compare/</a>.</p>
-  <p class="fine"><a href="/">Benchmark results</a> &middot; <a href="/models/">All models</a> &middot; <a href="/overall/">Overall index</a> &middot; <a href="/compare/">Head to head</a></p>
+  <p class="lead">Nothing lives at this address. Benchmarks are listed on the <a href="/">home page</a>; model pages are under <a href="/models/">/models/</a>, pairwise comparisons under <a href="/compare/">/compare/</a>.</p>
+  <p class="fine"><a href="/">All benchmarks</a> &middot; <a href="/models/">All models</a> &middot; <a href="/overall/">Overall index</a> &middot; <a href="/compare/">Head to head</a></p>
 </section>"""
     write_page(ctx, "/404.html", "Page not found - LLM Benches", "This page does not exist on LLM Benches.", body, ctx["og_home"], robots="noindex")
 
@@ -2037,20 +2052,22 @@ def freeze(doc, bid, version):
     return name, hashlib.sha256(frozen.read_bytes()).hexdigest()
 
 
-def render_picker(bench):
+def render_picker(bench, models_url=None, pairs_url=None):
+    models_url = models_url or f"{API}/models.json"
+    pairs_url = pairs_url or f"{API}/pairs.json"
     opts = "".join(
         f'<option value="{esc(a["id"])}"{" selected" if i == 0 else ""}>{esc(a["label"])} ({esc(a["id"])})</option>'
         for i, a in enumerate(bench["arms"]) if any(m["complete"] for m in a["models"])
     )
     return f"""
-<form class="picker-form" id="picker" data-models="{API}/models.json" data-pairs="{API}/pairs.json">
+<form class="picker-form" id="picker" data-models="{esc(models_url)}" data-pairs="{esc(pairs_url)}">
   <label><span>Run</span><select name="run">{opts}</select></label>
   <label><span>Budget per 1,000 tasks, USD</span><input name="budget" type="number" min="0" step="any" inputmode="decimal" placeholder="No limit"></label>
   <label><span>Max false alarms, %</span><input name="fa" type="number" min="0" max="100" step="1" value="25" inputmode="numeric"></label>
   <label class="check"><input type="checkbox" name="strict"><span>Use the upper end of the 95% interval for false alarms</span></label>
 </form>
 <div class="picker-out" id="picker-out" aria-live="polite"><p class="fine">Loading models.json&hellip;</p></div>
-<noscript><p class="fine">The picker needs JavaScript. The same data is in <a href="{API}/models.json">models.json</a>.</p></noscript>"""
+<noscript><p class="fine">The picker needs JavaScript. The same data is in <a href="{esc(models_url)}">models.json</a>.</p></noscript>"""
 
 
 MIN_GROUP = 5
@@ -2607,11 +2624,1979 @@ def overall_page(ctx, doc, archive):
     write_page(ctx, "/overall/", title, desc, body, ctx["og_home"], crumbs=[("Overall", "/overall/")], jsonld=[ds])
 
 
+def fmt_cost(x):
+    if x is None:
+        return "-"
+    if x >= 100:
+        return f"${x:,.0f}"
+    if x >= 10:
+        return f"${x:.1f}"
+    if x >= 1:
+        return f"${x:.2f}"
+    if x >= 0.1:
+        return f"${x:.3f}"
+    if x >= 0.01:
+        return f"${x:.4f}"
+    return f"${x:.5f}"
+
+
+COST_SOURCE_LABELS = {
+    "aa": "AA measured",
+    "tokens": "AA tokens x list price",
+    "calibration": "calibrated tokens x list price",
+    "default": "1M tokens x list price",
+}
+
+
+def fit_model_name(ctx, mid, name):
+    slug = mid.split("/", 1)[-1] if mid else ""
+    if slug in ctx["catalog"]:
+        return f'<a class="mname" href="{model_url(slug)}">{esc(name)}</a>'
+    return f'<span class="mname">{esc(name)}</span>'
+
+
+def place_fit_labels(pts, label_ids, pos, bounds):
+    x_min, y_min, x_max, y_max = bounds
+    dots = {m["id"]: pos(m) for m in pts}
+    taken = []
+
+    def hits(box, own):
+        for i, (cx, cy) in dots.items():
+            if i != own and box[0] < cx + 6 and box[2] > cx - 6 and box[1] < cy + 6 and box[3] > cy - 6:
+                return True
+        return any(box[0] < o[2] and box[2] > o[0] and box[1] < o[3] and box[3] > o[1] for o in taken)
+
+    out = []
+    labelled = [m for m in pts if m["id"] in label_ids]
+    for m in sorted(labelled, key=lambda m: dots[m["id"]][1]):
+        cx, cy = dots[m["id"]]
+        w = len(m["name"]) * 7.0
+        h = 12
+        for tx, ty, anchor in (
+            (cx + 9, cy - 7, "start"),
+            (cx + 9, cy + 15, "start"),
+            (cx - 9, cy - 7, "end"),
+            (cx - 9, cy + 15, "end"),
+            (cx, cy - 11, "middle"),
+            (cx, cy + 20, "middle"),
+            (cx + 9, cy - 21, "start"),
+            (cx + 9, cy + 29, "start"),
+            (cx - 9, cy - 21, "end"),
+            (cx - 9, cy + 29, "end"),
+        ):
+            x0 = tx if anchor == "start" else tx - w if anchor == "end" else tx - w / 2
+            box = (x0, ty - h + 2, x0 + w, ty + 3)
+            if box[0] < x_min or box[2] > x_max or box[1] < y_min - 8 or box[3] > y_max:
+                continue
+            if hits(box, m["id"]):
+                continue
+            taken.append(box)
+            out.append(f'<text class="pt-label" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{esc(m["name"])}</text>')
+            break
+    return out
+
+
+def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None):
+    pts = [
+        p for p in points
+        if p.get("intelligence") is not None
+        and p.get("cost_per_task_usd") is not None
+        and p["cost_per_task_usd"] > 0
+    ]
+    if len(pts) < 2:
+        return ""
+    front = set(frontier_ids)
+    picks = set(pick_ids)
+    W, H = 820, 420
+    ml, mr, mt, mb = 58, 30, 24, 56
+    pw, ph = W - ml - mr, H - mt - mb
+    xs = [p["cost_per_task_usd"] for p in pts]
+    lo, hi = min(xs) / 1.6, max(xs) * 1.6
+    ymax = min(100, max(40, math.ceil((max(p["intelligence"] for p in pts) + 4) / 10) * 10))
+
+    def X(v):
+        return ml + (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * pw
+
+    def Y(v):
+        return mt + ph - min(v, ymax) / ymax * ph
+
+    def pos(p):
+        return X(p["cost_per_task_usd"]), Y(p["intelligence"])
+
+    out = svg_open(cid, W, H, title, cls="chart-svg fit-chart")
+    out.append(
+        f'<defs><linearGradient id="{cid}-grad" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0" class="fit-stop-a"/><stop offset="1" class="fit-stop-b"/>'
+        "</linearGradient></defs>"
+    )
+    step = 10 if ymax <= 70 else 20
+    for y in range(0, ymax + 1, step):
+        yy = Y(y)
+        out.append(f'<line class="{"axis" if y == 0 else "grid"}" x1="{ml}" x2="{W - mr}" y1="{yy:.1f}" y2="{yy:.1f}"/>')
+        out.append(f'<text class="tick" x="{ml - 8}" y="{yy + 4:.1f}" text-anchor="end">{y}</text>')
+    for t in nice_log_ticks(lo, hi):
+        xx = X(t)
+        out.append(f'<line class="grid" x1="{xx:.1f}" x2="{xx:.1f}" y1="{mt}" y2="{mt + ph}"/>')
+        out.append(f'<text class="tick" x="{xx:.1f}" y="{mt + ph + 18}" text-anchor="middle">{esc(fmt_tick(t))}</text>')
+    out.append(f'<text class="corner" x="{ml + 10}" y="{mt + 14}">Better: higher intelligence, lower cost</text>')
+    out.append(f'<text class="axis-label" x="{ml + pw / 2:.1f}" y="{H - 8}" text-anchor="middle">Cost per task, USD, log scale</text>')
+    out.append(f'<text class="axis-label" x="15" y="{mt + ph / 2:.1f}" text-anchor="middle" transform="rotate(-90 15 {mt + ph / 2:.1f})">AA Intelligence Index</text>')
+
+    front_pts = sorted((p for p in pts if p["id"] in front), key=lambda p: p["cost_per_task_usd"])
+    if len(front_pts) > 1:
+        poly = " ".join(f"{pos(p)[0]:.1f},{pos(p)[1]:.1f}" for p in front_pts)
+        base = Y(0)
+        area = (
+            f"{pos(front_pts[0])[0]:.1f},{base:.1f} {poly} "
+            f"{pos(front_pts[-1])[0]:.1f},{base:.1f}"
+        )
+        out.append(f'<polygon class="frontier-area" points="{area}" fill="url(#{cid}-grad)"/>')
+        out.append(f'<polyline class="frontier" points="{poly}"/>')
+
+    def order(p):
+        if p["id"] in picks:
+            return 2
+        if p["id"] in front:
+            return 1
+        return 0
+
+    for p in sorted(pts, key=order):
+        x, y = pos(p)
+        is_pick = p["id"] in picks
+        is_front = p["id"] in front
+        if is_pick:
+            out.append(f'<circle class="pick-ring" cx="{x:.1f}" cy="{y:.1f}" r="10"/>')
+        cls = "pt pt-front" if is_front else "pt pt-dom"
+        if is_pick:
+            cls += " pt-pick"
+        r = 6.5 if is_pick else 5.5 if is_front else 4.5
+        out.append(f'<circle class="{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>')
+
+    label_ids = front | picks
+    out.extend(place_fit_labels(pts, label_ids, pos, (ml - 6, mt, W - 4, mt + ph)))
+
+    for p in pts:
+        x, y = pos(p)
+        is_pick = p["id"] in picks
+        is_front = p["id"] in front
+        title_text = p["name"] + ("  ·  Pareto" if is_front else "") + ("  ·  role pick" if is_pick else "")
+        rows = [
+            ["Intelligence", f'{p["intelligence"]:.1f}'],
+            ["Cost per task", f'{fmt_cost(p["cost_per_task_usd"])}  ({COST_SOURCE_LABELS.get(p.get("cost_source"), p.get("cost_source") or "-")})'],
+        ]
+        if p.get("price_blended_usd") is not None:
+            rows.append(["Blended price", f'{fmt_price(p["price_blended_usd"])} per M'])
+        rows.append(["Effort", p.get("effort") or "default"])
+        if p.get("score") is not None:
+            rows.append(["Role score", f'{p["score"]:.1f}'])
+        if p.get("roles_pick"):
+            rows.append(["Picked for", ", ".join(p["roles_pick"])])
+        if p.get("selector"):
+            rows.append(["Selector", p["selector"]])
+        aria = f'{p["name"]}: intelligence {p["intelligence"]:.1f}, cost {fmt_cost(p["cost_per_task_usd"])} per task'
+        if is_pick:
+            aria += f', {role_name} pick' if role_name else ", role pick"
+        out.append(
+            f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="13" tabindex="0" '
+            f'aria-label="{esc(aria)}" {tip_attr(title_text, rows)}/>'
+        )
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def fit_require_text(req):
+    parts = []
+    if req.get("min_context") is not None:
+        parts.append(f'context ≥ {int(req["min_context"] / 1000)}k')
+    if req.get("min_max_output") is not None:
+        parts.append(f'max output ≥ {int(req["min_max_output"] / 1000)}k')
+    if req.get("tools"):
+        parts.append("tools")
+    if req.get("reasoning"):
+        parts.append("reasoning")
+    if req.get("providers"):
+        parts.append("via " + ", ".join(req["providers"]))
+    if req.get("max_price_out") is not None:
+        parts.append(f'output ≤ ${req["max_price_out"]:g}/M')
+    if req.get("max_blended_price") is not None:
+        parts.append(f'blended ≤ ${req["max_blended_price"]:g}/M')
+    if req.get("min_uptime_1d") is not None:
+        parts.append(f'uptime ≥ {req["min_uptime_1d"]:g}%')
+    if req.get("modalities_in"):
+        parts.append("modalities " + ", ".join(req["modalities_in"]))
+    if req.get("released_after"):
+        parts.append(f'released after {req["released_after"]}')
+    return " · ".join(parts)
+
+
+def fit_role_meta(role):
+    bits = [f'omp: {role["mapping"]["omp"]}']
+    if role["mapping"].get("opencode"):
+        bits.append(f'opencode: {role["mapping"]["opencode"]}')
+    bits.append("effort: " + (role["effort"] or "auto"))
+    if role.get("select"):
+        bits.append("select: " + role["select"])
+    if role.get("axes"):
+        bits.append("axes: " + ", ".join(f"{k} {v:g}" for k, v in role["axes"].items()))
+    req = fit_require_text(role.get("require") or {})
+    if req:
+        bits.append(req)
+    return "".join(f"<li>{esc(b)}</li>" for b in bits)
+
+
+def render_fit_role_panel(ctx, role):
+    name = role["name"]
+    pick = role.get("pick")
+    points = role["chart"]["points"]
+    frontier = role["chart"]["frontier"]
+    pick_ids = [pick["id"]] if pick else []
+    chart = render_fit_chart(
+        f"fit-{name}", points, frontier, pick_ids,
+        f'AA Intelligence Index against cost per task, {name} role', role_name=name,
+    )
+    blurb = (
+        f'{role["description"]}. Eligible models with an AA Intelligence Index; the line is the '
+        "intelligence-cost frontier among them, and the ring marks the role pick."
+    )
+    pick_html = ""
+    if pick:
+        note = ""
+        if not pick.get("on_pareto"):
+            note = (
+                '<p class="fine">This pick sits outside the role task-cost Pareto set: modelfit\'s value rule '
+                "compares blended price per million tokens, not the AA cost per task.</p>"
+            )
+        intel = f'{pick["intelligence"]:.1f}' if pick.get("intelligence") is not None else "-"
+        pick_html = f"""
+<div class="pick-card fit-pick-card">
+  <p class="pick-role">role pick · {esc(name)}</p>
+  <h3>{fit_model_name(ctx, pick["id"], pick["name"])}</h3>
+  <p><code>{esc(pick["selector"])}</code></p>
+  <div class="pick-stats">
+    <span>score <b>{pick["score"]:.1f}</b></span>
+    <span>cost/task <b>{esc(fmt_cost(pick["task_cost_usd"]))}</b></span>
+    <span>intelligence <b>{esc(intel)}</b></span>
+    <span>effort <b>{esc(pick.get("effort") or "default")}</b></span>
+    <span>blended <b>{esc(fmt_price(pick["price_blended_usd"]))}/M</b></span>
+  </div>
+  {note}
+</div>"""
+    else:
+        pick_html = '<div class="pick-card fit-pick-card"><p class="pick-role">role pick</p><h3>No eligible model</h3></div>'
+
+    by_id = {c["id"]: c for c in role.get("candidates", [])}
+    pareto_rows = []
+    for pid in role.get("pareto", []):
+        c = by_id.get(pid)
+        if not c:
+            continue
+        tag = ' <span class="tag tag-front">pick</span>' if pick and pid == pick["id"] else ""
+        intel = f'{c["intelligence"]:.1f}' if c.get("intelligence") is not None else "-"
+        pareto_rows.append(
+            f'<tr><th scope="row" class="text">{fit_model_name(ctx, c["id"], c["name"])}{tag}</th>'
+            f'<td class="num">{c["score"]:.1f}</td>'
+            f'<td class="num">{esc(fmt_cost(c["task_cost_usd"]))}</td>'
+            f'<td class="num">{esc(intel)}</td>'
+            f'<td class="text">{esc(c.get("effort") or "default")}</td></tr>'
+        )
+    pareto_table = ""
+    if pareto_rows:
+        pareto_table = f"""
+<div class="fit-pareto-wrap">
+  <h3 class="fit-h3">Role Pareto set <span class="of">{len(pareto_rows)} models · score vs cost per task</span></h3>
+  <div class="table-wrap"><table class="mini fit-pareto"><caption class="sr-only">Pareto set for the {esc(name)} role</caption>
+  <thead><tr><th scope="col">Model</th><th scope="col" class="num">Score</th><th scope="col" class="num">Cost/task</th><th scope="col" class="num">Intelligence</th><th scope="col">Effort</th></tr></thead>
+  <tbody>{"".join(pareto_rows)}</tbody></table></div>
+</div>"""
+    return f"""
+<section class="run" role="tabpanel" id="run-{esc(name)}" aria-labelledby="tab-{esc(name)}" data-run="{esc(name)}">
+  <p class="run-blurb">{esc(blurb)}</p>
+  <ul class="run-meta">{fit_role_meta(role)}</ul>
+  <figure class="chart fit-chart-wrap">
+    <figcaption>
+      <span class="chart-title">Intelligence vs cost per task · {esc(name)}</span>
+      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated <svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick</span>
+    </figcaption>
+    {chart}
+  </figure>
+  <div class="fit-role-grid">
+    {pick_html}
+    {pareto_table}
+  </div>
+</section>"""
+
+
+def render_fit_global_panel(ctx, fit):
+    chart_doc = fit["chart"]
+    points = chart_doc["points"]
+    frontier = chart_doc["frontier"]
+    pick_ids = [p["id"] for p in points if p.get("roles_pick")]
+    chart = render_fit_chart(
+        "fit-all", points, frontier, pick_ids,
+        "AA Intelligence Index against cost per task, all models",
+    )
+    by_id = {p["id"]: p for p in points}
+    rows = []
+    for pid in frontier:
+        p = by_id.get(pid)
+        if not p:
+            continue
+        roles = ", ".join(p.get("roles_pick") or []) or "—"
+        rows.append(
+            f'<tr><th scope="row" class="text">{fit_model_name(ctx, p["id"], p["name"])}</th>'
+            f'<td class="num">{p["intelligence"]:.1f}</td>'
+            f'<td class="num">{esc(fmt_cost(p["cost_per_task_usd"]))}</td>'
+            f'<td class="num">{esc(fmt_price(p.get("price_blended_usd")))}</td>'
+            f'<td class="text">{esc(p.get("effort") or "default")}</td>'
+            f'<td class="text">{esc(COST_SOURCE_LABELS.get(p.get("cost_source"), p.get("cost_source") or "-"))}</td>'
+            f'<td class="text">{esc(roles)}</td></tr>'
+        )
+    table = ""
+    if rows:
+        table = f"""
+<div class="fit-pareto-wrap">
+  <h3 class="fit-h3">Intelligence–cost frontier <span class="of">{len(rows)} models</span></h3>
+  <div class="table-wrap"><table class="mini fit-pareto"><caption class="sr-only">Models on the intelligence-cost frontier</caption>
+  <thead><tr><th scope="col">Model</th><th scope="col" class="num">Intelligence</th><th scope="col" class="num">Cost/task</th><th scope="col" class="num">Blended $/M</th><th scope="col">Effort</th><th scope="col">Cost source</th><th scope="col">Picked for</th></tr></thead>
+  <tbody>{"".join(rows)}</tbody></table></div>
+</div>"""
+    return f"""
+<section class="run" role="tabpanel" id="run-all" aria-labelledby="tab-all" data-run="all">
+  <p class="run-blurb">Every model in the modelfit catalog with an AA Intelligence Index and a positive cost per task. The line is the intelligence-cost frontier; ringed points are picked for at least one role.</p>
+  <figure class="chart fit-chart-wrap">
+    <figcaption>
+      <span class="chart-title">Intelligence vs cost per task · all models</span>
+      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated <svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick</span>
+    </figcaption>
+    {chart}
+  </figure>
+  {table}
+</section>"""
+
+
+def render_uncensored_section(ctx, fit):
+    unc = fit.get("uncensored") or {}
+    models = unc.get("models") or []
+    roles = unc.get("roles") or {}
+    if not models and not roles:
+        return ""
+    rows = []
+    for m in models:
+        price = m.get("price") or {}
+        ctx_v = m.get("context")
+        ctx_txt = f"{ctx_v / 1000:g}k" if isinstance(ctx_v, (int, float)) else "—"
+        picked = m.get("picks_roles") or []
+        pareto_extra = [r for r in (m.get("pareto_roles") or []) if r not in picked]
+        bits = []
+        if picked:
+            bits.append(f'<b>pick: {esc(", ".join(picked))}</b>')
+        if pareto_extra:
+            bits.append(esc("Pareto: " + ", ".join(pareto_extra)))
+        if bits:
+            roles_txt = " · ".join(bits)
+        elif m.get("note"):
+            roles_txt = f'<span class="of">{esc(m["note"])}</span>'
+        elif m.get("provider") == "venice":
+            roles_txt = '<span class="of">not on a role Pareto set</span>'
+        else:
+            roles_txt = "—"
+        score_txt = f'{m["best_score"]:.1f}' if m.get("best_score") is not None else "—"
+        rows.append(
+            f'<tr><th scope="row" class="text">{esc(m.get("name") or m["id"])}'
+            f'<span class="of"><code>{esc(m.get("selector") or m["id"])}</code></span>'
+            f'<span class="of">{esc(m.get("provider") or "—")} &middot; base {esc(m.get("base_model") or "—")}</span></th>'
+            f'<td class="num">{esc(ctx_txt)}</td>'
+            f'<td class="text">{"yes" if m.get("reasoning") else "no"}</td>'
+            f'<td class="num">{esc(fmt_cost(price.get("in")))} / {esc(fmt_cost(price.get("out")))}</td>'
+            f'<td class="num">{esc(fmt_cost(m.get("price_blended_usd")))}</td>'
+            f'<td class="num">{esc(score_txt)}</td>'
+            f'<td class="text">{roles_txt}</td></tr>'
+        )
+    model_table = ""
+    if rows:
+        model_table = f"""
+  <div class="table-wrap"><table class="results fit-uncensored" aria-label="Uncensored and abliterated models">
+  <caption class="sr-only">Uncensored and abliterated models with prices and modelfit role results</caption>
+  <colgroup><col style="width:33%"><col style="width:8%"><col style="width:10%"><col style="width:13%"><col style="width:11%"><col style="width:9%"><col style="width:16%"></colgroup>
+  <thead><tr><th scope="col" class="text">Model</th><th scope="col" class="num">Context</th><th scope="col" class="text">Reasoning</th><th scope="col" class="num">In / Out $/M</th><th scope="col" class="num">Blended $/M</th><th scope="col" class="num">Score</th><th scope="col" class="text">Roles</th></tr></thead>
+  <tbody>{"".join(rows)}</tbody></table></div>"""
+    cards = []
+    relaxed_roles = []
+    for role in ("default", "impl", "smol", "slow", "plan", "advisor", "task", "memory"):
+        entry = roles.get(role)
+        if not entry:
+            continue
+        if entry.get("relaxed"):
+            relaxed_roles.append(role)
+        pick = entry.get("pick") or {}
+        pareto = entry.get("pareto") or []
+        unit = pick.get("unit") or "usd_per_m"
+        p_list = []
+        for item in pareto[:8]:
+            p_unit = item.get("unit") or unit
+            p_list.append(
+                f'<li><code>{esc(item.get("selector") or item.get("id"))}</code>'
+                f'<span class="prov-score">{item.get("score", 0):.1f}</span>'
+                f'<span class="prov-price">{esc(fmt_effective_price(p_unit, item.get("price_blended") if item.get("price_blended") is not None else item.get("price")))}</span></li>'
+            )
+        more = f'<li class="prov-more">+{len(pareto) - 8} more on the frontier</li>' if len(pareto) > 8 else ""
+        effort = f' &middot; effort {esc(pick.get("effort"))}' if pick.get("effort") else ""
+        cards.append(f"""
+<article class="prov-role">
+  <h4>{esc(role)}</h4>
+  <p class="prov-pick"><code>{esc(pick.get("selector") or "no eligible model")}</code></p>
+  <p class="prov-meta">score {pick.get("score", 0):.1f} &middot; {esc(fmt_effective_price(unit, pick.get("price_blended") if pick.get("price_blended") is not None else pick.get("price")))}{effort} &middot; {entry.get("eligible", 0)} eligible</p>
+  <ul class="prov-pareto">{"".join(p_list)}{more}</ul>
+</article>""")
+    role_grid = f'<div class="prov-roles">{"".join(cards)}</div>' if cards else ""
+    relaxed_note = (
+        f'<p class="fine">Constraints were relaxed for {esc(", ".join(relaxed_roles))} because no variant passed every floor.</p>'
+        if relaxed_roles else ""
+    )
+    note_items = [n for n in (unc.get("notes") or []) if "relaxed constraints" not in str(n)]
+    notes = "".join(f'<li>{esc(n)}</li>' for n in note_items[:4])
+    return f"""
+<section class="wrap block" id="uncensored" aria-label="Uncensored models">
+  <h2>Uncensored models <span class="of">separate from the standard picks above</span></h2>
+  <p class="lead">{esc(unc.get("scope") or "")}</p>
+  {model_table}
+  {role_grid}
+  {relaxed_note}
+  {f'<ul class="fine">{notes}</ul>' if notes else ""}
+  <p class="fine">Provider data: <a href="/api/v1/providers/venice.json">/api/v1/providers/venice.json</a> &middot; <a href="/subscriptions/">subscriptions and provider Pareto sets</a>. Uncensored results are also in <a href="/api/v1/fit.json">fit.json</a>.</p>
+</section>"""
+
+
+def roles_page(ctx, fit):
+    roles = fit.get("roles", [])
+    chart_doc = fit.get("chart", {})
+    points = chart_doc.get("points", [])
+    frontier = chart_doc.get("frontier", [])
+    if not roles or not points:
+        return
+    tabs = [f'<button type="button" role="tab" id="tab-all" aria-controls="run-all" aria-selected="true" data-run="all">All models<span class="tab-n">{len(points)}</span></button>']
+    panels = [render_fit_global_panel(ctx, fit)]
+    for i, role in enumerate(roles):
+        name = role["name"]
+        n = len(role["chart"]["points"])
+        tabs.append(
+            f'<button type="button" role="tab" id="tab-{esc(name)}" aria-controls="run-{esc(name)}" '
+            f'aria-selected="false" data-run="{esc(name)}">{esc(name)}<span class="tab-n">{n}</span></button>'
+        )
+        panels.append(render_fit_role_panel(ctx, role))
+
+    method = fit.get("method", {})
+    unc = fit.get("uncensored") or {}
+    unc_models = unc.get("models") or []
+    uncensored_html = render_uncensored_section(ctx, fit)
+    defs = "".join(
+        f'<div><dt>{esc(label)}</dt><dd>{esc(method[key])}</dd></div>'
+        for label, key in (
+            ("Profile and roles", "roles"),
+            ("Role score", "score"),
+            ("Role pick", "pick"),
+            ("Intelligence", "intelligence"),
+            ("Cost per task", "cost_per_task"),
+            ("Role Pareto set", "role_pareto"),
+            ("Intelligence–cost frontier", "chart_pareto"),
+            ("Calibration", "calibration"),
+            ("Uncensored models", "uncensored"),
+        )
+        if method.get(key)
+    )
+    cal = fit.get("calibration", {})
+    cal_roles = cal.get("roles", {})
+    cal_bits = []
+    for bucket in ("main", "subagent", "advisor", "memory"):
+        b = cal_roles.get(bucket)
+        if not b or not b.get("tokens_per_task"):
+            continue
+        tp = b["tokens_per_task"]
+        cal_bits.append(
+            f'{bucket}: {tp.get("p50", 0):,.0f} tokens/task p50 ({tp.get("p90", 0):,.0f} p90)'
+        )
+    cal_text = (
+        f'Calibrated on {cal.get("window_days") or "?"} days of local omp and opencode sessions'
+        + (f', updated {cal["updated_at"][:10]}' if cal.get("updated_at") else "")
+        + (f': {"; ".join(cal_bits)}.' if cal_bits else ".")
+    )
+    attribution = "".join(
+        f'<li><a href="{esc(a["url"])}" rel="noopener">{esc(a["name"])}</a>: {esc(a["note"])}</li>'
+        for a in fit.get("attribution", [])
+    )
+    by_id = {p["id"]: p for p in points}
+    top = by_id.get(frontier[-1]) if frontier else None
+    low = by_id.get(frontier[0]) if frontier else None
+    desc = (
+        f"Model roles for omp and opencode from the modelfit catalog: {len(roles)} roles, "
+        f"Pareto sets and an intelligence vs cost per task chart with {len(frontier)} frontier models"
+        + (f"; {top['name']} reaches {top['intelligence']:.1f} at {fmt_cost(top['cost_per_task_usd'])} per task" if top else "")
+        + (f", {low['name']} starts at {fmt_cost(low['cost_per_task_usd'])}." if low else ".")
+        + (f" {len(unc_models)} uncensored and abliterated models are listed separately." if unc_models else "")
+    )
+    title = f"Model roles and Pareto sets: intelligence vs cost per task ({len(roles)} roles)"
+    stats = f"""
+    <dl class="stats{' stats-5' if unc_models else ''}">
+      <div><dt>Models in catalog</dt><dd>{fit.get("catalog_models", 0)}</dd></div>
+      <div><dt>Roles</dt><dd>{len(roles)}</dd></div>
+      <div><dt>Intelligence points</dt><dd>{len(points)}</dd></div>
+      <div><dt>Frontier models</dt><dd>{len(frontier)}</dd></div>
+      {f'<div><dt>Uncensored models</dt><dd>{len(unc_models)}</dd></div>' if unc_models else ""}
+    </dl>"""
+    catalog_date = (fit.get("catalog_generated_at") or "")[:10]
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / Roles</p>
+  <p class="eyebrow">Model fit &middot; modelfit catalog{f" &middot; as of {esc(catalog_date)}" if catalog_date else ""}</p>
+  <h1>Models by role, with Pareto sets and cost per task</h1>
+  <p class="lead">Roles follow omp and opencode: default, impl, smol, slow, plan, advisor, task and memory. Each role is scored from public benchmarks with the modelfit profile <code>{esc(fit.get("profile") or "openrouter-parreto")}</code>; the chart plots the AA Intelligence Index against cost per task with the Pareto frontier drawn on top.{' <a href="#uncensored">Uncensored models</a> are listed separately below.' if uncensored_html else ""}</p>
+  {stats}
+  <p class="fine">Data: <a href="/api/v1/fit.json">fit.json</a> &middot; profile {esc(fit.get("profile") or "")} &middot; catalog {esc(fit.get("catalog_generated_at") or "unknown")}. The frozen benchmark data is in the <a href="/overall/">overall index</a>; this page uses the modelfit catalog snapshot. See also the <a href="/subscriptions/">AI subscription value ranking and per-provider Pareto models</a>.</p>
+</section>
+<section class="wrap block results" aria-label="Intelligence against cost per task">
+  <div class="tabs" role="tablist" aria-label="Roles">{"".join(tabs)}</div>
+  {"".join(panels)}
+  <p class="fine">Hover a point for intelligence, cost per task, blended price, effort and role score. Click a tab or use the arrow keys to switch roles.</p>
+</section>
+{uncensored_html}
+<section class="wrap block">
+  <h2>How it is computed</h2>
+  <dl class="defs">{defs}</dl>
+  <p class="fine">{esc(cal_text)}</p>
+  <h3>Sources</h3>
+  <ul class="fine">{attribution}</ul>
+</section>"""
+    files = [(f"{API}/fit.json", "application/json")]
+    ds = dataset_ld(
+        ctx, "Model roles and Pareto sets from the modelfit catalog",
+        f'{method.get("roles", "")} {method.get("cost_per_task", "")} Covers {len(points)} models with an intelligence point, {len(frontier)} on the intelligence-cost frontier, and {len(roles)} roles.'
+        + (f' Also lists {len(unc_models)} uncensored and abliterated models separately.' if unc_models else ""),
+        "/roles/", (fit.get("catalog_generated_at") or "")[:10] or None, files,
+        ["AA Intelligence Index", "cost per task, USD", "role score", "role Pareto set", "intelligence-cost frontier", "uncensored models"],
+        ["LLM model roles", "omp", "opencode", "modelfit", "Pareto frontier", "cost per task", "intelligence", "uncensored models", "abliterated models"],
+        "modelfit percentile-normalized role scoring with hard requirements, AA Intelligence Index and measured or calibrated cost per task.",
+    )
+    write_page(ctx, "/roles/", title, desc, body, ctx["og_home"], crumbs=[("Roles", "/roles/")], jsonld=[ds])
+
+
+PROVIDER_LABELS = {
+    "openrouter": "OpenRouter",
+    "openai-codex": "OpenAI Codex (ChatGPT plan)",
+    "anthropic": "Anthropic",
+    "zai": "Z.ai GLM Coding Plan",
+    "commandcode": "Command Code",
+    "opencode-go": "OpenCode Go",
+    "venice": "Venice AI",
+    "succ": "Succ",
+    "tachyon": "Tachyon",
+    "subq": "SubQ",
+}
+
+PRICING_UNIT_LABELS = {
+    "usd_per_m": "USD / 1M blended tokens",
+    "allowance_fraction_per_m": "share of monthly allowance / 1M tokens",
+    "credits_per_m": "credits / 1M blended tokens",
+}
+
+
+def fmt_multiple(value):
+    if value is None:
+        return "—"
+    if value >= 100:
+        return f"{value:.0f}x"
+    if value >= 10:
+        return f"{value:.1f}x"
+    return f"{value:.2f}x"
+
+
+def fmt_effective_price(unit, value):
+    if value is None:
+        return "—"
+    if unit == "allowance_fraction_per_m":
+        return f"{value * 100:.3f}%/1M"
+    if unit == "credits_per_m":
+        return f"{value:.1f} cr/1M"
+    if value == 0:
+        return "free"
+    return f"{fmt_cost(value)}/1M"
+
+
+def subscription_label(sub):
+    if sub.get("label"):
+        return sub["label"]
+    provider = sub.get("provider_label") or sub.get("provider") or ""
+    plan = sub.get("plan") or ""
+    if provider and plan.lower().startswith(provider.lower()):
+        return plan
+    return f"{provider} {plan}".strip()
+
+
+def subscription_included_text(sub):
+    inc = sub.get("included") or {}
+    kind = inc.get("kind")
+    if kind == "credit_pool":
+        bits = [f"${inc.get('monthly_credit_usd', 0):g} credits/mo"]
+        if inc.get("five_hour_credit_usd") is not None:
+            bits.append(f"5h ${inc['five_hour_credit_usd']:g}")
+        if inc.get("weekly_credit_usd") is not None:
+            bits.append(f"wk ${inc['weekly_credit_usd']:g}")
+        return ", ".join(bits)
+    if kind == "per_model_allowance":
+        bits = [f"${inc.get('monthly_allowance_usd', 0):g} max/model"]
+        if inc.get("free_models"):
+            bits.append(f"+{inc['free_models']} free")
+        return ", ".join(bits)
+    if kind == "weekly_credits":
+        return f"{inc.get('weekly_credits', 0):,} credits/wk (~{inc.get('monthly_credits_equiv', 0):,}/mo)"
+    return "—"
+
+
+def render_subscription_chart(subs):
+    rows = sorted(subs, key=lambda s: (-(s.get("best_direct_multiple") or 0), -(s.get("list_multiple") or 0), s.get("id", "")))
+    if not rows:
+        return ""
+    W, left, right = 940, 260, 74
+    plot = W - left - right
+    row_h, top = 42, 46
+    max_val = max(max((s.get("list_multiple") or 0), (s.get("best_direct_multiple") or 0)) for s in rows) or 1
+    H = top + len(rows) * row_h + 34
+    scale = lambda v: max(0.0, plot * float(v or 0) / max_val)
+    step = 1
+    for cand in (1, 2, 5, 10, 20, 25, 50, 100):
+        if max_val / cand <= 8:
+            step = cand
+            break
+    ticks = []
+    v = 0
+    while v <= max_val + step * 0.5:
+        ticks.append(v)
+        v += step
+    out = [
+        f'<svg class="chart-svg sub-chart" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="sub-chart-title sub-chart-desc">',
+        '<title id="sub-chart-title">Subscription value multiple versus direct API pricing</title>',
+        '<desc id="sub-chart-desc">Horizontal bars compare each subscription plan: included usage at provider list prices versus included usage at the cheapest direct API price, both divided by the monthly plan price.</desc>',
+    ]
+    for tick in ticks:
+        x = left + scale(tick)
+        out.append(f'<line class="grid" x1="{x:.1f}" y1="{top - 8}" x2="{x:.1f}" y2="{top + len(rows) * row_h - 4}"/>')
+        out.append(f'<text class="tick" x="{x:.1f}" y="{top - 16}" text-anchor="middle">{tick:g}x</text>')
+    out.append(f'<line class="axis" x1="{left}" y1="{top - 8}" x2="{left}" y2="{top + len(rows) * row_h - 4}"/>')
+    for i, sub in enumerate(rows):
+        y = top + i * row_h
+        name = subscription_label(sub)
+        list_v = sub.get("list_multiple") or 0
+        best_v = sub.get("best_direct_multiple") or 0
+        w_list, w_best = scale(list_v), scale(best_v)
+        tip = (
+            f"{name}: list {list_v:.2f}x, best direct {best_v:.2f}x, "
+            f"${sub.get('price_usd')}/{sub.get('period', 'month')}, break-even {sub.get('break_even_pct', 0):.1f}%"
+        )
+        out.append(f'<g class="sub-row"><title>{esc(tip)}</title>')
+        out.append(f'<text class="sub-plan" x="{left - 10}" y="{y + 17}" text-anchor="end">{esc(name)}</text>')
+        out.append(f'<rect class="bar-list" x="{left}" y="{y + 3}" width="{max(w_list, 1):.1f}" height="10" rx="3"/>')
+        out.append(f'<rect class="bar-best" x="{left}" y="{y + 17}" width="{max(w_best, 1):.1f}" height="10" rx="3"/>')
+        out.append(f'<text class="sub-val" x="{left + w_best + 7:.1f}" y="{y + 26}">{best_v:.1f}x</text>')
+        out.append(f'<text class="sub-val sub-val-list" x="{left + w_list + 7:.1f}" y="{y + 12}">{list_v:.1f}x</text>')
+        out.append('</g>')
+    out.append('</svg>')
+    return "\n".join(out)
+
+
+def render_subscription_table(subs):
+    rows = []
+    for sub in subs:
+        rank = sub.get("rank", 0)
+        best = sub.get("best_direct_multiple") or 0
+        med = sub.get("median_direct_multiple") or 0
+        lst = sub.get("list_multiple") or 0
+        be = sub.get("break_even_pct")
+        bm = sub.get("best_model") or {}
+        label = subscription_label(sub)
+        badge = ' <span class="tag tag-front">Best value</span>' if rank == 1 else ""
+        src = bm.get("direct_source") or ""
+        rows.append(
+            f'<tr>'
+            f'<td class="num" data-v="{rank}">{rank}</td>'
+            f'<th scope="row" class="text"><span class="sub-name">{esc(label)}</span>{badge}'
+            f'<span class="sub-sub">{esc(subscription_included_text(sub))}</span></th>'
+            f'<td class="num" data-v="{sub.get("price_usd", 0)}">${sub.get("price_usd", 0):g}<span class="of">/{"/member" if sub.get("period") == "member_month" else "mo"}</span></td>'
+            f'<td class="num" data-v="{lst:.2f}">{fmt_multiple(lst)}</td>'
+            f'<td class="num" data-v="{best:.2f}" title="Best direct multiple: included usage at the cheapest direct API price on OpenRouter or tracked providers, for the best priced model in this plan">{fmt_multiple(best)}<span class="of">{esc(src)}</span></td>'
+            f'<td class="num" data-v="{med:.2f}">{fmt_multiple(med)}</td>'
+            f'<td class="num" data-v="{be if be is not None else 0}">{f"{be:.1f}%" if be is not None else "—"}</td>'
+            f'<td class="text">{esc(bm.get("name") or "—")}</td>'
+            f'</tr>'
+        )
+    return f"""
+<div class="table-wrap"><table class="results sub-ranking" aria-label="AI subscription value ranking">
+<caption class="sr-only">AI and LLM coding subscription plans ranked by how many times the monthly fee returns in included usage at the best direct API price.</caption>
+<thead><tr>
+<th scope="col" class="num"><button type="button" class="sort" data-type="num">Rank</button></th>
+<th scope="col" class="text"><button type="button" class="sort" data-type="text">Subscription</button></th>
+<th scope="col" class="num"><button type="button" class="sort" data-type="num">Price</button></th>
+<th scope="col" class="num" title="Included usage at the subscription provider's list prices divided by the monthly price"><button type="button" class="sort" data-type="num">List value</button></th>
+<th scope="col" class="num" title="Included usage at the cheapest direct API price on OpenRouter and tracked providers, divided by the monthly price"><button type="button" class="sort" data-type="num">Best direct</button></th>
+<th scope="col" class="num" title="Median best-direct multiple across the plan's priced models"><button type="button" class="sort" data-type="num">Median direct</button></th>
+<th scope="col" class="num" title="Share of included usage you must actually use to beat paying directly"><button type="button" class="sort" data-type="num">Break-even</button></th>
+<th scope="col" class="text">Best model</th>
+</tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>"""
+
+
+def render_direct_prices_table(direct_prices):
+    rows = []
+    for row in direct_prices[:30]:
+        pct = row.get("direct_vs_list_pct")
+        free = row.get("direct_usd_per_m") == 0
+        pct_txt = "free" if free else (f"{pct:.0f}% cheaper" if pct is not None and pct > 0 else "same")
+        rows.append(
+            f'<tr><th scope="row" class="text">{esc(row.get("model") or row.get("name"))}<span class="of">{esc(row.get("name") or "")}</span></th>'
+            f'<td class="text">{esc(row.get("direct_source") or "OpenRouter")}</td>'
+            f'<td class="num" data-v="{row.get("direct_usd_per_m", 0)}">{esc(fmt_cost(row.get("direct_usd_per_m")))}</td>'
+            f'<td class="num" data-v="{row.get("list_usd_per_m", 0)}">{esc(fmt_cost(row.get("list_usd_per_m")))}</td>'
+            f'<td class="num" data-v="{pct if pct is not None else 0}">{esc(pct_txt)}<span class="of">vs provider list</span></td></tr>'
+        )
+    if not rows:
+        return ""
+    return f"""
+<div class="table-wrap"><table class="results sub-direct" aria-label="Cheapest direct API prices versus subscription provider list prices">
+<caption class="sr-only">Cheapest direct API price found for models used in subscriptions and how much it saves against paying the subscription provider's list price.</caption>
+<thead><tr><th scope="col" class="text">Model</th><th scope="col" class="text">Cheapest direct</th><th scope="col" class="num">Direct $/M</th><th scope="col" class="num">Provider list $/M</th><th scope="col" class="num">Saving</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>"""
+
+
+def render_provider_pareto_panels(providers_doc):
+    providers = providers_doc.get("providers", {})
+    usable = [(pid, p) for pid, p in providers.items() if p.get("roles") and p.get("models")]
+    if not usable:
+        return "", []
+    tabs = []
+    panels = []
+    for i, (pid, entry) in enumerate(usable):
+        label = PROVIDER_LABELS.get(pid, pid)
+        selected = i == 0
+        tabs.append(
+            f'<button type="button" role="tab" id="tab-prov-{esc(pid)}" aria-controls="run-prov-{esc(pid)}" '
+            f'aria-selected="{"true" if selected else "false"}" data-run="prov-{esc(pid)}">{esc(label)}<span class="tab-n">{len(entry.get("models") or [])}</span></button>'
+        )
+        roles = entry.get("roles") or {}
+        cards = []
+        for role in ("default", "impl", "smol", "slow", "plan", "advisor", "task", "memory"):
+            r = roles.get(role)
+            if not r:
+                continue
+            pick = r.get("pick") or {}
+            pareto = r.get("pareto") or []
+            unit = pick.get("unit") or entry.get("pricing_unit")
+            p_list = []
+            for item in pareto[:8]:
+                p_unit = item.get("unit") or unit
+                p_list.append(
+                    f'<li><code>{esc(item.get("selector") or item.get("id"))}</code>'
+                    f'<span class="prov-score">{item.get("score", 0):.1f}</span>'
+                    f'<span class="prov-price">{esc(fmt_effective_price(p_unit, item.get("price_blended") if item.get("price_blended") is not None else item.get("price")))}</span></li>'
+                )
+            more = f'<li class="prov-more">+{len(pareto) - 8} more on the frontier</li>' if len(pareto) > 8 else ""
+            cards.append(f"""
+<article class="prov-role">
+  <h4>{esc(role)}</h4>
+  <p class="prov-pick"><code>{esc(pick.get("selector") or "no eligible model")}</code></p>
+  <p class="prov-meta">score {pick.get("score", 0):.1f} &middot; {esc(fmt_effective_price(unit, pick.get("price_blended") if pick.get("price_blended") is not None else pick.get("price")))} &middot; {r.get("eligible", 0)} eligible</p>
+  <ul class="prov-pareto">{"".join(p_list)}{more}</ul>
+</article>""")
+        usage = entry.get("usage") or {}
+        limits = entry.get("limits_summary") or []
+        plan = (entry.get("plan") or {}).get("name") or usage.get("planType") or "—"
+        sources = "".join(
+            (f'<a href="{esc(src.get("url"))}" rel="noopener">{esc(src.get("kind") or "source")}</a> '
+             if src.get("url") else f'<span>{esc(src.get("kind") or "source")}</span> ')
+            for src in (entry.get("sources") or [])
+        )
+        notes = "".join(f'<li>{esc(note)}</li>' for note in (entry.get("notes") or [])[:4])
+        promos = "".join(
+            f'<li>{esc(p.get("id") or p.get("model") or "promo")}'
+            + (f' · {p.get("percent")}% off' if p.get("percent") else "")
+            + (f' · until {esc(p.get("expires_at"))}' if p.get("expires_at") else "")
+            + '</li>'
+            for p in (entry.get("promos") or [])[:4]
+        )
+        panels.append(f"""
+<section class="run prov-panel" role="tabpanel" id="run-prov-{esc(pid)}" data-run="prov-{esc(pid)}" aria-labelledby="tab-prov-{esc(pid)}"{" hidden" if not selected else ""}>
+  <div class="prov-head">
+    <h3>{esc(label)} <span class="of">Pareto models by role</span></h3>
+    <ul class="run-meta">
+      <li>unit: {esc(PRICING_UNIT_LABELS.get(entry.get("pricing_unit"), entry.get("pricing_unit") or "—"))}</li>
+      <li>plan: {esc(plan)}</li>
+      <li>models: {len(entry.get("models") or [])} priced</li>
+      <li>source: {sources or "—"}</li>
+    </ul>
+    {f'<p class="fine">Usage: {esc(" · ".join(limits))}</p>' if limits else ""}
+    {f'<ul class="prov-notes">{notes}</ul>' if notes else ""}
+    {f'<ul class="prov-notes">{promos}</ul>' if promos else ""}
+    <p class="fine">API: <a href="/api/v1/providers/{esc(pid)}.json"><code>GET /api/v1/providers/{esc(pid)}.json</code></a></p>
+  </div>
+  <div class="prov-roles">{"".join(cards)}</div>
+</section>""")
+    return f'<div class="tabs" role="tablist" aria-label="Providers">{"".join(tabs)}</div>{"".join(panels)}', [pid for pid, _ in usable]
+
+
+def subscriptions_page(ctx, subs_doc, providers_doc):
+    subs = subs_doc.get("subscriptions", [])
+    if not subs:
+        return
+    base = ctx["base"].rstrip("/")
+    top = subs[0]
+    all_provider_ids = sorted((providers_doc or {}).get("providers", {}).keys())
+    provider_panels, provider_ids = render_provider_pareto_panels(providers_doc or {})
+    chart = render_subscription_chart(subs)
+    table = render_subscription_table(subs)
+    direct_table = render_direct_prices_table(subs_doc.get("direct_prices", []))
+    legend = '<span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="2" class="key-list"/></svg>List value <svg class="key" width="22" height="10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="2" class="key-best"/></svg>Best direct value</span>'
+    method = subs_doc.get("method", {})
+    defs = "".join(
+        f'<div><dt>{esc(label)}</dt><dd>{esc(method[key])}</dd></div>'
+        for label, key in (
+            ("List multiple", "list_multiple"),
+            ("Best direct multiple", "best_direct_multiple"),
+            ("Median direct multiple", "median_direct_multiple"),
+            ("Break-even usage", "break_even"),
+            ("Direct blended price", "direct_price"),
+            ("Z.ai off-peak", "off_peak"),
+            ("Monthly limits", "limits"),
+        )
+        if method.get(key)
+    )
+    provider_method = (providers_doc or {}).get("method", {})
+    provider_defs = "".join(
+        f'<div><dt>{esc(label)}</dt><dd>{esc(provider_method[key])}</dd></div>'
+        for label, key in (
+            ("Provider pricing units", "pricing"),
+            ("Role profiles", "profiles"),
+            ("Provider Pareto sets", "pareto"),
+            ("Provider picks", "pick"),
+            ("Units", "units"),
+        )
+        if provider_method.get(key)
+    )
+    faq = [
+        (
+            "Are AI coding subscriptions worth it compared to paying direct API prices?",
+            f"Yes, when you use enough of the included usage. The best direct API price across OpenRouter and tracked providers turns {top.get('price_usd')}$/month ({subscription_label(top)}) into {fmt_multiple(top.get('best_direct_multiple'))} of direct usage; you only need to use {top.get('break_even_pct', 0):.1f}% of the included allowance for the subscription to beat paying per token. Values differ sharply by plan: the full ranking compares {len(subs)} plans from {len({s.get('provider') for s in subs})} providers.",
+        ),
+        (
+            "Which AI coding subscription gives the best value right now?",
+            f"{subscription_label(top)} ranks first in this snapshot at {fmt_multiple(top.get('best_direct_multiple'))} versus the cheapest direct API price (list value {fmt_multiple(top.get('list_multiple'))}), based on its included allowance and the best direct price for its models. Ranking uses live plan credits, per-model allowances and provider prices collected on {(subs_doc.get('generated_at') or '')[:10]}.",
+        ),
+        (
+            "How does OpenCode Go compare with direct OpenRouter prices?",
+            "OpenCode Go gives per-model monthly allowances in USD at list prices. The Go plan costs $10 per month and the Go Plus plan costs $40; the value depends on which model you use because each model's allowance and the direct OpenRouter price differ. The table shows both the best model and the median across models, so you can see the upside and the typical case.",
+        ),
+        (
+            "How do Command Code credits compare with paying per token?",
+            "Command Code plans include a monthly credit pool spent at model API rates, plus per-model allowances and automatic deals. On the GOAT and Pro plans the pool can be 100 to 110 dollars of usage for 10 to 20 dollars; the multiple against direct API pricing is lower when OpenRouter has a cheaper price for the same model. Free promo models are excluded from the multiple.",
+        ),
+        (
+            "Is the Z.ai GLM Coding Plan cheaper than direct GLM API pricing?",
+            "Yes. The Lite, Pro and Max plans give weekly credit allowances of 10,000, 60,000 and 140,000 credits. Valued on GLM-5.4 at standard rates the multiplier is several times the monthly fee; off-peak hours (outside Monday to Friday 14:00-18:00 UTC+8) halve the credit rate and double the allowance. The table shows the standard-rate multiple and the off-peak ceiling.",
+        ),
+        (
+            "What are the cheapest direct API prices for the same models?",
+            "We value each subscription model at the lowest blended direct price found across the modelfit catalog (OpenRouter list prices) and every tracked provider's direct API price. The direct price table shows the cheapest source per model and the discount against the subscription provider's list price.",
+        ),
+        (
+            "What is the provider Pareto frontier API?",
+            f"Every provider has an API file: <a href=\"/api/v1/providers.json\">/api/v1/providers.json</a> lists all providers, and /api/v1/providers/{'{provider}'}.json returns one provider. Each role contains the role pick and the Pareto set of eligible models, where a model is on the frontier when no other eligible model has both a higher role score and a lower effective price in that provider's billing unit.",
+        ),
+        (
+            "What is not included in the subscription value multiple?",
+            "Monthly prices are list prices; annual and quarterly discounts are excluded. Free promo models and one-off promos are excluded from the multiples. Rolling 5-hour and weekly limits can stop usage before the monthly allowance is spent, and peak-hour pricing can reduce the effective allowance. The break-even column tells you the minimum share of the allowance you must use.",
+        ),
+    ]
+    faq_html = "".join(f'<details class="faq"><summary>{esc(q)}</summary><p>{a}</p></details>' for q, a in faq)
+    faq_ld = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"<[^>]+>", "", a)}} for q, a in faq],
+    }
+    item_list_ld = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "AI and LLM subscription value ranking",
+        "itemListOrder": "https://schema.org/ItemListOrderDescending",
+        "numberOfItems": len(subs),
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": sub.get("rank", i + 1),
+                "name": subscription_label(sub),
+                "url": f"{base}/subscriptions/#subscriptions",
+            }
+            for i, sub in enumerate(subs)
+        ],
+    }
+    provider_section = ""
+    if provider_panels:
+        provider_section = f"""
+<section class="wrap block" id="providers" aria-labelledby="providers-h">
+  <div class="section-head">
+    <h2 id="providers-h">Pareto models by provider</h2>
+    <p class="caveat">Effective prices use each provider's own billing unit: USD per 1M tokens, share of monthly allowance, or Z.ai credits. Free promo models and time-of-day rates are included as collected.</p>
+  </div>
+  {provider_panels}
+  <p class="fine">API: <a href="{esc(base)}/api/v1/providers.json"><code>GET /api/v1/providers.json</code></a> &middot; per provider: <code>GET /api/v1/providers/{{provider}}.json</code> &middot; {esc(len(all_provider_ids))} provider files.</p>
+</section>"""
+    stats_html = f"""
+    <dl class="stats">
+      <div><dt>Plans ranked</dt><dd>{len(subs)}</dd></div>
+      <div><dt>Best value plan</dt><dd>{esc(subscription_label(top))}</dd></div>
+      <div><dt>Best direct multiple</dt><dd>{esc(fmt_multiple(top.get("best_direct_multiple")))}</dd></div>
+      <div><dt>Providers tracked</dt><dd>{len(all_provider_ids)}</dd></div>
+    </dl>"""
+    title = "Are AI subscriptions worth it? LLM subscription value ranking 2026"
+    description = (
+        f"Compare AI coding subscriptions by value multiple: {subscription_label(top)} leads at "
+        f"{fmt_multiple(top.get('best_direct_multiple'))} vs direct API and OpenRouter prices. Ranking of {len(subs)} plans, "
+        "credits, quotas, promos, and Pareto model sets for every provider."
+    )
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / Subscriptions</p>
+  <p class="eyebrow">AI subscription value &middot; LLM plans &middot; live credits &amp; quotas{f" &middot; as of {esc((subs_doc.get('generated_at') or '')[:10])}" if subs_doc.get('generated_at') else ""}</p>
+  <h1>Are your AI coding subscriptions actually worth it?</h1>
+  <p class="lead">We compare <strong>AI coding and LLM subscriptions</strong> against paying directly at <strong>OpenRouter</strong> and provider API prices. See how many times (x) each monthly fee buys in included credits, model allowances and weekly quotas — and which subscription plans give the most profit for the money.</p>
+  {stats_html}
+  <p class="fine">From {len(subs)} plans across {len({s.get('provider') for s in subs})} providers: {esc(", ".join(sorted({s.get("provider_label") or s.get("provider") for s in subs})))}. Data: <a href="/api/v1/subscriptions.json">subscriptions.json</a>, <a href="/api/v1/providers.json">providers.json</a>; model fit in <a href="/roles/">Roles</a> and <a href="/overall/">Overall index</a>.</p>
+</section>
+<section class="wrap block" id="subscriptions" aria-label="Subscription value ranking">
+  <div class="section-head">
+    <h2>Subscription value ranking: which plans give the most x?</h2>
+    <p class="caveat">Best direct multiple compares included usage with the cheapest direct API price on OpenRouter and tracked providers, divided by the monthly price. Break-even is the share of included usage you must actually use to beat paying directly.</p>
+  </div>
+  {table}
+  <p class="fine">Sort any column. List value uses the subscription provider's own list prices; Best direct uses the best direct API price for the same model; Median direct is the middle model in the plan so one outlier cannot hide a weak plan. Free promos are excluded from multiples.</p>
+</section>
+<section class="wrap block" aria-label="Subscription value chart">
+  <div class="section-head">
+    <h2>How many times (x) your subscription fee buys vs direct payment</h2>
+    <p class="caveat">Light bar: included usage at provider list prices. Blue bar: included usage at the cheapest direct API price.</p>
+  </div>
+  <figure class="chart sub-chart-wrap">
+    <figcaption><span class="chart-title">Subscription value multiple · list vs best direct API price</span>{legend}</figcaption>
+    {chart}
+  </figure>
+</section>
+<section class="wrap block" aria-label="Cheapest direct API prices">
+  <div class="section-head">
+    <h2>Cheapest direct API prices vs subscription list prices</h2>
+    <p class="caveat">Where the best direct provider is cheaper than the subscription provider's list price, the subscription's real multiple vs direct payment is lower — this is the "best value provider on OpenRouter and elsewhere" comparison.</p>
+  </div>
+  {direct_table}
+  <p class="fine">Blended price = 4.5% uncached input + 95% cache read + 0.1% cache write + 0.4% output, matching the modelfit calibration token mix. A zero price is a free promo and is excluded from subscription multiples.</p>
+</section>
+{provider_section}
+<section class="wrap block" id="method" aria-labelledby="method-h">
+  <h2 id="method-h">How subscription value is calculated</h2>
+  <dl class="defs">{defs}</dl>
+  <h3 class="fit-h3">Provider economics and Pareto sets</h3>
+  <dl class="defs">{provider_defs}</dl>
+  <h3>Sources</h3>
+  <ul class="fine">
+    <li><a href="https://opencode.ai/go" rel="noopener">OpenCode Go plans</a> and <a href="https://opencode.ai/inference/go/v1/models" rel="noopener">models API</a>: plan prices and per-model monthly usage allowances.</li>
+    <li><a href="https://commandcode.ai/docs/resources/pricing-limits" rel="noopener">Command Code pricing and deals</a>: plan credits, per-model allowances, free promos and time-of-day prices.</li>
+    <li><a href="https://docs.z.ai/devpack/overview" rel="noopener">Z.ai GLM Coding Plan credits and multipliers</a> and <a href="https://z.ai/subscribe" rel="noopener">plan prices</a>: weekly credits, off-peak half rate and limited-time promo.</li>
+    <li><a href="https://openrouter.ai/api/v1/models" rel="noopener">OpenRouter model list</a> via the modelfit catalog: best direct API list prices.</li>
+  </ul>
+</section>
+<section class="wrap block" id="faq" aria-labelledby="faq-h">
+  <h2 id="faq-h">Frequently asked questions: AI subscription value and LLM pricing</h2>
+  {faq_html}
+</section>"""
+    files = [(f"{API}/subscriptions.json", "application/json"), (f"{API}/providers.json", "application/json"), (f"{API}/fit.json", "application/json")]
+    ds = dataset_ld(
+        ctx,
+        "AI coding subscription value ranking and provider Pareto models",
+        description,
+        "/subscriptions/",
+        (subs_doc.get("generated_at") or "")[:10] or None,
+        files,
+        ["subscription value multiple", "monthly subscription price USD", "included credits and allowances", "cheapest direct API price", "break-even usage percent", "Pareto models per provider"],
+        ["AI subscription value", "LLM subscription ranking", "OpenCode Go", "Command Code", "GLM Coding Plan", "OpenRouter", "AI coding plan", "Pareto frontier"],
+        "Live collection of provider plan prices, credits, per-model allowances, quotas, promos and direct API prices, converted to blended price per million tokens and compared per monthly fee.",
+    )
+    write_page(ctx, "/subscriptions/", title, description, body, ctx["og_home"], crumbs=[("Subscriptions", "/subscriptions/")], jsonld=[ds, faq_ld, item_list_ld])
+
+
+BBEH_STAGES = [
+    ("search100", "Search comparison, 100 tasks"),
+    ("screen", "Effort screen, 20 tasks"),
+    ("holdout", "Holdout, 80 tasks"),
+    ("final", "Finalists, 100 tasks"),
+    ("followup", "Follow-up, 16k cap, 20 tasks"),
+]
+BBEH_CSV_COLS = [
+    "benchmark", "run", "model", "id", "config", "label", "stage", "tasks", "correct", "accuracy",
+    "cost_usd", "cost_per_1k_tasks_usd", "truncated", "fallbacks", "reasoning_tokens", "output_tokens",
+    "latency_p50_ms", "pareto",
+]
+
+
+def bbeh_flat_rows(bench):
+    rows = []
+    for a in bench["arms"]:
+        for stage, _ in BBEH_STAGES:
+            for r in a.get(stage, []):
+                rows.append({
+                    "benchmark": bench["id"],
+                    "run": a["id"],
+                    "model": a["name"],
+                    "id": a["openrouter"],
+                    "config": r["name"],
+                    "label": r.get("label"),
+                    "stage": stage,
+                    "tasks": r["n"],
+                    "correct": r["correct"],
+                    "accuracy": r["accuracy"],
+                    "cost_usd": round(r["usd"], 6),
+                    "cost_per_1k_tasks_usd": r["cost_per_1k_tasks_usd"],
+                    "truncated": r.get("truncated"),
+                    "fallbacks": r.get("fallbacks"),
+                    "reasoning_tokens": r.get("reasoning"),
+                    "output_tokens": r.get("output"),
+                    "latency_p50_ms": r.get("p50_ms") if stage == "search100" else r.get("ms"),
+                    "pareto": r.get("pareto"),
+                })
+    return rows
+
+
+def bbeh_models_csv(rows):
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(BBEH_CSV_COLS)
+    for r in rows:
+        w.writerow(["" if r.get(k) is None else r.get(k) for k in BBEH_CSV_COLS])
+    return buf.getvalue()
+
+
+def bbeh_pick(a, key):
+    fin = a["final"]
+    if key == "best_accuracy":
+        r = max(fin, key=lambda x: (x["correct"], -x["usd"]))
+    elif key == "best_value":
+        r = max(fin, key=lambda x: (x["accuracy"] / max(x["usd"], 1e-9)))
+    else:
+        r = min(fin, key=lambda x: (x["usd"], -x["correct"]))
+    return {
+        "model": a["name"], "id": a["openrouter"], "config": r["name"],
+        "correct": r["correct"], "n": r["n"], "accuracy": r["accuracy"],
+        "cost_usd": round(r["usd"], 6), "cost_per_1k_tasks_usd": r["cost_per_1k_tasks_usd"],
+    }
+
+
+def bbeh_api_payloads(bench, site, generated):
+    base = site["url"].rstrip("/")
+    bid = bench["id"]
+    full = {k: v for k, v in bench.items() if k != "arms"}
+    full.update({"schema": SCHEMA, "generated_at": generated, "arms": bench["arms"]})
+    rows = bbeh_flat_rows(bench)
+    pareto_doc = {
+        "schema": SCHEMA,
+        "generated_at": generated,
+        "benchmark": bid,
+        "objective": {"maximize": "accuracy", "minimize": "cost_per_1k_tasks_usd"},
+        "eligibility": "Finalists on 100 tasks per model version. Each model version has its own frontier.",
+        "runs": {
+            a["id"]: [
+                {"config": r["name"], "correct": r["correct"], "n": r["n"], "accuracy": r["accuracy"],
+                 "cost_usd": round(r["usd"], 6), "cost_per_1k_tasks_usd": r["cost_per_1k_tasks_usd"]}
+                for r in sorted((x for x in a["final"] if x.get("pareto")), key=lambda x: x["usd"])
+            ]
+            for a in bench["arms"]
+        },
+    }
+    recommend = {
+        "schema": SCHEMA,
+        "generated_at": generated,
+        "benchmark": bid,
+        "scope": bench["comparability"],
+        "rules": {
+            "best_accuracy": "Highest correct answers on the 100-task finalists.",
+            "best_value": "Highest accuracy per dollar among the 100-task finalists.",
+            "cheapest": "Lowest estimated cost among the 100-task finalists; ties go to higher accuracy.",
+        },
+        "runs": {a["id"]: {k: bbeh_pick(a, k) for k in ("best_accuracy", "best_value", "cheapest")} for a in bench["arms"]},
+    }
+    index = {
+        "schema": SCHEMA,
+        "generated_at": generated,
+        "site": base,
+        "benchmarks": [{"id": bid, "title": bench["title"], "date": bench["date"], "runs": [a["id"] for a in bench["arms"]], "data": f"{base}{API}/benchmarks/{bid}.json"}],
+    }
+    return {
+        "index.json": index,
+        f"benchmarks/{bid}.json": full,
+        "models.json": {"schema": SCHEMA, "generated_at": generated, "benchmark": bid, "models": rows},
+        "pareto.json": pareto_doc,
+        "recommend.json": recommend,
+    }
+
+
+def bbeh_pairs(bench):
+    return {"comparison": bench.get("comparison", {})}
+
+
+def bbeh_pairs_doc(bench, generated):
+    return {
+        "schema": SCHEMA,
+        "generated_at": generated,
+        "benchmark": bench["id"],
+        "test": "Paired cell comparison on the 20-task screen: counts of configurations where one model version solves more, the other solves more, or they tie. Not a significance test.",
+        "comparison": bench.get("comparison", {}),
+    }
+
+
+def bbeh_table(cid, caption, cols, rows):
+    head = "".join(
+        f'<th scope="col" class="{t}" title="{esc(tip)}"><button type="button" class="sort" data-type="{t}">{esc(name)}</button></th>'
+        for name, t, tip, _, _ in cols
+    )
+    body = []
+    for r in rows:
+        cells = []
+        for i, (name, t, tip, vfn, hfn) in enumerate(cols):
+            tag = "th" if i == 0 else "td"
+            scope = ' scope="row"' if i == 0 else ""
+            cells.append(f'<{tag}{scope} class="{t}" data-v="{esc(vfn(r))}">{hfn(r)}</{tag}>')
+        body.append(f'<tr>{"".join(cells)}</tr>')
+    return (
+        f'<div class="table-wrap"><table class="results" data-arm="{esc(cid)}">'
+        f'<caption class="sr-only">{esc(caption)}</caption>'
+        f'<thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div>'
+    )
+
+
+def bbeh_scatter(cid, title, rows, x="cost_per_1k_tasks_usd", y="accuracy"):
+    pts = [r for r in rows if r.get(x) and r.get(y) is not None]
+    if len(pts) < 2:
+        return ""
+    W, H = 760, 340
+    ml, mr, mt, mb = 58, 24, 20, 48
+    pw, ph = W - ml - mr, H - mt - mb
+    xs = [max(r[x], 1e-6) for r in pts]
+    ys = [r[y] for r in pts]
+    lxlo, lxhi = math.log10(min(xs)), math.log10(max(xs))
+    pad = (lxhi - lxlo) * 0.08 or 0.2
+    lxlo, lxhi = lxlo - pad, lxhi + pad
+    ylo, yhi = max(0.0, min(ys) - 0.05), min(1.0, max(ys) + 0.05)
+    if yhi <= ylo:
+        yhi = ylo + 0.1
+
+    def X(v):
+        return ml + (math.log10(max(v, 1e-6)) - lxlo) / (lxhi - lxlo) * pw
+
+    def Y(v):
+        return mt + ph - (v - ylo) / (yhi - ylo) * ph
+
+    out = svg_open(cid, W, H, title)
+    for i in range(5):
+        val = ylo + (yhi - ylo) * i / 4
+        yy = Y(val)
+        out.append(f'<line class="grid" x1="{ml}" y1="{yy:.1f}" x2="{ml + pw}" y2="{yy:.1f}"/>')
+        out.append(f'<text class="tick" x="{ml - 8}" y="{yy + 4:.1f}" text-anchor="end">{val:.2f}</text>')
+    for e in range(math.floor(lxlo), math.ceil(lxhi) + 1):
+        for m in (1, 2, 5):
+            v = m * 10 ** e
+            if min(xs) * 0.99 <= v <= max(xs) * 1.01:
+                xx = X(v)
+                out.append(f'<line class="grid" x1="{xx:.1f}" y1="{mt}" x2="{xx:.1f}" y2="{mt + ph}"/>')
+                out.append(f'<text class="tick" x="{xx:.1f}" y="{mt + ph + 18}" text-anchor="middle">{fmt_k(v)}</text>')
+    out.append(f'<line class="axis" x1="{ml}" y1="{mt + ph}" x2="{ml + pw}" y2="{mt + ph}"/>')
+    out.append(f'<line class="axis" x1="{ml}" y1="{mt}" x2="{ml}" y2="{mt + ph}"/>')
+    out.append(f'<text class="axis-label" x="{ml + pw / 2:.1f}" y="{H - 10}" text-anchor="middle">Estimated cost per 1,000 tasks, USD (log scale)</text>')
+    out.append(f'<text class="axis-label" x="14" y="{mt + ph / 2:.1f}" text-anchor="middle" transform="rotate(-90 14 {mt + ph / 2:.1f})">Accuracy</text>')
+    front = sorted((r for r in pts if r.get("pareto")), key=lambda r: r[x])
+    if len(front) > 1:
+        path = " ".join(f"{X(r[x]):.1f},{Y(r[y]):.1f}" for r in front)
+        out.append(f'<polyline class="frontier" points="{path}"/>')
+    mini = [{"id": r["name"], "name": r["name"], "row": r} for r in pts]
+    for m in mini:
+        r = m["row"]
+        cx, cy = X(r[x]), Y(r[y])
+        cls = "pt pt-front" if r.get("pareto") else "pt pt-dom"
+        out.append(f'<circle class="{cls}" cx="{cx:.1f}" cy="{cy:.1f}" r="5"/>')
+        tip = tip_attr(r["name"], [
+            ["Accuracy", f'{r["accuracy"] * 100:.0f}% ({r["correct"]}/{r["n"]})'],
+            ["Estimated cost", fmt_usd(r["usd"])],
+            ["Per 1k tasks", fmt_k(r[x])],
+            ["Truncated", str(r.get("truncated", "-"))],
+        ])
+        label = f'{r["name"]}: {r["accuracy"] * 100:.0f}%'
+        out.append(f'<circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="13" tabindex="0" aria-label="{esc(label)}" {tip}/>')
+    out.extend(place_labels(mini, lambda m: (X(m["row"][x]), Y(m["row"][y])), lambda m: bool(m["row"].get("pareto")), (ml, mt, ml + pw, mt + ph)))
+    out.append("</svg>")
+    return "".join(out)
+
+
+def bbeh_rows_table(cid, caption, rows, tasks):
+    cols = [
+        ("Config", "text", "Width:depth:generator effort:judge effort", lambda r: r["name"].lower(),
+         lambda r: f'<span class="model"><span class="mname">{esc(r["name"])}</span></span>'
+                   + ('<div class="tags"><span class="tag tag-front" title="On the cost-accuracy Pareto frontier">Pareto</span></div>' if r.get("pareto") else "")),
+        ("Accuracy", "num", "Correct answers / tasks", lambda r: f'{r["accuracy"]:.4f}',
+         lambda r: f'{fmt_pct(r["accuracy"])}{bar(r["accuracy"])}'),
+        ("Correct", "num", "Correct answers / tasks", lambda r: str(r["correct"]),
+         lambda r: f'{r["correct"]}<span class="of">/{r["n"]}</span>'),
+        ("Cost", "num", "Estimated cost for this stage", lambda r: f'{r["usd"]:.6f}', lambda r: esc(fmt_usd(r["usd"]))),
+        ("$ / 1k tasks", "num", "Estimated cost per 1,000 tasks", lambda r: f'{r["cost_per_1k_tasks_usd"]:.2f}', lambda r: fmt_k(r["cost_per_1k_tasks_usd"])),
+        ("Truncated", "num", "Generations cut by the output cap", lambda r: str(r.get("truncated", 0)), lambda r: str(r.get("truncated", 0))),
+        ("p50", "num", "Median wall time per call, milliseconds", lambda r: f'{r.get("ms") or 0:.0f}', lambda r: f'{r.get("ms") or 0:.0f} ms'),
+        ("Reasoning tok", "num", "Reported reasoning tokens", lambda r: str(r.get("reasoning", 0)), lambda r: f'{r.get("reasoning", 0):,}'),
+    ]
+    return bbeh_table(cid, caption, cols, rows)
+
+
+def bbeh_search_table(cid, rows):
+    cols = [
+        ("Arm", "text", "Search strategy", lambda r: r["name"],
+         lambda r: f'<span class="model"><span class="mname">{esc(r["name"])}</span><span class="vendor">{esc(r["label"])}</span></span>'
+                   + ('<div class="tags"><span class="tag tag-front" title="On the cost-accuracy Pareto frontier">Pareto</span></div>' if r.get("pareto") else "")),
+        ("Accuracy", "num", "Correct answers / 100 tasks", lambda r: f'{r["accuracy"]:.4f}',
+         lambda r: f'{fmt_pct(r["accuracy"])}{bar(r["accuracy"])}'),
+        ("Correct", "num", "Correct answers / tasks", lambda r: str(r["correct"]), lambda r: f'{r["correct"]}<span class="of">/{r["n"]}</span>'),
+        ("Cost", "num", "Estimated cost for 100 tasks", lambda r: f'{r["usd"]:.6f}', lambda r: esc(fmt_usd(r["usd"]))),
+        ("$ / 1k tasks", "num", "Estimated cost per 1,000 tasks", lambda r: f'{r["cost_per_1k_tasks_usd"]:.2f}', lambda r: fmt_k(r["cost_per_1k_tasks_usd"])),
+        ("Truncated", "num", "Generations cut by the output cap", lambda r: str(r.get("truncated", 0)), lambda r: str(r.get("truncated", 0))),
+        ("p50", "num", "Median wall time, milliseconds", lambda r: f'{r.get("p50_ms") or 0:.0f}', lambda r: f'{r.get("p50_ms") or 0:.0f} ms'),
+        ("Wins/losses", "num", "Tasks this arm solves that baseline does not, and vice versa", lambda r: str(r.get("wins", 0)),
+         lambda r: f'{r.get("wins", 0)} / {r.get("losses", 0)}'),
+        ("Pruned correct", "num", "Correct drafts dropped by pruning / rounds that had a correct draft", lambda r: str(r.get("correct_drafts_dropped", 0)),
+         lambda r: f'{r.get("correct_drafts_dropped", 0)} / {r.get("prunable_rounds", 0)}'),
+    ]
+    return bbeh_table(cid, "Search strategies on 100 BBEH Mini tasks, DeepSeek V4.1 Flash 1017", cols, rows)
+
+
+def bbeh_followup_table(cid, rows):
+    cols = [
+        ("Config", "text", "Width:depth:generator effort:judge effort", lambda r: r["name"].lower(), lambda r: esc(r["name"])),
+        ("4096", "num", "Correct on 20 tasks with the 4096 output cap", lambda r: f'{r["old_accuracy"]:.4f}', lambda r: f'{r["old_correct"]}/20'),
+        ("16384", "num", "Correct on 20 tasks with the 16384 output cap", lambda r: f'{r["accuracy"]:.4f}', lambda r: f'{r["correct"]}/20'),
+        ("Delta", "num", "Change in correct answers", lambda r: str(r["delta_correct"]), lambda r: f'{r["delta_correct"]:+d}'),
+        ("Truncated", "num", "Truncations at 4096 -> 16384", lambda r: f'{r["old_truncated"]}', lambda r: f'{r["old_truncated"]} &rarr; {r["truncated"]}'),
+        ("Cost 4096", "num", "Estimated cost at 4096", lambda r: f'{r["old_usd"]:.6f}', lambda r: esc(fmt_usd(r["old_usd"]))),
+        ("Cost 16384", "num", "Estimated cost at 16384", lambda r: f'{r["usd"]:.6f}', lambda r: esc(fmt_usd(r["usd"]))),
+        ("Reasoning tok", "num", "Reported reasoning tokens at 16384", lambda r: str(r.get("reasoning", 0)), lambda r: f'{r.get("reasoning", 0):,}'),
+    ]
+    return bbeh_table(cid, "Output-cap follow-up on the 20-task screen", cols, rows)
+
+
+def bbeh_verdict(bench):
+    arm_a = next((x for x in bench["arms"] if x["id"] == "1017"), bench["arms"][0])
+    arm_b = next((x for x in bench["arms"] if x["id"] == "1214"), bench["arms"][-1])
+    a_id, b_id = arm_a["id"], arm_b["id"]
+
+    def by_name(arm, stage):
+        return {r["name"]: r for r in arm.get(stage, [])}
+
+    sa, sb = by_name(arm_a, "screen"), by_name(arm_b, "screen")
+    names = sorted(set(sa) & set(sb))
+    a_correct = sum(sa[n]["correct"] for n in names)
+    b_correct = sum(sb[n]["correct"] for n in names)
+    a_usd = sum(sa[n]["usd"] for n in names)
+    b_usd = sum(sb[n]["usd"] for n in names)
+    a_trunc = sum(sa[n].get("truncated") or 0 for n in names)
+    b_trunc = sum(sb[n].get("truncated") or 0 for n in names)
+    a_out = sum(sa[n].get("output") or 0 for n in names)
+    b_out = sum(sb[n].get("output") or 0 for n in names)
+    a_reason = sum(sa[n].get("reasoning") or 0 for n in names)
+    b_reason = sum(sb[n].get("reasoning") or 0 for n in names)
+    a_wins = sum(1 for n in names if sa[n]["correct"] > sb[n]["correct"])
+    b_wins = sum(1 for n in names if sb[n]["correct"] > sa[n]["correct"])
+    ties = len(names) - a_wins - b_wins
+
+    groups = {}
+    for n in names:
+        parts = n.split(":")
+        key = f"{parts[2]}/{parts[3]}" if len(parts) == 4 else "other"
+        g = groups.setdefault(key, {"cells": 0, "b_wins": 0, "a_wins": 0, "ties": 0, "a_correct": 0, "b_correct": 0, "a_usd": 0.0, "b_usd": 0.0})
+        x, y = sa[n], sb[n]
+        g["cells"] += 1
+        g["a_correct"] += x["correct"]
+        g["b_correct"] += y["correct"]
+        g["a_usd"] += x["usd"]
+        g["b_usd"] += y["usd"]
+        if y["correct"] > x["correct"]:
+            g["b_wins"] += 1
+        elif x["correct"] > y["correct"]:
+            g["a_wins"] += 1
+        else:
+            g["ties"] += 1
+    effort_rows = "".join(
+        f'<tr><th scope="row"><code>{esc(k)}</code></th><td class="num">{g["cells"]}</td>'
+        f'<td class="num">{g["b_wins"]}</td><td class="num">{g["a_wins"]}</td><td class="num">{g["ties"]}</td>'
+        f'<td class="num">{g["b_correct"] - g["a_correct"]:+d}</td>'
+        f'<td class="num">{g["b_usd"] / g["a_usd"]:.2f}&times;</td></tr>'
+        for k, g in sorted(groups.items(), key=lambda kv: (-kv[1]["b_wins"], -(kv[1]["b_correct"] - kv[1]["a_correct"]), kv[0]))
+    )
+
+    picks = {arm["id"]: {k: bbeh_pick(arm, k) for k in ("best_accuracy", "best_value", "cheapest")} for arm in (arm_a, arm_b)}
+    pa, pb = picks[a_id], picks[b_id]
+
+    def pick_cell(p):
+        value = p["correct"] / p["cost_usd"] if p["cost_usd"] else 0
+        return (
+            f'<code>{esc(p["config"])}</code> &mdash; {p["correct"]}/{p["n"]} for {esc(fmt_usd(p["cost_usd"]))} '
+            f'({esc(fmt_k(p["cost_per_1k_tasks_usd"]))}/1k tasks; {value:.0f} correct/$)'
+        )
+
+    final_rows = "".join(
+        f'<tr><th scope="row">{label}</th><td>{pick_cell(pa[key])}</td><td>{pick_cell(pb[key])}</td></tr>'
+        for key, label in (("best_accuracy", "Best accuracy"), ("cheapest", "Cheapest finalist (best accuracy/$)"))
+    )
+
+    fa, fb = by_name(arm_a, "followup"), by_name(arm_b, "followup")
+    fnames = sorted(set(fa) & set(fb))
+    f_a_wins = sum(1 for n in fnames if fa[n]["correct"] > fb[n]["correct"])
+    f_b_wins = sum(1 for n in fnames if fb[n]["correct"] > fa[n]["correct"])
+    f_ties = len(fnames) - f_a_wins - f_b_wins
+    f_a_cheaper = sum(1 for n in fnames if fa[n]["usd"] < fb[n]["usd"])
+    f_b_cheaper = sum(1 for n in fnames if fb[n]["usd"] < fa[n]["usd"])
+    f_a_usd = sum(fa[n]["usd"] for n in fnames)
+    f_b_usd = sum(fb[n]["usd"] for n in fnames)
+
+    a_win_names = sorted((n for n in fnames if fa[n]["correct"] > fb[n]["correct"]),
+                         key=lambda n: (-(fa[n]["correct"] - fb[n]["correct"]), fa[n]["usd"]))[:2]
+    b_win_names = sorted((n for n in fnames if fb[n]["correct"] > fa[n]["correct"]),
+                         key=lambda n: (-(fb[n]["correct"] - fa[n]["correct"]), fb[n]["usd"]))[:1]
+    tie_names = sorted((n for n in fnames if fa[n]["correct"] == fb[n]["correct"]),
+                       key=lambda n: (-fa[n]["correct"], fa[n]["usd"]))[:1]
+    example_rows = []
+    for n in a_win_names + b_win_names + tie_names:
+        d = fa[n]["correct"] - fb[n]["correct"]
+        outcome = f"{a_id} +{d}" if d > 0 else (f"{b_id} +{-d}" if d < 0 else "Tie")
+        example_rows.append(
+            f'<tr><th scope="row"><code>{esc(n)}</code></th>'
+            f'<td class="num">{fa[n]["correct"]}/20</td><td class="num">{fb[n]["correct"]}/20</td>'
+            f'<td class="num">{esc(fmt_usd(fa[n]["usd"]))}</td><td class="num">{esc(fmt_usd(fb[n]["usd"]))}</td>'
+            f'<td>{esc(outcome)}</td></tr>'
+        )
+
+    final_a, final_b = by_name(arm_a, "final"), by_name(arm_b, "final")
+    best_a_cfg, best_b_cfg = pa["best_accuracy"]["config"], pb["best_accuracy"]["config"]
+    best_a_trunc = final_a[best_a_cfg].get("truncated") or 0
+    best_b_trunc = final_b[best_b_cfg].get("truncated") or 0
+    best_a_width, best_b_width = best_a_cfg.split(":")[0], best_b_cfg.split(":")[0]
+    acc_delta = pb["best_accuracy"]["correct"] - pa["best_accuracy"]["correct"]
+    best_cheaper_pct = (1 - pb["best_accuracy"]["cost_usd"] / pa["best_accuracy"]["cost_usd"]) * 100
+
+    rates_a, rates_b = arm_a["rates_usd_per_m"], arm_b["rates_usd_per_m"]
+    price_rows = []
+    for label, key in (("Input", "input"), ("Cached input", "cached_input"), ("Output", "output")):
+        ra, rb = rates_a[key], rates_b[key]
+        ratio = rb / ra if ra else 0
+        price_rows.append(
+            f'<tr><th scope="row">{label}</th><td class="num">${ra:g}</td><td class="num">${rb:g}</td>'
+            f'<td class="num">{ratio:.2f}&times; ({(ratio - 1) * 100:+.0f}%)</td></tr>'
+        )
+
+    def change(a, b):
+        if not a:
+            return "-"
+        pct = (b / a - 1) * 100
+        return f"{pct:+.1f}%" if abs(pct) < 1 else f"{pct:+.0f}%"
+
+    realized_rows = [
+        ("Estimated cost, 84 matched screen cells", fmt_usd(a_usd), fmt_usd(b_usd), change(a_usd, b_usd)),
+        ("Output tokens, screen", f"{a_out / 1e6:.1f}M", f"{b_out / 1e6:.1f}M", change(a_out, b_out)),
+        ("Reasoning tokens, screen", f"{a_reason / 1e6:.1f}M", f"{b_reason / 1e6:.1f}M", change(a_reason, b_reason)),
+        ("Truncated generations, screen", f"{a_trunc:,}", f"{b_trunc:,}", change(a_trunc, b_trunc)),
+        ("All calls, full campaign", fmt_usd(arm_a["spend_usd"]), fmt_usd(arm_b["spend_usd"]), change(arm_a["spend_usd"], arm_b["spend_usd"])),
+    ]
+    realized_html = "".join(
+        f'<tr><th scope="row">{label}</th><td class="num">{a}</td><td class="num">{b}</td><td class="num">{c}</td></tr>'
+        for label, a, b, c in realized_rows
+    )
+
+    return f"""
+  <section class="wrap block" id="compare" aria-labelledby="compare-h">
+    <div class="section-head">
+      <h2 id="compare-h">Is 1214 better than 1017 &mdash; and what happened with prices?</h2>
+    </div>
+    <p class="lead">Short answer: 1214 is better when reasoning effort is on and the output cap is 4096 &mdash; it wins {b_wins} of {len(names)} matched screen cells ({a_id} wins {a_wins}, {ties} tie), and its best 100-task finalist solves {pb["best_accuracy"]["correct"]}/100 for {esc(fmt_usd(pb["best_accuracy"]["cost_usd"]))} versus {pa["best_accuracy"]["correct"]}/100 for {esc(fmt_usd(pa["best_accuracy"]["cost_usd"]))}. It is not better everywhere: {a_id} wins {f_a_wins} of {len(fnames)} matched 16384-cap follow-up cells, and {a_id}'s cheapest finalist costs {(1 - pa["cheapest"]["cost_usd"] / pb["cheapest"]["cost_usd"]) * 100:.0f}% less for one point less. Prices explain the split: 1214's input rate is {(1 - rates_b["input"] / rates_a["input"]) * 100:.0f}% lower, but output is {(rates_b["output"] / rates_a["output"] - 1) * 100:.0f}% higher and cached input {rates_b["cached_input"] / rates_a["cached_input"]:.1f}&times; higher, so the same screen costs {b_usd / a_usd:.2f}&times; more ({esc(fmt_usd(b_usd))} vs {esc(fmt_usd(a_usd))}).</p>
+    <dl class="stats">
+      <div><dt>Screen cells: 1214&ndash;1017&ndash;ties</dt><dd>{b_wins}&ndash;{a_wins}&ndash;{ties}</dd></div>
+      <div><dt>Best 100-task finalist</dt><dd>{pb["best_accuracy"]["correct"]} vs {pa["best_accuracy"]["correct"]}</dd></div>
+      <div><dt>1214 screen cost vs 1017</dt><dd>{b_usd / a_usd:.2f}&times;</dd></div>
+      <div><dt>16k follow-up: 1017&ndash;1214&ndash;ties</dt><dd>{f_a_wins}&ndash;{f_b_wins}&ndash;{f_ties}</dd></div>
+    </dl>
+
+    <h3 class="sub-h">Where 1214 wins: the 84-configuration screen (20 tasks per cell)</h3>
+    <div class="table-wrap"><table class="mini">
+      <thead><tr><th scope="col">Generator / judge effort</th><th scope="col" class="num">Cells</th><th scope="col" class="num">1214 wins</th><th scope="col" class="num">1017 wins</th><th scope="col" class="num">Ties</th><th scope="col" class="num">&Delta; correct</th><th scope="col" class="num">1214/1017 cost</th></tr></thead>
+      <tbody>{effort_rows}</tbody>
+    </table></div>
+    <p class="fine">A cell is one configuration on the same 20 tasks; a win means more correct answers. Across the {len(names)} matched cells 1214 answers {b_correct} vs {a_correct} correct (+{(b_correct / a_correct - 1) * 100:.1f}%), truncates {b_trunc:,} vs {a_trunc:,} generations ({change(a_trunc, b_trunc)}), and costs {esc(fmt_usd(b_usd))} vs {esc(fmt_usd(a_usd))} ({b_usd / a_usd:.2f}&times;). The 1214 edge is concentrated at higher effort; <code>off/off</code> is nearly tied and two effort pairs slightly favor 1017. Paired counts on 20 tasks are noisy, not a significance test.</p>
+
+    <h3 class="sub-h">On 100-task finalists</h3>
+    <div class="table-wrap"><table class="mini">
+      <thead><tr><th scope="col">Pick</th><th scope="col">DeepSeek V4.1 Flash 1017</th><th scope="col">DeepSeek V4.1 Flash 1214</th></tr></thead>
+      <tbody>{final_rows}</tbody>
+    </table></div>
+    <p class="fine">1214's best finalist is {acc_delta} points higher and {best_cheaper_pct:.0f}% cheaper than 1017's best, so it also has higher accuracy per dollar at the top end ({pb["best_accuracy"]["correct"] / pb["best_accuracy"]["cost_usd"]:.0f} vs {pa["best_accuracy"]["correct"] / pa["best_accuracy"]["cost_usd"]:.0f} correct/$). The cheapest finalist is the same configuration (<code>1:1:off:off</code>) in both versions: 1214 gets one more correct answer but costs {pb["cheapest"]["cost_usd"] / pa["cheapest"]["cost_usd"]:.2f}&times; more. 1214's best uses width {best_b_width} and truncated {best_b_trunc} generations; 1017's best uses width {best_a_width} and truncated {best_a_trunc}.</p>
+
+    <h3 class="sub-h">At a 16384 output cap, 1017 wins</h3>
+    <p class="fine">The follow-up reruns the 12 configurations that truncated most at 4096 on the same 20 screen tasks with a 16384 cap. {a_id} wins {f_a_wins} cells, {b_id} wins {f_b_wins}, {f_ties} tie; {a_id} is cheaper in {f_a_cheaper} of {len(fnames)} cells (total {esc(fmt_usd(f_a_usd))} vs {esc(fmt_usd(f_b_usd))}). This is a 20-task follow-up, so treat it as a cap-sensitivity check, not a full re-run.</p>
+    <div class="table-wrap"><table class="mini">
+      <thead><tr><th scope="col">Config</th><th scope="col" class="num">1017</th><th scope="col" class="num">1214</th><th scope="col" class="num">1017 cost</th><th scope="col" class="num">1214 cost</th><th scope="col">Outcome</th></tr></thead>
+      <tbody>{"".join(example_rows)}</tbody>
+    </table></div>
+
+    <h3 class="sub-h">What happened with prices</h3>
+    <div class="table-wrap"><table class="mini">
+      <thead><tr><th scope="col">Pinned rate per 1M tokens</th><th scope="col" class="num">1017</th><th scope="col" class="num">1214</th><th scope="col" class="num">1214 vs 1017</th></tr></thead>
+      <tbody>{"".join(price_rows)}</tbody>
+    </table></div>
+    <div class="table-wrap"><table class="mini" style="margin-top:12px">
+      <thead><tr><th scope="col">Measured cost and tokens</th><th scope="col" class="num">1017</th><th scope="col" class="num">1214</th><th scope="col" class="num">1214 vs 1017</th></tr></thead>
+      <tbody>{realized_html}</tbody>
+    </table></div>
+    <p class="fine">Output is the dominant token bucket, so 1214's 73% higher output rate outweighs its 31% lower input rate; cached input is 10.4&times; more expensive for 1214. The higher bill does not mean higher cost per solved task: 1214's best finalist is cheaper because it needed width 4 rather than 8 and truncated less. All figures are estimates from pinned rates, not provider-billed receipts.</p>
+  </section>"""
+
+
+def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
+    bid = bench["id"]
+    base = ctx["base"]
+    stats = bench_stats(bench)
+    arms = bench["arms"]
+    api_base = API
+    bench_api = f"{api_base}/benchmarks/{bid}"
+    archive_url = f"/archive/{archive_name}"
+    scope = bench.get("comparability", "")
+    verdict_block = bbeh_verdict(bench)
+
+    search_arm = next((a for a in arms if a.get("search100")), None)
+    search_block = ""
+    if search_arm:
+        search_block = f"""
+  <section class="wrap block" id="search" aria-labelledby="search-h">
+    <div class="section-head">
+      <h2 id="search-h">Search strategies on 100 tasks</h2>
+      <p class="caveat">{esc(search_arm["name"])}, one sample per task. A single extended answer is the strong baseline; wider search and tree pruning add calls, not accuracy.</p>
+    </div>
+    <figure class="chart">
+      <figcaption>
+        <span class="chart-title">Accuracy vs estimated cost, 100 tasks</span>
+        <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Pareto frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated</span>
+      </figcaption>
+      {bbeh_scatter(f"search-{bid}", "Accuracy vs estimated cost on 100 BBEH Mini tasks", search_arm["search100"])}
+    </figure>
+    {bbeh_search_table(f"search-table-{bid}", search_arm["search100"])}
+    <p class="fine">Baseline: one answer, 1024 output tokens. <code>long</code>: one answer asked for a checked solution, 4096 output tokens. <code>sc4</code>: majority vote over four independent answers. <code>flat4/8</code>: flat answer search with full-text consensus. <code>tree2/3</code>: beam search that prunes drafts; "pruned correct" counts correct drafts dropped and rounds that had at least one correct draft.</p>
+  </section>"""
+
+    tabs, panels = [], []
+    for i, a in enumerate(arms):
+        sel = "true" if i == 0 else "false"
+        tabs.append(
+            f'<button type="button" role="tab" id="tab-{esc(a["id"])}" aria-controls="run-{esc(a["id"])}" '
+            f'aria-selected="{sel}" data-run="{esc(a["id"])}">{esc(a["label"])}<span class="tab-n">{len(a["screen"])} configs</span></button>'
+        )
+        rates = a["rates_usd_per_m"]
+        meta = [
+            f'{a["endpoint"]}',
+            f'{a["calls"]:,} calls',
+            f'{esc(fmt_usd(a["spend_usd"]))} estimated',
+            f'{len(a["screen"])} screen configs on 20 tasks',
+            f'{len(a["final"])} finalists on 100 tasks',
+            f'rates ${rates["input"]:g} in / ${rates["cached_input"]:g} cached / ${rates["output"]:g} out per 1M',
+        ]
+        panels.append(f"""
+<section class="run" role="tabpanel" id="run-{esc(a["id"])}" aria-labelledby="tab-{esc(a["id"])}" data-run="{esc(a["id"])}">
+  <p class="run-blurb">{esc(a["name"])}: {len(a["screen"])} configurations screened on 20 tasks, then {len(a["final"])} finalists re-run on the remaining 80 and reported on all 100.</p>
+  <ul class="run-meta">{"".join(f"<li>{x}</li>" for x in meta)}</ul>
+  <figure class="chart">
+    <figcaption>
+      <span class="chart-title">Finalists: accuracy vs estimated cost, 100 tasks</span>
+      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Pareto frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated</span>
+    </figcaption>
+    {bbeh_scatter(f"final-{bid}-{a['id']}", f'{a["name"]}: finalists on 100 BBEH Mini tasks', a["final"])}
+  </figure>
+  {bbeh_rows_table(f"final-{bid}-{a['id']}", f'{a["name"]}: finalists on 100 tasks', a["final"], 100)}
+  <details class="baselines">
+    <summary>84-configuration screen (20 tasks) and 16k output-cap follow-up</summary>
+    <h3 class="sub-h">Screen: 84 configurations on 20 tasks</h3>
+    {bbeh_rows_table(f"screen-{bid}-{a['id']}", f'{a["name"]}: 84-configuration screen on 20 tasks', a["screen"], 20)}
+    <h3 class="sub-h">Follow-up: {len(a["followup"])} configurations at a 16384 output cap</h3>
+    {bbeh_followup_table(f"followup-{bid}-{a['id']}", a["followup"])}
+    <p class="fine">The screen selects the highest-accuracy configuration in each family (single path, symmetric search, stronger judge, stronger generator) on the first 20 tasks, then confirms those finalists on the other 80. With 20 tasks a one-task difference is noise.</p>
+  </details>
+</section>""")
+
+    defs = f"""
+  <section class="method wrap" id="method" aria-labelledby="method-h">
+    <h2 id="method-h">Method</h2>
+    <dl class="defs">
+      <div><dt>Dataset</dt><dd>{esc(bench["corpus"]["dataset"])}, 100 tasks: 20 each from zebra puzzles, web of lies, boardgame QA, spatial reasoning and time arithmetic. Revision <code>{esc(bench["corpus"]["revision"][:12])}</code>. This is a subset, not the full BBEH leaderboard.</dd></div>
+      <div><dt>Scoring</dt><dd>The official BBEH <code>evaluate_correctness</code> runs locally; gold labels are never sent to the model. No LLM judge.</dd></div>
+      <div><dt>Configurations</dt><dd><code>width:depth:generator effort:judge effort</code>. Width 1 revises its own solution; wider runs rank complete solutions, keep the top half and extend or challenge each. Effort is off, low, high or max; asymmetric pairs use a different effort for generator and judge. The screen covers 84 configurations on 20 tasks; four finalists per model version are confirmed on the other 80.</dd></div>
+      <div><dt>Follow-up</dt><dd>The 12 configurations that truncated most at the 4096 output cap are re-run on the same 20 tasks with a 16384 cap.</dd></div>
+      <div><dt>Cost</dt><dd>{esc(bench.get("cost_source", ""))} 1017 rates: $0.026 input, $0.0013 cached input, $0.26 output per 1M tokens on {esc(arms[0]["endpoint"])}. 1214 rates: $0.018, $0.0135, $0.45 per 1M on {esc(arms[1]["endpoint"])}. Costs are not provider-billed receipts.</dd></div>
+      <div><dt>Limits</dt><dd>Two DeepSeek V4.1 Flash versions, one sample per configuration, 100 tasks total. Effort is a requested parameter; reasoning-token telemetry confirms it is consumed, not that every level maps to a distinct internal mode.</dd></div>
+      <div><dt>What is not published</dt><dd>Task texts, gold answers and model outputs stay private.</dd></div>
+    </dl>
+  </section>"""
+
+    api_rows = [
+        endpoint_row(f"{bench_api}.json", f"GET /api/v1/benchmarks/{bid}.json", "Everything: corpus, caveats, search comparison, 84-config screen, finalists, follow-up"),
+        endpoint_row(archive_url, f"GET /archive/{archive_name}", "The same data, frozen at publication: cite this file, it never changes"),
+        endpoint_row(f"{bench_api}/models.json", f"GET /api/v1/benchmarks/{bid}/models.json", "One flat row per model version, configuration and stage"),
+        endpoint_row(f"{bench_api}/models.csv", f"GET /api/v1/benchmarks/{bid}/models.csv", "The same rows as CSV"),
+        endpoint_row(f"{bench_api}/pareto.json", f"GET /api/v1/benchmarks/{bid}/pareto.json", "Accuracy-cost Pareto frontier per model version over the 100-task finalists"),
+        endpoint_row(f"{bench_api}/recommend.json", f"GET /api/v1/benchmarks/{bid}/recommend.json", "Best accuracy, best value and cheapest finalist per model version"),
+        endpoint_row(f"{bench_api}/pairs.json", f"GET /api/v1/benchmarks/{bid}/pairs.json", "Matched-cell comparison of 1017 vs 1214 on the 20-task screen"),
+        endpoint_row(f"{api_base}/index.json", "GET /api/v1/index.json", "All benchmarks and endpoints"),
+    ]
+
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#benchmarks">Benchmarks</a> / {esc(bench["title"])}</p>
+  <p class="eyebrow">Benchmark &middot; {esc(bench["date"])}</p>
+  <h1>{esc(bench["title"])}</h1>
+  <p class="lead">{esc(bench["summary"])}</p>
+  <dl class="stats">
+    <div><dt>Models</dt><dd>{stats["models"]}</dd></div>
+    <div><dt>Tasks</dt><dd>{stats["tasks"]}</dd></div>
+    <div><dt>Configurations</dt><dd>{stats["configs"]}</dd></div>
+    <div><dt>Estimated cost</dt><dd>{esc(fmt_usd(stats["spend"]))}</dd></div>
+  </dl>
+  <ul class="proof">
+    <li><a href="#method"><b>Official scorer.</b> Answers are checked by the local BBEH evaluator, not an LLM judge.</a></li>
+    <li><a href="#search"><b>Effort and search measured.</b> 84 configurations of width, depth and reasoning effort.</a></li>
+    <li><a href="#method"><b>Estimated cost.</b> Pinned per-token rates, not provider-billed receipts.</a></li>
+    <li><a href="#method"><b>Caveats stated.</b> Two model versions, one 100-task subset, one sample per configuration.</a></li>
+  </ul>
+  <nav class="bench-nav" aria-label="Benchmark sections">
+    <a href="#compare">1214 vs 1017</a>
+    <a href="#search">Search</a>
+    <a href="#results">Results</a>
+    <a href="#method">Method</a>
+    <a href="#api">API</a>
+    <a href="/#benchmarks">All benchmarks</a>
+  </nav>
+</section>
+{verdict_block}
+{search_block}
+  <section class="results wrap" id="results" aria-labelledby="results-h">
+    <div class="section-head">
+      <h2 id="results-h">Results by model version</h2>
+      <p class="caveat">{esc(scope)}</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Model versions">{"".join(tabs)}</div>
+    {"".join(panels)}
+  </section>
+{defs}
+  <section class="api wrap" id="api" aria-labelledby="api-h">
+    <h2 id="api-h">Machine-readable API for this benchmark</h2>
+    <p>Static JSON, CORS open, no key. These endpoints contain only this benchmark; the <a href="/#api">site API</a> lists cross-benchmark indexes, roles and the client.</p>
+    <div class="endpoints">{"".join(api_rows)}</div>
+    <p class="fine">{esc(bench.get("cost_source", ""))}</p>
+  </section>"""
+
+    files = [
+        (f"{API}/benchmarks/{bid}.json", "application/json"),
+        (f"{API}/benchmarks/{bid}/models.csv", "text/csv"),
+        (archive_url, "application/json"),
+    ]
+    ds = dataset_ld(
+        ctx, f'{bench["title"]} ({bid})',
+        f'{bench["summary"]} {stats["models"]} model versions, {stats["configs"]} configurations, {stats["calls"]:,} calls. '
+        "Answers are checked by the official BBEH evaluator; costs are pinned-rate estimates, not provider-billed receipts.",
+        f"/benchmarks/{bid}/", bench.get("version") or bench["date"], files,
+        ["accuracy", "correct answers", "estimated cost per 1,000 tasks", "reasoning tokens", "truncated generations", "search pruning loss"],
+        ["LLM benchmark", "reasoning effort", "test-time search", "BBEH", "DeepSeek", "cost per task"],
+        "Each configuration answers BBEH Mini tasks; the official BBEH scorer checks answers locally, and reasoning tokens and costs are recorded per configuration.",
+    )
+    write_page(ctx, f"/benchmarks/{bid}/", f'{bench["title"]}: accuracy, effort and cost', bench["summary"], body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds])
+
+
+def bench_stats(bench):
+    if is_bbeh(bench):
+        arms = bench["arms"]
+        return {
+            "kind": "bbeh",
+            "models": len(arms),
+            "runs": len(arms),
+            "calls": sum(a.get("calls") or 0 for a in arms),
+            "spend": bench.get("spend_usd") or sum(a.get("spend_usd") or 0 for a in arms),
+            "tasks": bench.get("corpus", {}).get("tasks"),
+            "configs": max((len(a.get("screen", [])) for a in arms), default=0),
+        }
+    arms = bench["arms"]
+    models = len({m["name"] for a in arms for m in a["models"]})
+    calls = sum(a["model_calls"] for a in arms)
+    return {
+        "kind": "secfix",
+        "models": models,
+        "calls": calls,
+        "runs": len(arms),
+        "cases": bench.get("corpus", {}).get("cases"),
+        "classes": bench.get("corpus", {}).get("classes"),
+        "spend": bench.get("spend_usd") or 0,
+    }
+
+
+def endpoint_row(href, code, description):
+    return f'<a class="endpoint" href="{esc(href)}"><code>{esc(code)}</code><span>{description}</span></a>'
+
+
+def bench_page(ctx, bench, payload, pairs, archive_name, og):
+    if is_bbeh(bench):
+        return bbeh_page(ctx, bench, payload, pairs, archive_name, og)
+    bid = bench["id"]
+    base = ctx["base"]
+    stats = bench_stats(bench)
+    tabs, panels = render_arms(bench)
+    arm0 = bench["arms"][0]
+    lead = arm0["roles"].get("quality")
+    edge = render_edge(bench)
+    findings = render_findings(bench)
+    compare = render_compare() if bid == "secfix-v2" else ""
+    api_base = API
+    bench_api = f"{api_base}/benchmarks/{bid}"
+    archive_url = f"/archive/{archive_name}"
+    scope = SCOPE if bid == "secfix-v2" else bench.get("comparability", "")
+
+    page_title = (
+        f'LLM security bug-fix benchmark: {stats["models"]} models, F1 and cost per fix'
+        if bid == "secfix-v2" else f'{bench["title"]}: {stats["models"]} models, results and cost'
+    )
+    page_desc = f'{bench["summary"]} {stats["models"]} models across {stats["runs"]} runs, {stats["calls"]:,} graded calls.'
+    if lead:
+        page_desc += (
+            f' {lead["name"]} leads the {arm0["id"]} run: F1 {fmt_f(f1(lead))}, '
+            f'{fmt_usd(lead["derived"]["cost_per_accepted_fix_usd"])} per accepted fix.'
+        )
+    page_desc += f' Data as of {bench["date"]}.'
+
+    findings_block = ""
+    if findings:
+        findings_block = f"""
+  <section class="findings wrap" aria-labelledby="findings-h">
+    <h2 id="findings-h">What the data says</h2>
+    <ol class="finding-list">{findings}</ol>
+  </section>"""
+    edge_block = ""
+    if edge:
+        edge_block = f"""
+  <section class="edge wrap" id="edge" aria-labelledby="edge-h">
+    <div class="section-head">
+      <h2 id="edge-h">What other leaderboards do not show</h2>
+      <p class="caveat">From the main run: 40 vulnerable cases and 40 already-fixed controls per model, two seeds each.</p>
+    </div>
+    <div class="edge-grid">{edge}</div>
+    <h3 class="sub-h" id="compare">How it compares</h3>
+    {compare}
+    <p class="fine">Checked on the linked pages on {esc(COMPARE_CHECKED)}; "not checked" means we could not confirm it. This compares what each benchmark measures, not its quality. The others are stronger on scale, real projects and open corpora: use this one next to them, not instead of them.</p>
+  </section>"""
+    defs = f"""
+  <section class="method wrap" id="method" aria-labelledby="method-h">
+    <h2 id="method-h">Method</h2>
+    <dl class="defs">
+      <div><dt>Bug-fix task</dt><dd>The model gets a file and one bug class. Positive cases contain the bug; controls are the already-fixed version. It must say whether the file is vulnerable and, if so, return a minimal fix. A fix counts only when the case's local check accepts it.</dd></div>
+      <div><dt>Detector task</dt><dd>The model writes a detector rule for a bug class. A rule counts as generalized when it fires on held-out vulnerable files and stays silent on clean ones, not only on the example it was shown.</dd></div>
+      <div><dt>Metrics</dt><dd>Precision = accepted fixes / bug claims. Recall = accepted fixes / cases with the bug. F1 combines both. Recall and false-alarm intervals are Wilson 95% intervals; the F1 interval is a bootstrap over resampled cases. With 10 cases they are wide, so read small differences as noise.</dd></div>
+      <div><dt>Ties</dt><dd>"Tied with #1" means the bootstrap difference between a model's F1 and the best model's F1 is not above zero at 95%. Seeds of the same bug class are resampled as independent cases, so the test is if anything too eager to separate models.</dd></div>
+      <div><dt>Verdict only</dt><dd>For comparison with detection-only scoring: a claim of the right bug class on a vulnerable file counts as a hit, whether or not the fix passes. Precision and recall are computed the same way otherwise.</dd></div>
+      <div><dt>Corpus</dt><dd>197 locally controlled cases across 175 bug classes, 7 of them spanning several files. Every vulnerable fixture triggers its check and every fixed one stays silent.</dd></div>
+      <div><dt>Setup</dt><dd>Harness {esc(", ".join(bench["harness"]))}, thinking off, all models through {esc(bench.get("provider") or "the provider")}. Costs are what the provider billed, not list prices. Each model had a hard budget cap per run.</dd></div>
+      <div><dt>Pareto frontier</dt><dd>A model is on the frontier when no other model in the same run is both cheaper and better on F1. Only models that completed every task with F1 above zero are eligible.</dd></div>
+      <div><dt>What is not published</dt><dd>Case files, bug-class names and model answers stay private so the corpus stays usable and unreported issues stay unreported.</dd></div>
+    </dl>
+  </section>"""
+    api_rows = [
+        endpoint_row(f"{bench_api}.json", f"GET /api/v1/benchmarks/{bid}.json", "Everything: counts, intervals, latency, baselines"),
+        endpoint_row(archive_url, f"GET /archive/{archive_name}", "The same data, frozen at publication: cite this file, it never changes"),
+        endpoint_row(f"{bench_api}/models.json", f"GET /api/v1/benchmarks/{bid}/models.json", "One flat row per run and model"),
+        endpoint_row(f"{bench_api}/models.csv", f"GET /api/v1/benchmarks/{bid}/models.csv", "The same rows as CSV, with intervals, verdict-only F1, false-alarm rate, seed agreement and cost per accepted fix"),
+        endpoint_row(f"{bench_api}/pareto.json", f"GET /api/v1/benchmarks/{bid}/pareto.json", "Cost-F1 Pareto frontier per run"),
+        endpoint_row(f"{bench_api}/recommend.json", f"GET /api/v1/benchmarks/{bid}/recommend.json", "Picks per run and role, with the rules and presets"),
+        endpoint_row(f"{bench_api}/pairs.json", f"GET /api/v1/benchmarks/{bid}/pairs.json", "Pairwise F1 tests for every pair of complete models in a run"),
+        endpoint_row(f"{bench_api}/presets/omp-model-roles.yml", f"GET /api/v1/benchmarks/{bid}/presets/omp-model-roles.yml", "omp modelRoles for this benchmark, ready to merge into config.yml"),
+        endpoint_row(f"{bench_api}/presets/opencode.json", f"GET /api/v1/benchmarks/{bid}/presets/opencode.json", "opencode config with model and plan agent for this benchmark"),
+        endpoint_row(f"{api_base}/index.json", "GET /api/v1/index.json", "All benchmarks and endpoints"),
+        endpoint_row(f"{api_base}/models/{'{id}'}.json", "GET /api/v1/models/{id}.json", "One model: every run, rank and head-to-head verdicts"),
+        endpoint_row(f"{api_base}/badges/{'{id}'}.json", "GET /api/v1/badges/{id}.json", "Shields.io endpoint for a README badge; SVG at /badges/{id}.svg"),
+    ]
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#benchmarks">Benchmarks</a> / {esc(bench["title"])}</p>
+  <p class="eyebrow">Benchmark &middot; {esc(bench["date"])}</p>
+  <h1>{esc(bench["title"])}</h1>
+  <p class="lead">{esc(bench["summary"])}</p>
+  <dl class="stats">
+    <div><dt>Models</dt><dd>{stats["models"]}</dd></div>
+    <div><dt>Graded calls</dt><dd>{stats["calls"]:,}</dd></div>
+    <div><dt>Cases / bug classes</dt><dd>{stats["cases"]}<span class="of">/{stats["classes"]}</span></dd></div>
+    <div><dt>Provider-billed</dt><dd>{esc(fmt_usd(stats["spend"]))}</dd></div>
+  </dl>
+  <ul class="proof">
+    <li><a href="#edge-claims"><b>No LLM judge.</b> A local check accepts or rejects every fix.</a></li>
+    <li><a href="#results"><b>False alarms counted.</b> Every bug case has an already-fixed twin.</a></li>
+    <li><a href="#edge-cost"><b>Billed cost.</b> What the provider charged, down to the price of one fix.</a></li>
+    <li><a href="#results"><b>Intervals, not bare ranks.</b> Ties are marked when the data cannot separate models.</a></li>
+  </ul>
+  <nav class="bench-nav" aria-label="Benchmark sections">
+    <a href="#results">Results</a>
+    <a href="#pick">Pick a model</a>
+    <a href="#method">Method</a>
+    <a href="#api">API</a>
+    <a href="/#benchmarks">All benchmarks</a>
+  </nav>
+</section>
+{findings_block}
+{edge_block}
+  <section class="results wrap" id="results" aria-labelledby="results-h">
+    <div class="section-head">
+      <h2 id="results-h">Results by run</h2>
+      <p class="caveat">{esc(bench["comparability"])}</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Runs">{tabs}</div>
+    {panels}
+    <p class="fine">Hover a point or a column header for details. Click a header to sort. Picks follow fixed rules, listed in the <a href="#api">API</a> section.</p>
+    <div class="endpoints more-links">
+      <a class="endpoint" href="/models/"><code>All models</code><span>A page per model: every run, intervals, head-to-head tests and a badge</span></a>
+      <a class="endpoint" href="/compare/"><code>Head to head</code><span>{sum(len(v) for v in pairs.values())} pairwise F1 tests: which gaps are real and which are noise</span></a>
+    </div>
+  </section>
+  <section class="pick wrap" id="pick" aria-labelledby="pick-h">
+    <div class="section-head">
+      <h2 id="pick-h">Pick a model for your budget</h2>
+      <p class="caveat">Picks within one run only. Your workload may rank models differently.</p>
+    </div>
+    <p>Set a cost ceiling per 1,000 tasks and the share of false alarms you can tolerate on already-fixed code. The picker takes the best F1 that fits, then looks for a cheaper model whose F1 is not significantly lower.</p>
+    {render_picker(bench, f"{API}/benchmarks/{bid}/models.json", f"{API}/benchmarks/{bid}/pairs.json")}
+  </section>
+  <section class="api wrap" id="api" aria-labelledby="api-h">
+    <h2 id="api-h">Machine-readable API for this benchmark</h2>
+    <p>Static JSON, CORS open, no key. These endpoints contain only this benchmark; the <a href="/#api">site API</a> lists cross-benchmark indexes, roles, subscriptions and the client.</p>
+    <div class="endpoints">{"".join(api_rows)}</div>
+    <p class="fine">{esc(scope)}</p>
+  </section>
+{defs}
+"""
+    files = [
+        (f"{API}/benchmarks/{bid}.json", "application/json"),
+        (f"{API}/benchmarks/{bid}/models.csv", "text/csv"),
+        (archive_url, "application/json"),
+    ]
+    ds = dataset_ld(
+        ctx, f'{bench["title"]} ({bid})',
+        f'{bench["summary"]} {stats["models"]} models across {stats["runs"]} runs, {stats["calls"]:,} graded calls. '
+        "Every fix is accepted or rejected by a deterministic local check, not an LLM judge; costs are provider-billed.",
+        f"/benchmarks/{bid}/", bench.get("version") or bench["date"], files,
+        ["F1", "confirmed fixes", "false alarms on patched controls", "provider-billed cost per accepted fix", "latency", "detector rule generalization"],
+        ["LLM benchmark", "security bug fixing", "vulnerability repair", "AI code review", "cost per accepted fix", "false positives"],
+        "Each model gets a file and a local check for one bug class; a deterministic check accepts or rejects the fix, and already-fixed control files measure false alarms.",
+    )
+    write_page(ctx, f"/benchmarks/{bid}/", page_title, page_desc, body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds])
+
+
+def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, archives, og):
+    base = ctx["base"]
+    api_base = base + API
+    stats = [bench_stats(b) for b in benches]
+    models_total = len({n for b in benches for n in bench_model_names(b)})
+    calls_total = sum(s["calls"] for s in stats)
+    spend_total = sum(s["spend"] for s in stats)
+    cards = []
+    for bench, st in zip(benches, stats):
+        bid = bench["id"]
+        if is_bbeh(bench):
+            best = max((r for a in bench["arms"] for r in a["final"]), key=lambda r: (r["correct"], -r["usd"]))
+            best_arm = next(a for a in bench["arms"] if any(r is best for r in a["final"]))
+            cheap = min((r for a in bench["arms"] for r in a["final"]), key=lambda r: (r["usd"], -r["correct"]))
+            cheap_arm = next(a for a in bench["arms"] if any(r is cheap for r in a["final"]))
+            lead_html = (
+                f'<p class="bench-result">Best on 100 tasks: <b>{esc(best_arm["label"])}</b> <code>{esc(best["name"])}</code> &mdash; '
+                f'{best["correct"]}/100 at {esc(fmt_usd(best["usd"]))} estimated; cheapest {esc(cheap_arm["id"])} '
+                f'<code>{esc(cheap["name"])}</code> {cheap["correct"]}/100 at {esc(fmt_usd(cheap["usd"]))}.</p>'
+            )
+            tag = f'{st["models"]} versions'
+            stat_html = f"""
+    <div><dt>Models</dt><dd>{st["models"]}</dd></div>
+    <div><dt>Tasks</dt><dd>{st["tasks"]}</dd></div>
+    <div><dt>Configurations</dt><dd>{st["configs"]}</dd></div>
+    <div><dt>Estimated cost</dt><dd>{esc(fmt_usd(st["spend"]))}</dd></div>"""
+        else:
+            arm0 = bench["arms"][0]
+            lead = arm0["roles"].get("quality")
+            lead_html = ""
+            if lead:
+                lead_name = f'<a href="/models/{esc(lead["id"])}/"><b>{esc(lead["name"])}</b></a>' if lead["id"] in ctx["catalog"] else f'<b>{esc(lead["name"])}</b>'
+                lead_html = (
+                    f'<p class="bench-result">Top result in {esc(arm0["label"])}: {lead_name} &mdash; '
+                    f'F1 {fmt_f(f1(lead))}, {esc(fmt_usd(lead["derived"]["cost_per_accepted_fix_usd"]))} per accepted fix.</p>'
+                )
+            run_word = "run" if st["runs"] == 1 else "runs"
+            tag = f'{st["runs"]} {run_word}'
+            stat_html = f"""
+    <div><dt>Models</dt><dd>{st["models"]}</dd></div>
+    <div><dt>Cases</dt><dd>{st["cases"]}<span class="of"> / {st["classes"]} classes</span></dd></div>
+    <div><dt>Graded calls</dt><dd>{st["calls"]:,}</dd></div>
+    <div><dt>Provider-billed</dt><dd>{esc(fmt_usd(st["spend"]))}</dd></div>"""
+        cards.append(f"""
+<article class="bench-card">
+  <div class="bench-card-head">
+    <div>
+      <p class="eyebrow">{esc(bench["date"])} &middot; {esc(bid)}</p>
+      <h2><a href="/benchmarks/{bid}/">{esc(bench["title"])}</a></h2>
+    </div>
+    <span class="tag tag-front">{esc(tag)}</span>
+  </div>
+  <p class="bench-summary">{esc(bench["summary"])}</p>
+  <dl class="bench-stats">{stat_html}
+  </dl>
+  {lead_html}
+  <div class="bench-links">
+    <a class="btn btn-primary" href="/benchmarks/{bid}/">Open benchmark</a>
+    <a class="btn" href="/benchmarks/{bid}/#results">Results</a>
+    <a class="btn" href="/api/v1/benchmarks/{bid}.json">JSON data</a>
+  </div>
+</article>""")
+
+    scored_overall = sum(1 for m in ov["models"] if m["indexes"]["overall"]["score"] is not None) if ov else 0
+    tools = [
+        ("/overall/", "Overall index", "Cross-benchmark percentile index with OpenRouter prices and a Pareto frontier per index.", f"{scored_overall} models scored" if ov else ""),
+        ("/roles/", "Roles and Pareto", "Model roles for omp and opencode from the modelfit catalog, with Pareto sets and intelligence vs cost per task.", f'{len(fit.get("roles", []))} roles' if fit else ""),
+        ("/subscriptions/", "Subscriptions", "AI coding subscription value ranking and per-provider Pareto models, with live credits, quotas and promos.", f'{len(subs_doc.get("subscriptions", []))} plans' if subs_doc else ""),
+        ("/models/", "All models", "Every model on this site: runs, intervals, head-to-head tests and README badges.", f"{len(ctx['catalog'])} models"),
+        ("/compare/", "Head to head", "Pairwise F1 tests: which gaps are real and which are noise.", f"{pairs_count} pairs"),
+    ]
+    tool_cards = "".join(
+        f'<a class="tool-card" href="{href}"><div class="tool-card-head"><h3>{esc(name)}</h3>{f"<span class=tag>{esc(meta)}</span>" if meta else ""}</div><p>{esc(desc)}</p></a>'
+        for href, name, desc, meta in tools
+    )
+    api_rows = [
+        endpoint_row(f"{api_base}/index.json", "GET /api/v1/index.json", "Benchmarks and endpoints"),
+        endpoint_row(f"{api_base}/overall.json", "GET /api/v1/overall.json", "Cross-benchmark index with per-family scores, prices and Pareto frontiers"),
+        endpoint_row(f"{api_base}/overall.csv", "GET /api/v1/overall.csv", "The same index as CSV"),
+        endpoint_row(f"{api_base}/presets/roles.json", "GET /api/v1/presets/roles.json", "Model roles for coding agents from the overall index, quality and value profiles"),
+        endpoint_row(f"{api_base}/fit.json", "GET /api/v1/fit.json", "Model roles, Pareto sets and intelligence vs cost per task from the modelfit catalog"),
+        endpoint_row(f"{api_base}/subscriptions.json", "GET /api/v1/subscriptions.json", "AI subscription value ranking: included credits and allowances vs direct API prices"),
+        endpoint_row(f"{api_base}/providers.json", "GET /api/v1/providers.json", "Pareto model sets and role picks for every provider, with live credits, quotas and promos"),
+        endpoint_row("/cli/llm-benches.mjs", "GET /cli/llm-benches.mjs", "Client that writes those roles into omp or opencode configs, with a diff and a backup"),
+        endpoint_row(f"{api_base}/presets/omp-model-roles.yml", "GET /api/v1/presets/omp-model-roles.yml", "omp <code>modelRoles</code>, ready to merge into config.yml"),
+        endpoint_row(f"{api_base}/presets/opencode.json", "GET /api/v1/presets/opencode.json", "opencode config with model and plan agent"),
+        endpoint_row(f"{api_base}/models.json", "GET /api/v1/models.json", "One flat row per run and model for the first benchmark"),
+        endpoint_row(f"{api_base}/models.csv", "GET /api/v1/models.csv", "The same rows as CSV"),
+        endpoint_row(f"{api_base}/pareto.json", "GET /api/v1/pareto.json", "Cost-F1 Pareto frontier per run for the first benchmark"),
+        endpoint_row(f"{api_base}/recommend.json", "GET /api/v1/recommend.json", "Picks per run and role for the first benchmark"),
+        endpoint_row(f"{api_base}/pairs.json", "GET /api/v1/pairs.json", "Pairwise F1 tests for the first benchmark"),
+    ]
+    for bench in benches:
+        bid = bench["id"]
+        api_rows.append(endpoint_row(f"{api_base}/benchmarks/{bid}.json", f"GET /api/v1/benchmarks/{bid}.json", f'{esc(bench["title"])}: full aggregate data'))
+        api_rows.append(endpoint_row(f"{base}/archive/{archives[bid]}", f"GET /archive/{archives[bid]}", f'{esc(bench["title"])}: frozen at publication, cite this file'))
+        api_rows.append(endpoint_row(f"{api_base}/benchmarks/{bid}/models.json", f"GET /api/v1/benchmarks/{bid}/models.json", f'{esc(bench["title"])}: one flat row per run and model'))
+    api_rows.extend([
+        endpoint_row(f"{api_base}/models/{{id}}.json", "GET /api/v1/models/{id}.json", "One model: every run, rank and its head-to-head verdicts"),
+        endpoint_row(f"{api_base}/badges/{{id}}.json", "GET /api/v1/badges/{id}.json", "Shields.io endpoint for a README badge; SVG at <code>/badges/{id}.svg</code>"),
+    ])
+    omp_yaml, opencode_json = render_presets(primary_payload["recommend.json"])
+    jq_snip = (
+        f"curl -s {api_base}/pareto.json \\\n"
+        "  | jq -r '.runs.main | map(select(.f1 &gt;= 0.3)) | min_by(.cost_per_1k_tasks_usd) | .openrouter'"
+    )
+    cli_snip = (
+        f"curl -fsSLO {esc(base)}/cli/llm-benches.mjs\n"
+        "node llm-benches.mjs diff --agent omp\n"
+        "node llm-benches.mjs apply --agent omp --profile value --yes"
+    )
+    body = f"""
+<section class="hero wrap home-hero">
+  <p class="eyebrow">Benchmark catalog &middot; {len(benches)} benchmark{"s" if len(benches) != 1 else ""}</p>
+  <h1>Independent LLM benchmarks</h1>
+  <p class="lead">Each benchmark asks models to do real work and grades it with a local check, not an LLM judge. Costs are provider-billed where collected, estimated costs are marked as such, false alarms are counted where they apply, and every benchmark has its own page with runs, charts and data.</p>
+  <dl class="stats">
+    <div><dt>Benchmarks</dt><dd>{len(benches)}</dd></div>
+    <div><dt>Models tested</dt><dd>{models_total}</dd></div>
+    <div><dt>Graded calls</dt><dd>{calls_total:,}</dd></div>
+    <div><dt>Spend (billed + est.)</dt><dd>{esc(fmt_usd(spend_total))}</dd></div>
+  </dl>
+  <ul class="proof">
+    <li><a href="#benchmarks"><b>No LLM judge.</b> Every answer is checked by deterministic local code.</a></li>
+    <li><a href="#benchmarks"><b>False alarms counted.</b> Already-fixed controls expose over-eager models where the benchmark has them.</a></li>
+    <li><a href="#benchmarks"><b>Billed and estimated cost.</b> Provider-billed where collected; pinned-rate estimates are marked.</a></li>
+    <li><a href="#benchmarks"><b>Intervals, not bare ranks.</b> Ties are marked when the data cannot separate models.</a></li>
+  </ul>
+</section>
+<section class="wrap block" id="benchmarks" aria-labelledby="benchmarks-h">
+  <span id="results" class="sr-only">Benchmark results</span>
+  <div class="section-head">
+    <h2 id="benchmarks-h">Benchmarks</h2>
+    <p class="caveat">One page per benchmark. Runs inside one benchmark used different harness revisions: compare models within a run only.</p>
+  </div>
+  <div class="bench-list">{"".join(cards)}</div>
+</section>
+<section class="wrap block" id="tools" aria-labelledby="tools-h">
+  <h2 id="tools-h">Indexes and tools</h2>
+  <div class="tool-grid">{tool_cards}</div>
+</section>
+<section class="api wrap" id="api" aria-labelledby="api-h">
+  <h2 id="api-h">Machine-readable API</h2>
+  <p>Static JSON, CORS open, no key. Use it to pick a model for a role automatically or to plot your own frontier. Global models, pareto, recommend and pairs endpoints follow the first benchmark for compatibility; each benchmark has its own files below.</p>
+  <div class="endpoints">{"".join(api_rows)}</div>
+  <div class="code-grid">
+    <div class="code-card">
+      <div class="code-head"><span>Cheapest frontier model above F1 0.3</span><button type="button" class="copy" data-copy-from="snip-jq">Copy</button></div>
+<pre id="snip-jq"><code>{jq_snip}</code></pre>
+    </div>
+    <div class="code-card">
+      <div class="code-head"><span>Roles into omp or opencode</span><button type="button" class="copy" data-copy-from="snip-cli">Copy</button></div>
+<pre id="snip-cli"><code>{cli_snip}</code></pre>
+    </div>
+    <div class="code-card">
+      <div class="code-head"><span>omp: <code>modelRoles</code></span><button type="button" class="copy" data-copy-from="snip-omp">Copy</button></div>
+<pre id="snip-omp"><code>{omp_yaml}</code></pre>
+    </div>
+    <div class="code-card">
+      <div class="code-head"><span>opencode: <code>opencode.json</code></span><button type="button" class="copy" data-copy-from="snip-oc">Copy</button></div>
+<pre id="snip-oc"><code>{opencode_json}</code></pre>
+    </div>
+  </div>
+  <p class="fine">{esc(SCOPE)} The presets fill default / impl / smol from the main run and slow / plan from the premium run; check them against your own workload before switching.</p>
+</section>
+<section class="support wrap" id="support" aria-labelledby="support-h">
+  <h2 id="support-h">Support the benchmarks</h2>
+  {render_donate(ctx["site"])}
+</section>"""
+    home_title = "Independent LLM benchmarks: deterministic checks, billed and estimated costs and open data"
+    home_desc = (
+        "Independent LLM benchmarks graded by deterministic local checks, with provider-billed or pinned-rate estimated costs, "
+        "Pareto frontiers and a machine-readable API. Browse every benchmark, its results and data."
+    )
+    home_ld = {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": f'{ctx["site"]["title"]} benchmarks',
+        "description": home_desc,
+        "url": base + "/",
+        "mainEntity": {
+            "@type": "ItemList",
+            "numberOfItems": len(benches),
+            "itemListElement": [
+                {"@type": "ListItem", "position": i + 1, "name": b["title"], "url": f'{base}/benchmarks/{b["id"]}/'}
+                for i, b in enumerate(benches)
+            ],
+        },
+    }
+    write_page(ctx, "/", home_title, home_desc, body, og, jsonld=[home_ld])
+
+
 def main():
     site = json.loads((DATA / "site.json").read_text())
     bench_files = sorted((DATA / "benchmarks").glob("*.json"))
     benches = [analyze(json.loads(p.read_text())) for p in bench_files]
-    bench = benches[0]
+    bench = next((b for b in benches if b["id"] == "secfix-v2"), benches[0])
     generated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     base = site["url"].rstrip("/")
 
@@ -2619,25 +4604,59 @@ def main():
         shutil.rmtree(OUT)
     (OUT / "api" / "v1" / "benchmarks").mkdir(parents=True)
 
-    payloads = api_payloads(bench, site, generated)
-    pairs = all_pairs(bench)
+    bench_payloads = {b["id"]: api_payloads(b, site, generated) for b in benches}
+    payloads = bench_payloads[bench["id"]]
+    pairs_by_bench = {b["id"]: (bbeh_pairs(b) if is_bbeh(b) else all_pairs(b)) for b in benches}
+    pairs = pairs_by_bench[bench["id"]]
     cat = catalog(bench)
     bid = bench["id"]
-    version = bench.get("version") or bench["date"]
-    arch_name, arch_sha = freeze(payloads[f"benchmarks/{bid}.json"], bid, version)
+    idx = payloads["index.json"]
+    idx["benchmarks"] = []
+    idx["versions"] = []
+    archives = {}
+    for b in benches:
+        bbid = b["id"]
+        bp = bench_payloads[bbid]
+        bversion = b.get("version") or b["date"]
+        arch_name, arch_sha = freeze(bp[f"benchmarks/{bbid}.json"], bbid, bversion)
+        archives[bbid] = arch_name
+        st = bench_stats(b)
+        idx["versions"].append({
+            "benchmark": bbid, "version": bversion, "url": f"{base}/archive/{arch_name}", "sha256": arch_sha,
+            "note": "Frozen at publication and never edited. The live files above may change; cite this one.",
+        })
+        idx["benchmarks"].append({
+            "id": bbid,
+            "kind": b.get("kind", "secfix"),
+            "title": b["title"],
+            "date": b["date"],
+            "version": bversion,
+            "summary": b["summary"],
+            "runs": [a["id"] for a in b["arms"]],
+            "models": st["models"],
+            "calls": st["calls"],
+            "page": f"{base}/benchmarks/{bbid}/",
+            "data": f"{base}{API}/benchmarks/{bbid}.json",
+            "models": f"{base}{API}/benchmarks/{bbid}/models.json",
+            "pareto": f"{base}{API}/benchmarks/{bbid}/pareto.json",
+            "recommend": f"{base}{API}/benchmarks/{bbid}/recommend.json",
+            "pairs": f"{base}{API}/benchmarks/{bbid}/pairs.json",
+        })
+        payloads[f"benchmarks/{bbid}.json"] = bp[f"benchmarks/{bbid}.json"]
+        payloads[f"benchmarks/{bbid}/models.json"] = bp["models.json"]
+        payloads[f"benchmarks/{bbid}/pareto.json"] = bp["pareto.json"]
+        payloads[f"benchmarks/{bbid}/recommend.json"] = bp["recommend.json"]
+        payloads[f"benchmarks/{bbid}/pairs.json"] = (
+            bbeh_pairs_doc(b, generated) if is_bbeh(b) else pairs_doc(b, pairs_by_bench[bbid], generated)
+        )
     payloads["pairs.json"] = pairs_doc(bench, pairs, generated)
     extra = model_docs(bench, cat, pairs, payloads["models.json"]["models"], generated, base)
-    idx = payloads["index.json"]
-    idx["benchmarks"][0]["version"] = version
-    idx["versions"] = [{
-        "benchmark": bid, "version": version, "url": f"{base}/archive/{arch_name}", "sha256": arch_sha,
-        "note": "Frozen at publication and never edited. The live files above may change; cite this one.",
-    }]
     idx["endpoints"].update({
         "pairs": f"{base}{API}/pairs.json",
         "model": f"{base}{API}/models/{{id}}.json",
         "badge_json": f"{base}{API}/badges/{{id}}.json",
         "badge_svg": f"{base}/badges/{{id}}.svg",
+        "benchmark_page": f"{base}/benchmarks/{{id}}/",
         "changelog": f"{base}/changelog/",
         "feed": f"{base}/feed.xml",
     })
@@ -2656,6 +4675,34 @@ def main():
     if ov["version"]:
         payloads["presets/roles.json"] = roles_doc(ov, base, generated)
         idx["endpoints"].update({"roles": f"{base}{API}/presets/roles.json", "cli": f"{base}/cli/llm-benches.mjs"})
+    fit_path = DATA / "fit.json"
+    fit = json.loads(fit_path.read_text()) if fit_path.exists() else None
+    if fit:
+        payloads["fit.json"] = fit
+        idx["endpoints"].update({"fit": f"{base}{API}/fit.json", "roles_page": f"{base}/roles/"})
+    providers_path = DATA / "providers.json"
+    providers_doc = json.loads(providers_path.read_text()) if providers_path.exists() else None
+    subscriptions_path = DATA / "subscriptions.json"
+    subs_doc = json.loads(subscriptions_path.read_text()) if subscriptions_path.exists() else None
+    if providers_doc:
+        payloads["providers.json"] = providers_doc
+        for pid, pdoc in (providers_doc.get("providers") or {}).items():
+            payloads[f"providers/{pid}.json"] = {
+                "schema": providers_doc.get("schema", 1),
+                "generated_at": providers_doc.get("generated_at"),
+                "catalog_generated_at": providers_doc.get("catalog_generated_at"),
+                "provider": pdoc,
+            }
+        idx["endpoints"].update({
+            "providers": f"{base}{API}/providers.json",
+            "provider": f"{base}{API}/providers/{{provider}}.json",
+        })
+    if subs_doc:
+        payloads["subscriptions.json"] = subs_doc
+        idx["endpoints"].update({
+            "subscriptions": f"{base}{API}/subscriptions.json",
+            "subscriptions_page": f"{base}/subscriptions/",
+        })
     for rel, doc in payloads.items():
         dest = OUT / "api" / "v1" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -2675,21 +4722,55 @@ def main():
     )
     oc = {"$schema": "https://opencode.ai/config.json", **pre["opencode"]}
     (OUT / "api" / "v1" / "presets" / "opencode.json").write_text(json.dumps(oc, indent=2) + "\n")
-
-    tabs, panels = render_arms(bench)
-    omp_yaml, opencode_json = render_presets(payloads["recommend.json"])
-    models_total = len({m["name"] for a in bench["arms"] for m in a["models"]})
-    calls_total = sum(a["model_calls"] for a in bench["arms"])
+    for b in benches:
+        bbid = b["id"]
+        bp = bench_payloads[bbid]
+        bdir = OUT / "api" / "v1" / "benchmarks" / bbid
+        bdir.mkdir(parents=True, exist_ok=True)
+        if is_bbeh(b):
+            (bdir / "models.csv").write_text(bbeh_models_csv(bp["models.json"]["models"]))
+            continue
+        (bdir / "presets").mkdir(parents=True, exist_ok=True)
+        (bdir / "models.csv").write_text(models_csv(bp["models.json"]["models"]))
+        bpre = bp["recommend.json"]["presets"]
+        (bdir / "presets" / "omp-model-roles.yml").write_text(
+            f"# {base}{API}/benchmarks/{bbid}/recommend.json, generated {generated}\n# {SCOPE}\n" + bpre["omp"]["yaml"]
+        )
+        boc = {"$schema": "https://opencode.ai/config.json", **bpre["opencode"]}
+        (bdir / "presets" / "opencode.json").write_text(json.dumps(boc, indent=2) + "\n")
 
     css, js = asset("style.css"), asset("app.js")
     asset("posthog-1.457.11.js")  # posthog-js slim build (MIT), imported by app.js on the production host
     host = base.split("://", 1)[-1]
+    bench_stats_all = [bench_stats(b) for b in benches]
+    all_models = len({n for b in benches for n in bench_model_names(b)})
+    all_calls = sum(st["calls"] for st in bench_stats_all)
+    all_spend = sum(st["spend"] for st in bench_stats_all)
     og_home = render_og(og_svg(
-        f'{bid.upper()} / {bench["date"]}', ["Which LLMs fix security bugs", "without false alarms"],
-        "No LLM judge: a local check accepts or rejects every fix",
-        [("Models", str(models_total)), ("Graded calls", f"{calls_total:,}"), ("Cases", str(bench["corpus"]["cases"])), ("Billed", fmt_usd(bench["spend_usd"]))],
+        f'{len(benches)} BENCHMARK{"S" if len(benches) != 1 else ""}',
+        ["Independent LLM benchmarks", "checked locally"],
+        "Deterministic local checks, billed and estimated costs, open data",
+        [("Benchmarks", str(len(benches))), ("Models", str(all_models)), ("Graded calls", f"{all_calls:,}"), ("Spend", fmt_usd(all_spend))],
         host,
     ), "og/home.png")
+    og_benches = {}
+    for b, st in zip(benches, bench_stats_all):
+        bbid = b["id"]
+        if bbid == "secfix-v2":
+            lines = ["Which LLMs fix security bugs", "without false alarms"]
+            sub = "No LLM judge: a local check accepts or rejects every fix"
+            stats_og = [("Models", str(st["models"])), ("Graded calls", f'{st["calls"]:,}'), ("Cases", str(st["cases"])), ("Billed", fmt_usd(st["spend"]))]
+        elif is_bbeh(b):
+            lines = ["DeepSeek effort and search", "on BBEH Mini"]
+            sub = "Official BBEH scorer; pinned-rate cost estimates"
+            stats_og = [("Models", str(st["models"])), ("Tasks", str(st["tasks"])), ("Configs", str(st["configs"])), ("Est. cost", fmt_usd(st["spend"]))]
+        else:
+            lines = [b["title"], "results and data"]
+            sub = "Deterministic local checks"
+            stats_og = [("Models", str(st["models"])), ("Graded calls", f'{st["calls"]:,}'), ("Cases", str(st["cases"])), ("Cost", fmt_usd(st["spend"]))]
+        og_benches[bbid] = render_og(og_svg(
+            f'{bbid.upper()} / {b["date"]}', lines, sub, stats_og, host,
+        ), f"og/bench-{bbid}.png")
     ctx = {
         "bench": bench, "pairs": pairs, "catalog": cat, "base": base, "host": host, "sitemap": [], "og_home": og_home,
         "site": site, "indexable": indexable_pairs(bench),
@@ -2700,82 +4781,25 @@ def main():
             "source": esc(site["source"]),
         },
     }
+    home_page(ctx, benches, payloads, ov, fit, subs_doc, sum(len(v) for v in pairs.values()), archives, og_home)
+    for b in benches:
+        bench_page(ctx, b, bench_payloads[b["id"]], pairs_by_bench[b["id"]], archives[b["id"]], og_benches.get(b["id"]))
     for e in cat.values():
         model_page(ctx, e)
     for key, entries in sorted(pairs.items()):
         vs_page(ctx, key, entries)
     models_index(ctx)
     overall_page(ctx, ov, ov_archive)
+    if fit:
+        roles_page(ctx, fit)
+    if subs_doc:
+        subscriptions_page(ctx, subs_doc, providers_doc or {})
     compare_index(ctx)
     changes = load_changelog()
     changelog_page(ctx, changes)
     not_found_page(ctx)
     (OUT / "feed.xml").write_text(rss(ctx, changes, site))
     (OUT / "sitemap.xml").write_text(sitemap(ctx, generated[:10]))
-
-    arm0 = bench["arms"][0]
-    lead = arm0["roles"].get("quality")
-    home_title = f"LLM security bug-fix benchmark: {models_total} models, F1 and cost per fix"
-    home_desc = f"{models_total} LLMs fixing security bugs, graded by a local check instead of an LLM judge."
-    if lead:
-        home_desc += (
-            f' {lead["name"]} leads the {arm0["id"]} run: F1 {fmt_f(f1(lead))}, '
-            f'{fmt_usd(lead["derived"]["cost_per_accepted_fix_usd"])} per accepted fix.'
-        )
-    home_desc += f' Data as of {bench["date"]}.'
-    home_ds = dataset_ld(
-        ctx, f'{bench["title"]} ({bid})',
-        f'{bench["summary"]} {models_total} models across {len(bench["arms"])} runs, {calls_total:,} graded calls. '
-        "Every fix is accepted or rejected by a deterministic local check, not an LLM judge; costs are provider-billed.",
-        "/", version,
-        [(f"{API}/benchmarks/{bid}.json", "application/json"), (f"{API}/models.csv", "text/csv"), (f"/archive/{arch_name}", "application/json")],
-        ["F1", "confirmed fixes", "false alarms on patched controls", "provider-billed cost per accepted fix", "latency", "detector rule generalization"],
-        ["LLM benchmark", "security bug fixing", "vulnerability repair", "AI code review", "cost per accepted fix", "false positives"],
-        "Each model gets a file and a local check for one bug class; a deterministic check accepts or rejects the fix, and already-fixed control files measure false alarms.",
-    )
-    tpl = Template((SRC / "index.html").read_text())
-    page = tpl.substitute(
-        title=esc(site["title"]),
-        description=esc(home_desc),
-        home_title=esc(home_title),
-        head_extra=head_extra(None, [home_ds]),
-        url=esc(base),
-        author=esc(site["author"]),
-        author_url=esc(site["author_url"]),
-        source=esc(site["source"]),
-        css=css,
-        js=js,
-        og_tags=og_meta(base, og_home),
-        picker=render_picker(bench),
-        stat_pairs=sum(len(v) for v in pairs.values()),
-        archive_url=esc(f"/archive/{arch_name}"),
-        archive_name=esc(arch_name),
-        bench_title=esc(bench["title"]),
-        bench_date=esc(bench["date"]),
-        bench_summary=esc(bench["summary"]),
-        stat_models=models_total,
-        stat_calls=f"{calls_total:,}",
-        stat_spend=esc(fmt_usd(bench["spend_usd"])),
-        stat_cases=bench["corpus"]["cases"],
-        stat_classes=bench["corpus"]["classes"],
-        findings=render_findings(bench),
-        edge=render_edge(bench),
-        compare=render_compare(),
-        compare_checked=esc(COMPARE_CHECKED),
-        tabs=tabs,
-        panels=panels,
-        comparability=esc(bench["comparability"]),
-        scope=esc(SCOPE),
-        omp_yaml=omp_yaml,
-        opencode_json=opencode_json,
-        api_base=esc(base + API),
-        bench_id=esc(bench["id"]),
-        harness=esc(", ".join(bench["harness"])),
-        donate=render_donate(site),
-        generated=esc(generated),
-        year=datetime.now(timezone.utc).year,
-    )
-    (OUT / "index.html").write_text(page)
     for name in ("_headers", "robots.txt", "llms.txt"):
         src = SRC / name
         if src.exists():
