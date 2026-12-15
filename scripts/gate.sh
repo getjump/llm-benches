@@ -6,6 +6,6 @@ PY=".venv/bin/python"
 [ -x "$PY" ] || PY="python3"
 echo "gate: build ($PY build.py)"
 "$PY" build.py
-echo "gate: node --test cli/"
-node --test cli/
+echo "gate: node --test cli/*.test.mjs"
+node --test cli/*.test.mjs
 echo "gate: ok"

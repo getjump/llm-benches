@@ -6,9 +6,9 @@ Read `README.md` for data formats, exports, API endpoints and deploy notes.
 ## Commands
 
 - Setup a fresh worktree: `scripts/worktree-ready.sh`
-- All checks: `scripts/gate.sh` (runs `build.py`, then `node --test cli/`)
+- All checks: `scripts/gate.sh` (runs `build.py`, then `node --test cli/*.test.mjs`)
 - Build: `.venv/bin/python build.py` (or `python3 build.py`; `segno` is optional)
-- CLI tests: `node --test cli/` (after a build)
+- CLI tests: `node --test cli/*.test.mjs` (after a build)
 - Exports: `python3 scripts/export_bbeh.py`, `python3 scripts/snapshot_prices.py`, etc.
 
 ## Boundaries
