@@ -4,7 +4,7 @@
   "id": "bbeh-search-effort",
   "title": "DeepSeek search and effort on BBEH Mini",
   "date": "2026-12-15",
-  "version": "2026-12-15",
+  "version": "2026-12-15b",
   "summary": "How much accuracy does a DeepSeek V4.1 Flash answer gain from reasoning effort, wider search and tree pruning on BBEH Mini, and what does it cost? 100 tasks from five BBEH categories, the official BBEH scorer, 84 configurations per model version, 1017 vs 1214, plus a 16k output-cap follow-up.",
   "provider": "OpenRouter (1017) and Inferact (1214)",
   "cost_source": "Estimated from pinned per-token rates, not provider-billed receipts.",
@@ -30,6 +30,7 @@
     "BBEH Mini subset: 100 tasks, 20 per category, one sample per configuration; not the full BBEH leaderboard.",
     "Only two DeepSeek V4.1 Flash versions are measured: no other models or vendors.",
     "Costs are estimates from pinned per-token rates (1017: $0.026 in / $0.0013 cached / $0.26 out; 1214: $0.018 / $0.0135 / $0.45), not provider-billed receipts.",
+    "Screen, holdout and finalist row costs use no-cache rates and are cumulative per configuration; shared calls across configurations are counted once in the full-campaign totals from the call journals (effort grid, 16k follow-up, and the 100-task search run for 1017).",
     "The 84-configuration grid is screened on 20 tasks; finalists are re-run on the other 80 and reported on all 100.",
     "Thinking effort is a requested parameter; the probe records reasoning tokens, not whether the endpoint implements four distinct levels.",
     "Task texts, gold answers and model outputs are not published."
@@ -64,8 +65,26 @@
         "cached_input": 0.0013,
         "output": 0.26
       },
-      "calls": 4726,
-      "spend_usd": 2.781316,
+      "calls": 7956,
+      "spend_usd": 3.633848,
+      "spend_nocache_usd": 3.855018,
+      "spend_stages": {
+        "effort": {
+          "cached_usd": 2.781316,
+          "nocache_usd": 2.911524,
+          "calls": 4726
+        },
+        "followup": {
+          "cached_usd": 0.666185,
+          "nocache_usd": 0.679192,
+          "calls": 476
+        },
+        "search": {
+          "cached_usd": 0.186346,
+          "nocache_usd": 0.264302,
+          "calls": 2754
+        }
+      },
       "probe_reasoning_tokens": {
         "1:1:off:off": 0,
         "1:1:high:high": 290,
@@ -1774,8 +1793,21 @@
         "cached_input": 0.0135,
         "output": 0.45
       },
-      "calls": 5098,
-      "spend_usd": 4.798293,
+      "calls": 5578,
+      "spend_usd": 5.627686,
+      "spend_nocache_usd": 5.657355,
+      "spend_stages": {
+        "effort": {
+          "cached_usd": 4.798293,
+          "nocache_usd": 4.824836,
+          "calls": 5098
+        },
+        "followup": {
+          "cached_usd": 0.829393,
+          "nocache_usd": 0.832519,
+          "calls": 480
+        }
+      },
       "probe_reasoning_tokens": {
         "1:1:low:low": 229,
         "1:1:off:off": 0,

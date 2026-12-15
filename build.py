@@ -4004,12 +4004,17 @@ def bbeh_verdict(bench):
         return f"{pct:+.1f}%" if abs(pct) < 1 else f"{pct:+.0f}%"
 
     realized_rows = [
-        ("Estimated cost, 84 matched screen cells", fmt_usd(a_usd), fmt_usd(b_usd), change(a_usd, b_usd)),
+        ("Sum of 84 screen cell costs (no-cache, cumulative per config)", fmt_usd(a_usd), fmt_usd(b_usd), change(a_usd, b_usd)),
         ("Output tokens, screen", f"{a_out / 1e6:.1f}M", f"{b_out / 1e6:.1f}M", change(a_out, b_out)),
         ("Reasoning tokens, screen", f"{a_reason / 1e6:.1f}M", f"{b_reason / 1e6:.1f}M", change(a_reason, b_reason)),
         ("Truncated generations, screen", f"{a_trunc:,}", f"{b_trunc:,}", change(a_trunc, b_trunc)),
-        ("All calls, full campaign", fmt_usd(arm_a["spend_usd"]), fmt_usd(arm_b["spend_usd"]), change(arm_a["spend_usd"], arm_b["spend_usd"])),
+        ("All calls, full campaign (cached input)", fmt_usd(arm_a["spend_usd"]), fmt_usd(arm_b["spend_usd"]), change(arm_a["spend_usd"], arm_b["spend_usd"])),
     ]
+    if arm_a.get("spend_nocache_usd") is not None and arm_b.get("spend_nocache_usd") is not None:
+        realized_rows.append(
+            ("All calls, full campaign (no-cache rates)", fmt_usd(arm_a["spend_nocache_usd"]), fmt_usd(arm_b["spend_nocache_usd"]),
+             change(arm_a["spend_nocache_usd"], arm_b["spend_nocache_usd"]))
+        )
     realized_html = "".join(
         f'<tr><th scope="row">{label}</th><td class="num">{a}</td><td class="num">{b}</td><td class="num">{c}</td></tr>'
         for label, a, b, c in realized_rows
@@ -4058,7 +4063,7 @@ def bbeh_verdict(bench):
       <thead><tr><th scope="col">Measured cost and tokens</th><th scope="col" class="num">1017</th><th scope="col" class="num">1214</th><th scope="col" class="num">1214 vs 1017</th></tr></thead>
       <tbody>{realized_html}</tbody>
     </table></div>
-    <p class="fine">Output is the dominant token bucket, so 1214's 73% higher output rate outweighs its 31% lower input rate; cached input is 10.4&times; more expensive for 1214. The higher bill does not mean higher cost per solved task: 1214's best finalist is cheaper because it needed width 4 rather than 8 and truncated less. All figures are estimates from pinned rates, not provider-billed receipts.</p>
+    <p class="fine">Output is the dominant token bucket, so 1214's 73% higher output rate outweighs its 31% lower input rate; cached input is 10.4&times; more expensive for 1214. The higher bill does not mean higher cost per solved task: 1214's best finalist is cheaper because it needed width 4 rather than 8 and truncated less. Screen cell costs are no-cache rates accumulated per configuration, so shared calls appear in every configuration that used them. Full-campaign totals come from the call journals and count each API call once across the effort grid, the 16k follow-up and, for 1017, the 100-task search run; the cached-input total prices cache reads at the cached rate, the no-cache total prices all input tokens at the input rate. All figures are estimates from pinned rates, not provider-billed receipts.</p>
   </section>"""
 
 
@@ -4104,7 +4109,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
         meta = [
             f'{a["endpoint"]}',
             f'{a["calls"]:,} calls',
-            f'{esc(fmt_usd(a["spend_usd"]))} estimated',
+            f'{esc(fmt_usd(a["spend_usd"]))} estimated, all stages (cached input)',
             f'{len(a["screen"])} screen configs on 20 tasks',
             f'{len(a["final"])} finalists on 100 tasks',
             f'rates ${rates["input"]:g} in / ${rates["cached_input"]:g} cached / ${rates["output"]:g} out per 1M',
@@ -4603,6 +4608,9 @@ def main():
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "api" / "v1" / "benchmarks").mkdir(parents=True)
+    (OUT / "archive").mkdir(exist_ok=True)
+    for frozen in sorted((DATA / "archive").glob("*.json")):
+        shutil.copyfile(frozen, OUT / "archive" / frozen.name)
 
     bench_payloads = {b["id"]: api_payloads(b, site, generated) for b in benches}
     payloads = bench_payloads[bench["id"]]

@@ -20,6 +20,7 @@ OUT = ROOT / "data" / "benchmarks" / "bbeh-search-effort.json"
 ID = "bbeh-search-effort"
 TITLE = "DeepSeek search and effort on BBEH Mini"
 DATE = "2026-12-15"
+VERSION = "2026-12-15b"
 
 RATES = {
     "1017": {"input": 0.026, "cached_input": 0.0013, "output": 0.26, "endpoint": "OpenRouter"},
@@ -46,6 +47,24 @@ CATEGORIES = {
 
 def load(path):
     return json.loads(path.read_text())
+
+
+def journal_spend(path, version):
+    """Sum unique API calls in a calls.jsonl journal at cached and no-cache pinned rates."""
+    if not path.exists():
+        return None
+    rates = RATES[version]
+    cached = nocache = 0.0
+    calls = 0
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        call = json.loads(line)["call"]
+        inp, read, out = call.get("input", 0), call.get("read", 0), call.get("output", 0)
+        cached += (rates["input"] * inp + rates["cached_input"] * read + rates["output"] * out) / 1e6
+        nocache += (rates["input"] * (inp + read) + rates["output"] * out) / 1e6
+        calls += 1
+    return {"cached_usd": cached, "nocache_usd": nocache, "calls": calls}
 
 
 def with_accuracy(row, tasks=None):
@@ -96,7 +115,7 @@ def search_rows(state):
     return out
 
 
-def arm_block(version, effort, followup, search100=None):
+def arm_block(version, effort, followup, search100=None, stage_journals=None):
     screen = screen_rows(effort["screen"])
     final = screen_rows(effort["final"], 100)
     holdout = screen_rows(effort["holdout"], 80)
@@ -115,6 +134,19 @@ def arm_block(version, effort, followup, search100=None):
             "output": r.get("output", 0),
         })
     rates = RATES[version]
+    journals = stage_journals or {}
+    stages = {
+        "effort": journals.get("effort")
+        or {"cached_usd": effort["usd"], "nocache_usd": None, "calls": effort["calls"]},
+    }
+    if journals.get("followup"):
+        stages["followup"] = journals["followup"]
+    if search100 and journals.get("search"):
+        stages["search"] = journals["search"]
+    cached_total = round(sum(s["cached_usd"] for s in stages.values()), 6)
+    nocache_values = [s["nocache_usd"] for s in stages.values() if s.get("nocache_usd") is not None]
+    nocache_total = round(sum(nocache_values), 6) if len(nocache_values) == len(stages) else None
+    total_calls = sum(s.get("calls") or 0 for s in stages.values())
     return {
         "id": version,
         "name": f"DeepSeek V4.1 Flash {version}",
@@ -124,8 +156,13 @@ def arm_block(version, effort, followup, search100=None):
         "openrouter": f"deepseek/deepseek-v4.1-flash-{version}",
         "endpoint": rates["endpoint"],
         "rates_usd_per_m": {k: rates[k] for k in ("input", "cached_input", "output")},
-        "calls": effort["calls"],
-        "spend_usd": round(effort["usd"], 6),
+        "calls": total_calls or effort["calls"],
+        "spend_usd": cached_total,
+        "spend_nocache_usd": nocache_total,
+        "spend_stages": {
+            name: {k: (round(v, 6) if isinstance(v, float) else v) for k, v in stage.items()}
+            for name, stage in stages.items()
+        },
         "probe_reasoning_tokens": effort.get("probe", {}),
         "screen": screen,
         "finalists": effort.get("finalists", []),
@@ -175,9 +212,24 @@ def main():
     f1214 = load(src / "runs/followup16k/1214/run.json")
     search = search_rows(load(src / "runs/bbeh100/run.json"))
 
+    def stage_journals(version, with_search=False):
+        out = {}
+        effort_path = src / ("runs/effort1214/calls.jsonl" if version == "1214" else "runs/effort/calls.jsonl")
+        for name, path in (
+            ("effort", effort_path),
+            ("followup", src / f"runs/followup16k/{version}/calls.jsonl"),
+            ("search", src / "runs/bbeh100/calls.jsonl" if with_search else None),
+        ):
+            if path is None:
+                continue
+            journal = journal_spend(path, version)
+            if journal:
+                out[name] = journal
+        return out
+
     arms = [
-        arm_block("1017", e1017, f1017, search100=search),
-        arm_block("1214", e1214, f1214),
+        arm_block("1017", e1017, f1017, search100=search, stage_journals=stage_journals("1017", True)),
+        arm_block("1214", e1214, f1214, stage_journals=stage_journals("1214")),
     ]
     cmp = compare_arms(arms[0], arms[1])
 
@@ -211,7 +263,7 @@ def main():
         "id": ID,
         "title": TITLE,
         "date": DATE,
-        "version": DATE,
+        "version": VERSION,
         "summary": (
             "How much accuracy does a DeepSeek V4.1 Flash answer gain from reasoning effort, wider search and "
             "tree pruning on BBEH Mini, and what does it cost? 100 tasks from five BBEH categories, the official "
@@ -238,6 +290,7 @@ def main():
             "BBEH Mini subset: 100 tasks, 20 per category, one sample per configuration; not the full BBEH leaderboard.",
             "Only two DeepSeek V4.1 Flash versions are measured: no other models or vendors.",
             "Costs are estimates from pinned per-token rates (1017: $0.026 in / $0.0013 cached / $0.26 out; 1214: $0.018 / $0.0135 / $0.45), not provider-billed receipts.",
+            "Screen, holdout and finalist row costs use no-cache rates and are cumulative per configuration; shared calls across configurations are counted once in the full-campaign totals from the call journals (effort grid, 16k follow-up, and the 100-task search run for 1017).",
             "The 84-configuration grid is screened on 20 tasks; finalists are re-run on the other 80 and reported on all 100.",
             "Thinking effort is a requested parameter; the probe records reasoning tokens, not whether the endpoint implements four distinct levels.",
             "Task texts, gold answers and model outputs are not published.",
