@@ -3404,9 +3404,6 @@ def render_provider_pareto_panels(providers_doc):
   <p class="prov-meta">score {pick.get("score", 0):.1f} &middot; {esc(fmt_effective_price(unit, pick.get("price_blended") if pick.get("price_blended") is not None else pick.get("price")))} &middot; {r.get("eligible", 0)} eligible</p>
   <ul class="prov-pareto">{"".join(p_list)}{more}</ul>
 </article>""")
-        usage = entry.get("usage") or {}
-        limits = entry.get("limits_summary") or []
-        plan = (entry.get("plan") or {}).get("name") or usage.get("planType") or "—"
         sources = "".join(
             (f'<a href="{esc(src.get("url"))}" rel="noopener">{esc(src.get("kind") or "source")}</a> '
              if src.get("url") else f'<span>{esc(src.get("kind") or "source")}</span> ')
@@ -3426,11 +3423,9 @@ def render_provider_pareto_panels(providers_doc):
     <h3>{esc(label)} <span class="of">Pareto models by role</span></h3>
     <ul class="run-meta">
       <li>unit: {esc(PRICING_UNIT_LABELS.get(entry.get("pricing_unit"), entry.get("pricing_unit") or "—"))}</li>
-      <li>plan: {esc(plan)}</li>
       <li>models: {len(entry.get("models") or [])} priced</li>
       <li>source: {sources or "—"}</li>
     </ul>
-    {f'<p class="fine">Usage: {esc(" · ".join(limits))}</p>' if limits else ""}
     {f'<ul class="prov-notes">{notes}</ul>' if notes else ""}
     {f'<ul class="prov-notes">{promos}</ul>' if promos else ""}
     <p class="fine">API: <a href="/api/v1/providers/{esc(pid)}.json"><code>GET /api/v1/providers/{esc(pid)}.json</code></a></p>
@@ -3949,7 +3944,7 @@ def bbeh_verdict(bench):
 
     final_rows = "".join(
         f'<tr><th scope="row">{label}</th><td>{pick_cell(pa[key])}</td><td>{pick_cell(pb[key])}</td></tr>'
-        for key, label in (("best_accuracy", "Best accuracy"), ("cheapest", "Cheapest finalist (best accuracy/$)"))
+        for key, label in (("best_accuracy", "Best accuracy"), ("cheapest", "Cheapest finalist (lowest cost)"))
     )
 
     fa, fb = by_name(arm_a, "followup"), by_name(arm_b, "followup")
@@ -4641,7 +4636,7 @@ def main():
             "version": bversion,
             "summary": b["summary"],
             "runs": [a["id"] for a in b["arms"]],
-            "models": st["models"],
+            "model_count": st["models"],
             "calls": st["calls"],
             "page": f"{base}/benchmarks/{bbid}/",
             "data": f"{base}{API}/benchmarks/{bbid}.json",

@@ -444,6 +444,20 @@ function uncensoredSection(collectedProviders, catalog) {
 
 const uncensored = uncensoredSection(collected.providers, catalog);
 
+// Public provider data keeps list prices, allowances and model economics; live
+// account state (balances, quota usage, current plan, local config presence)
+// stays out of the committed JSON and the public API.
+function publicProvider(entry) {
+  const { usage, limits_summary, plan, present_in, ...rest } = entry;
+  return {
+    ...rest,
+    sources: (entry.sources ?? []).map(({ auth, ...source }) => source),
+  };
+}
+const publicProviders = Object.fromEntries(
+  Object.entries(collected.providers ?? {}).map(([id, entry]) => [id, publicProvider(entry)]),
+);
+
 const doc = {
   schema: 1,
   generated_at: new Date().toISOString(),
@@ -505,8 +519,9 @@ const providerDoc = {
     pareto: "Per provider and role: models eligible under the role constraints, scored by modelfit; a model is on the Pareto set when no other eligible model has both a higher score and a lower effective price (in that provider's billing unit).",
     pick: "modelfit pick: select=value takes the cheapest eligible model within the default tolerance of the best score; select=best takes the highest score.",
     units: "allowance_fraction_per_m = share of a model's monthly allowance spent per 1M blended tokens; credits_per_m = Z.ai credits per 1M blended tokens; usd_per_m = USD per 1M blended tokens.",
+    account: "Live account state (balances, quota usage, current plan, local config presence) is not exported; only public list prices, plan allowances and model economics are published.",
   },
-  providers: collected.providers,
+  providers: publicProviders,
 };
 fs.writeFileSync(PROVIDERS_OUT, JSON.stringify(providerDoc, null, 2) + "\n");
 fs.writeFileSync(SUBSCRIPTIONS_OUT, JSON.stringify(collected.subscriptions, null, 2) + "\n");

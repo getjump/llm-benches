@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-15T17:52:54.788Z",
+  "generated_at": "2026-12-15T20:44:10.618Z",
   "catalog_generated_at": "2026-12-15T17:48:38.919Z",
   "token_mix": {
     "uncached": 0.045,
@@ -14,21 +14,14 @@
     "profiles": "Each provider gets the same role profile as modelfit (default, smol, task, impl, memory, plan, slow, advisor) with provider-relative price caps; constraints are relaxed only when a provider has no eligible model.",
     "pareto": "Per provider and role: models eligible under the role constraints, scored by modelfit; a model is on the Pareto set when no other eligible model has both a higher score and a lower effective price (in that provider's billing unit).",
     "pick": "modelfit pick: select=value takes the cheapest eligible model within the default tolerance of the best score; select=best takes the highest score.",
-    "units": "allowance_fraction_per_m = share of a model's monthly allowance spent per 1M blended tokens; credits_per_m = Z.ai credits per 1M blended tokens; usd_per_m = USD per 1M blended tokens."
+    "units": "allowance_fraction_per_m = share of a model's monthly allowance spent per 1M blended tokens; credits_per_m = Z.ai credits per 1M blended tokens; usd_per_m = USD per 1M blended tokens.",
+    "account": "Live account state (balances, quota usage, current plan, local config presence) is not exported; only public list prices, plan allowances and model economics are published."
   },
   "providers": {
     "anthropic": {
       "provider": "anthropic",
-      "present_in": [
-        "omp",
-        "omp-models",
-        "opencode"
-      ],
       "status": "ok",
       "pricing_unit": "usd_per_m",
-      "plan": null,
-      "usage": null,
-      "limits_summary": [],
       "sources": [
         {
           "kind": "modelfit-catalog",
@@ -1167,61 +1160,8 @@
     },
     "commandcode": {
       "provider": "commandcode",
-      "present_in": [
-        "omp",
-        "opencode"
-      ],
       "status": "partial",
       "pricing_unit": "allowance_fraction_per_m",
-      "plan": {
-        "key": "goat",
-        "name": "GOAT",
-        "source": "inferred from rolling limits 14/35"
-      },
-      "usage": {
-        "planType": null,
-        "metadata": {},
-        "limits": [
-          {
-            "id": "commandcode:5h",
-            "label": "5-hour limit",
-            "status": "ok",
-            "unit": "credits",
-            "remaining": null,
-            "used": 0,
-            "limit": 14,
-            "usedFraction": 0,
-            "remainingFraction": null
-          },
-          {
-            "id": "commandcode:7d",
-            "label": "Weekly limit",
-            "status": "ok",
-            "unit": "credits",
-            "remaining": null,
-            "used": 0,
-            "limit": 35,
-            "usedFraction": 0,
-            "remainingFraction": null
-          },
-          {
-            "id": "commandcode:balance",
-            "label": "Credit balance",
-            "status": null,
-            "unit": "credits",
-            "remaining": 0.0630663854,
-            "used": null,
-            "limit": null,
-            "usedFraction": null,
-            "remainingFraction": null
-          }
-        ]
-      },
-      "limits_summary": [
-        "5-hour limit: used 0%, limit 14",
-        "Weekly limit: used 0%, limit 35",
-        "Credit balance: remaining 0.0631"
-      ],
       "sources": [
         {
           "kind": "pricing-docs",
@@ -1229,7 +1169,7 @@
           "ok": true,
           "status": 200,
           "error": null,
-          "fetched_at": "2026-12-15T17:52:56.284Z"
+          "fetched_at": "2026-12-15T20:44:11.340Z"
         },
         {
           "kind": "model-availability",
@@ -1237,11 +1177,11 @@
           "ok": true,
           "status": 200,
           "error": null,
-          "fetched_at": "2026-12-15T17:52:56.308Z"
+          "fetched_at": "2026-12-15T20:44:11.399Z"
         }
       ],
       "notes": [
-        "time-of-day pricing evaluated at 2026-12-15T17:52:54.788Z",
+        "time-of-day pricing evaluated at 2026-12-15T20:44:10.618Z",
         "plans from docs: Go 3/6, GOAT 20/50, Pro 22/55, Max 10× 45/90, Max 20× 90/180, Team Pro 12/24",
         "plan: relaxed constraints level 1",
         "slow: relaxed constraints level 1",
@@ -4437,48 +4377,8 @@
     },
     "openai-codex": {
       "provider": "openai-codex",
-      "present_in": [
-        "omp"
-      ],
       "status": "ok",
       "pricing_unit": "usd_per_m",
-      "plan": null,
-      "usage": {
-        "planType": "plus",
-        "metadata": {
-          "planType": "plus",
-          "allowed": false,
-          "limitReached": true
-        },
-        "limits": [
-          {
-            "id": "openai-codex:primary",
-            "label": "5 hours",
-            "status": "exhausted",
-            "unit": "percent",
-            "remaining": 0,
-            "used": 100,
-            "limit": 100,
-            "usedFraction": 1,
-            "remainingFraction": 0
-          },
-          {
-            "id": "openai-codex:secondary",
-            "label": "7 days",
-            "status": "warning",
-            "unit": "percent",
-            "remaining": 4,
-            "used": 96,
-            "limit": 100,
-            "usedFraction": 0.96,
-            "remainingFraction": 0.040000000000000036
-          }
-        ]
-      },
-      "limits_summary": [
-        "5 hours: remaining 0%, used 100%, limit 100",
-        "7 days: remaining 4%, used 96%, limit 100"
-      ],
       "sources": [
         {
           "kind": "modelfit-catalog",
@@ -5329,64 +5229,8 @@
     },
     "opencode-go": {
       "provider": "opencode-go",
-      "present_in": [
-        "omp",
-        "opencode"
-      ],
       "status": "partial",
       "pricing_unit": "allowance_fraction_per_m",
-      "plan": {
-        "key": "go",
-        "name": "OpenCode Go",
-        "source": "omp usage"
-      },
-      "usage": {
-        "planType": "OpenCode Go",
-        "metadata": {
-          "endpoint": "https://opencode.ai/zen/go/v1/usage",
-          "planType": "OpenCode Go"
-        },
-        "limits": [
-          {
-            "id": "rolling-5h",
-            "label": "5 Hour limit",
-            "status": "ok",
-            "unit": "percent",
-            "remaining": null,
-            "used": 0,
-            "limit": null,
-            "usedFraction": 0,
-            "remainingFraction": 1
-          },
-          {
-            "id": "weekly",
-            "label": "Weekly limit",
-            "status": "ok",
-            "unit": "percent",
-            "remaining": null,
-            "used": 0,
-            "limit": null,
-            "usedFraction": 0,
-            "remainingFraction": 1
-          },
-          {
-            "id": "monthly",
-            "label": "Monthly limit",
-            "status": "exhausted",
-            "unit": "percent",
-            "remaining": null,
-            "used": 100,
-            "limit": null,
-            "usedFraction": 1,
-            "remainingFraction": 0
-          }
-        ]
-      },
-      "limits_summary": [
-        "5 Hour limit: used 0%",
-        "Weekly limit: used 0%",
-        "Monthly limit: used 100%"
-      ],
       "sources": [
         {
           "kind": "models-api",
@@ -5394,7 +5238,7 @@
           "ok": true,
           "status": 200,
           "error": null,
-          "fetched_at": "2026-12-15T17:52:56.511Z"
+          "fetched_at": "2026-12-15T20:44:11.971Z"
         },
         {
           "kind": "plan-pricing",
@@ -5402,11 +5246,11 @@
           "ok": true,
           "status": 200,
           "error": null,
-          "fetched_at": "2026-12-15T17:52:56.512Z"
+          "fetched_at": "2026-12-15T20:44:11.971Z"
         }
       ],
       "notes": [
-        "time multiplier evaluated at 2026-12-15T17:52:54.788Z"
+        "time multiplier evaluated at 2026-12-15T20:44:10.618Z"
       ],
       "promos": [],
       "model_counts": {
@@ -7185,36 +7029,8 @@
     },
     "openrouter": {
       "provider": "openrouter",
-      "present_in": [
-        "omp",
-        "omp-models",
-        "opencode"
-      ],
       "status": "partial",
       "pricing_unit": "usd_per_m",
-      "plan": null,
-      "usage": {
-        "planType": null,
-        "metadata": {
-          "endpoint": "https://openrouter.ai/api/v1/credits"
-        },
-        "limits": [
-          {
-            "id": "openrouter:balance",
-            "label": "Credit balance",
-            "status": "ok",
-            "unit": "usd",
-            "remaining": 22.19216113699997,
-            "used": null,
-            "limit": null,
-            "usedFraction": null,
-            "remainingFraction": null
-          }
-        ]
-      },
-      "limits_summary": [
-        "Credit balance: remaining 22.1922$"
-      ],
       "sources": [
         {
           "kind": "modelfit-catalog",
@@ -17184,14 +17000,8 @@
     },
     "subq": {
       "provider": "subq",
-      "present_in": [
-        "omp-models"
-      ],
       "status": "skipped",
       "pricing_unit": "usd_per_m",
-      "plan": null,
-      "usage": null,
-      "limits_summary": [],
       "sources": [
         {
           "kind": "modelfit-catalog",
@@ -17379,15 +17189,8 @@
     },
     "succ": {
       "provider": "succ",
-      "present_in": [
-        "omp",
-        "omp-models"
-      ],
       "status": "partial",
       "pricing_unit": "usd_per_m",
-      "plan": null,
-      "usage": null,
-      "limits_summary": [],
       "sources": [
         {
           "kind": "modelfit-catalog",
@@ -18090,15 +17893,8 @@
     },
     "tachyon": {
       "provider": "tachyon",
-      "present_in": [
-        "omp",
-        "omp-models"
-      ],
       "status": "partial",
       "pricing_unit": "usd_per_m",
-      "plan": null,
-      "usage": null,
-      "limits_summary": [],
       "sources": [
         {
           "kind": "modelfit-catalog",
@@ -18730,47 +18526,8 @@
     },
     "venice": {
       "provider": "venice",
-      "present_in": [
-        "omp"
-      ],
       "status": "partial",
       "pricing_unit": "usd_per_m",
-      "plan": null,
-      "usage": {
-        "planType": null,
-        "metadata": {
-          "endpoint": "https://api.venice.ai/api/v1/api_keys/rate_limits",
-          "apiTier": "paid"
-        },
-        "limits": [
-          {
-            "id": "venice:usd",
-            "label": "USD balance",
-            "status": "ok",
-            "unit": "usd",
-            "remaining": 22.10661765,
-            "used": null,
-            "limit": null,
-            "usedFraction": null,
-            "remainingFraction": null
-          },
-          {
-            "id": "venice:diem-credits:epoch",
-            "label": "DIEM balance",
-            "status": "ok",
-            "unit": "credits",
-            "remaining": 0,
-            "used": null,
-            "limit": null,
-            "usedFraction": null,
-            "remainingFraction": null
-          }
-        ]
-      },
-      "limits_summary": [
-        "USD balance: remaining 22.1066$",
-        "DIEM balance: remaining 0"
-      ],
       "sources": [
         {
           "kind": "models-api",
@@ -18778,8 +18535,7 @@
           "ok": true,
           "status": 200,
           "error": null,
-          "fetched_at": "2026-12-15T17:52:56.821Z",
-          "auth": "key:omp"
+          "fetched_at": "2026-12-15T20:44:12.308Z"
         }
       ],
       "notes": [
@@ -22276,51 +22032,8 @@
     },
     "zai": {
       "provider": "zai",
-      "present_in": [
-        "omp"
-      ],
       "status": "partial",
       "pricing_unit": "credits_per_m",
-      "plan": {
-        "key": "lite",
-        "name": "Lite",
-        "source": "omp usage"
-      },
-      "usage": {
-        "planType": "lite",
-        "metadata": {
-          "endpoint": "https://api.z.ai/api/monitor/usage/quota/limit",
-          "planType": "lite"
-        },
-        "limits": [
-          {
-            "id": "zai:credits:5h",
-            "label": "ZAI 5 Hours Credit Quota",
-            "status": "ok",
-            "unit": "credits",
-            "remaining": 2000,
-            "used": 0,
-            "limit": 2000,
-            "usedFraction": 0,
-            "remainingFraction": 1
-          },
-          {
-            "id": "zai:credits:1w",
-            "label": "ZAI Weekly Credit Quota",
-            "status": "ok",
-            "unit": "credits",
-            "remaining": 5928,
-            "used": 4071,
-            "limit": 10000,
-            "usedFraction": 0.4071,
-            "remainingFraction": 0.5929
-          }
-        ]
-      },
-      "limits_summary": [
-        "ZAI 5 Hours Credit Quota: remaining 2000, used 0%, limit 2000",
-        "ZAI Weekly Credit Quota: remaining 5928, used 40.7%, limit 10000"
-      ],
       "sources": [
         {
           "kind": "pricing-docs",
@@ -22328,11 +22041,11 @@
           "ok": true,
           "status": 200,
           "error": null,
-          "fetched_at": "2026-12-15T17:52:57.099Z"
+          "fetched_at": "2026-12-15T20:44:12.663Z"
         }
       ],
       "notes": [
-        "credit multipliers from docs; off-peak factor evaluated at 2026-12-15T17:52:54.788Z",
+        "credit multipliers from docs; off-peak factor evaluated at 2026-12-15T20:44:10.618Z",
         "plan: relaxed constraints level 1",
         "slow: relaxed constraints level 1",
         "advisor: relaxed constraints level 1"
