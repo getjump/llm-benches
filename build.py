@@ -3831,7 +3831,7 @@ def bbeh_scatter(cid, title, rows, x="cost_per_1k_tasks_usd", y="accuracy"):
 
 def bbeh_rows_table(cid, caption, rows, tasks):
     cols = [
-        ("Config", "text", "Width:depth:generator effort:judge effort", lambda r: r["name"].lower(),
+        ("Config (width:depth:generator effort:judge effort)", "text", "Width:depth:generator effort:judge effort", lambda r: r["name"].lower(),
          lambda r: f'<span class="model"><span class="mname">{esc(r["name"])}</span></span>'
                    + ('<div class="tags"><span class="tag tag-front" title="On the cost-accuracy Pareto frontier">Pareto</span></div>' if r.get("pareto") else "")),
         ("Accuracy", "num", "Correct answers / tasks", lambda r: f'{r["accuracy"]:.4f}',
@@ -4041,7 +4041,7 @@ def bbeh_verdict(bench):
       <thead><tr><th scope="col">Pick</th><th scope="col">DeepSeek V4.1 Flash 1017</th><th scope="col">DeepSeek V4.1 Flash 1214</th></tr></thead>
       <tbody>{final_rows}</tbody>
     </table></div>
-    <p class="fine">1214's best finalist has {acc_delta} more correct answers than 1017's best finalist. It costs {best_cheaper_pct:.0f}% less. It also has higher accuracy per dollar: {pb["best_accuracy"]["correct"] / pb["best_accuracy"]["cost_usd"]:.0f} correct per dollar for 1214 and {pa["best_accuracy"]["correct"] / pa["best_accuracy"]["cost_usd"]:.0f} correct per dollar for 1017. The cheapest finalist is configuration <code>1:1:off:off</code> in both versions. This code means width 1, depth 1, generator effort off and judge effort off. Width is the number of candidate solutions in the run. Effort off means that no extra reasoning effort was requested. 1214 gets one more correct answer with this configuration and costs {pb["cheapest"]["cost_usd"] / pa["cheapest"]["cost_usd"]:.2f}&times; more. 1214's best finalist uses width {best_b_width} and truncates {best_b_trunc} generations. 1017's best finalist uses width {best_a_width} and truncates {best_a_trunc} generations.</p>
+    <p class="fine">1214's best finalist has {acc_delta} more correct answers than 1017's best finalist. It costs {best_cheaper_pct:.0f}% less. It also has higher accuracy per dollar: {pb["best_accuracy"]["correct"] / pb["best_accuracy"]["cost_usd"]:.0f} correct per dollar for 1214 and {pa["best_accuracy"]["correct"] / pa["best_accuracy"]["cost_usd"]:.0f} correct per dollar for 1017. The cheapest finalist is configuration <code>1:1:off:off</code> in both versions. This code means width 1, depth 1, generator effort off and judge effort off. The four fields are width, depth, generator effort and judge effort, in this order. Width is the number of candidate solutions in the run. Effort off means that no extra reasoning effort was requested. 1214 gets one more correct answer with this configuration and costs {pb["cheapest"]["cost_usd"] / pa["cheapest"]["cost_usd"]:.2f}&times; more. 1214's best finalist uses width {best_b_width} and truncates {best_b_trunc} generations. 1017's best finalist uses width {best_a_width} and truncates {best_a_trunc} generations.</p>
 
     <h3 class="sub-h">At a 16384 output cap, 1017 wins</h3>
     <p class="fine">The follow-up reruns the 12 configurations that truncated most at the 4096 output cap. It uses the same 20 screen tasks and a 16384 output cap. 1017 wins {f_a_wins} cells, 1214 wins {f_b_wins} cells, and {f_ties} cells tie. 1017 is cheaper in {f_a_cheaper} of {len(fnames)} cells. The totals are {esc(fmt_usd(f_a_usd))} for 1017 and {esc(fmt_usd(f_b_usd))} for 1214. This is a 20-task follow-up that checks sensitivity to the output cap. It is not a full re-run.</p>
@@ -4137,8 +4137,8 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
     <h2 id="method-h">Method</h2>
     <dl class="defs">
       <div><dt>Dataset</dt><dd>{esc(bench["corpus"]["dataset"])}, 100 tasks: 20 each from zebra puzzles, web of lies, boardgame QA, spatial reasoning and time arithmetic. Revision <code>{esc(bench["corpus"]["revision"][:12])}</code>. This is a 100-task subset. It is not the full BBEH leaderboard.</dd></div>
-      <div><dt>Scoring</dt><dd>The official BBEH <code>evaluate_correctness</code> scorer runs locally. Gold labels are never sent to the model. No LLM judge is used.</dd></div>
-      <div><dt>Configurations</dt><dd>Each configuration is written as width:depth:generator effort:judge effort. For example, <code>8:1:off:off</code> means width 8, depth 1, generator effort off and judge effort off. Width is the number of candidate solutions in the run. Width 1 revises its own solution. Wider runs rank complete solutions, keep the top half and extend or challenge each one. Depth values in this benchmark are 1, 2 or 3. Effort is the requested reasoning effort: off, low, high or max. The generator effort and the judge effort can differ. The screen covers 84 configurations on 20 tasks. Four finalists per model version are re-run on the other 80 tasks and reported on all 100 tasks.</dd></div>
+      <div><dt>Scoring</dt><dd>The official BBEH <code>evaluate_correctness</code> scorer runs locally and checks each final answer against the known correct answer. Gold labels are never sent to the model. No LLM judge scores the final answers.</dd></div>
+      <div><dt>Configurations</dt><dd>Each configuration is written as width:depth:generator effort:judge effort. For example, <code>8:1:off:off</code> means width 8, depth 1, generator effort off and judge effort off. Width is the number of candidate solutions in the run. Width 1 revises its own solution. Wider runs rank complete solutions, keep the top half and extend or challenge each one. The generator is the model version that produces candidate answers. DeepSeek V4.1 Flash 1017 and DeepSeek V4.1 Flash 1214 are the generator versions in this benchmark. In wider runs, judge calls are separate model calls. The judge calls rank the complete candidate answers. They decide which candidate answers continue to the next depth step. Judge effort is the reasoning effort requested for those ranking calls. The judge does not score final answers. Depth values in this benchmark are 1, 2 or 3. Effort is the requested reasoning effort: off, low, high or max. The generator effort and the judge effort can differ. The screen covers 84 configurations on 20 tasks. Four finalists per model version are re-run on the other 80 tasks and reported on all 100 tasks.</dd></div>
       <div><dt>Follow-up</dt><dd>The 12 configurations that truncated most at the 4096 output cap are re-run on the same 20 tasks with a 16384 cap.</dd></div>
       <div><dt>Cost</dt><dd>{esc(bench.get("cost_source", ""))} DeepSeek V4.1 Flash 1017 rates: $0.026 input, $0.0013 cached input, $0.26 output per 1M tokens on {esc(arms[0]["endpoint"])}. DeepSeek V4.1 Flash 1214 rates: $0.018 input, $0.0135 cached input, $0.45 output per 1M tokens on {esc(arms[1]["endpoint"])}. These costs are estimates. They are not provider-billed receipts.</dd></div>
       <div><dt>Limits</dt><dd>Two DeepSeek V4.1 Flash versions (1017 and 1214), one sample per configuration, 100 tasks total. Effort is a requested parameter. Reasoning-token telemetry shows that reasoning tokens are consumed. It does not show that every effort level maps to a distinct internal mode.</dd></div>
@@ -4162,7 +4162,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
   <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#benchmarks">Benchmarks</a> / {esc(bench["title"])}</p>
   <p class="eyebrow">Benchmark &middot; {esc(bench["date"])}</p>
   <h1>{esc(bench["title"])}</h1>
-  <p class="lead">{esc(bench["summary"])}</p>
+  <p class="lead">{esc(bench["summary"]).replace("BBEH Mini", '<a href="' + esc(bench["corpus"]["dataset_url"]) + '" rel="noopener">BBEH Mini</a>', 1)} BBEH (BIG-Bench Extra Hard) Mini is a public set of 100 hard reasoning tasks with known correct answers, published by Google DeepMind.</p>
   <dl class="stats">
     <div><dt>Models</dt><dd>{stats["models"]}</dd></div>
     <div><dt>Tasks</dt><dd>{stats["tasks"]}</dd></div>
@@ -4170,7 +4170,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
     <div><dt>Estimated cost</dt><dd>{esc(fmt_usd(stats["spend"]))}</dd></div>
   </dl>
   <ul class="proof">
-    <li><a href="#method"><b>Official scorer.</b> The local BBEH evaluator checks each answer. No LLM judge is used.</a></li>
+    <li><a href="#method"><b>Official scorer.</b> The official BBEH scorer checks each final answer against the known correct answer. No LLM judge scores the final answers.</a></li>
     <li><a href="#search"><b>Effort and search measured.</b> 84 configurations of width, depth and reasoning effort.</a></li>
     <li><a href="#method"><b>Estimated cost.</b> Costs use pinned per-token rates. They are not provider-billed receipts.</a></li>
     <li><a href="#method"><b>Limits stated.</b> Two model versions, one 100-task subset, one sample per configuration.</a></li>
