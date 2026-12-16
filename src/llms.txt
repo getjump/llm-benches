@@ -18,14 +18,14 @@ All data is static JSON, CORS open, no key.
 - [Models CSV](/api/v1/models.csv): the same rows as CSV, with 95% intervals, verdict-only F1, false-alarm rate, seed agreement and cost per accepted fix
 - [omp preset](/api/v1/presets/omp-model-roles.yml) and [opencode preset](/api/v1/presets/opencode.json): ready config files
 - [Security fix benchmark v2 data](/api/v1/benchmarks/secfix-v2.json): full aggregate data; per-benchmark files under /api/v1/benchmarks/secfix-v2/ (models.json, models.csv, pareto.json, recommend.json, pairs.json, presets/omp-model-roles.yml, presets/opencode.json)
-- [Frozen release](/archive/secfix-v2@2026-12-04.json): the same data as published on 2026-12-04, never edited; cite this file
+- [Frozen release](/archive/secfix-v2@2026-12-16.json): the same data as published on 2026-12-16, never edited; cite this file
 - [Pairwise tests](/api/v1/pairs.json): F1 difference and 95% interval for every pair of complete models in a run
 - Per model: /api/v1/models/{id}.json (runs, rank, head-to-head verdicts) and the page /models/{id}/
 - Per pair: /compare/{a}-vs-{b}/ with ids sorted alphabetically
 - [All models](/models/), [Overall](/overall/), [Head to head](/compare/), [Changelog](/changelog/), [RSS](/feed.xml)
 - [Source code](https://github.com/getjump/llm-benches): site generator and exporter, MIT; data CC BY 4.0
 
-Runs inside one benchmark used different harness revisions: compare models within a run only.
+Runs within one benchmark use different harness revisions. Compare models within a run.
 
 - [Subscriptions](https://bench.getjump.me/subscriptions/): AI coding subscription value ranking vs direct API and OpenRouter prices; provider Pareto models.
 - API: https://bench.getjump.me/api/v1/subscriptions.json and https://bench.getjump.me/api/v1/providers.json (per provider: /api/v1/providers/{provider}.json).

@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-16-plain-language",
+      "date": "2026-12-16",
+      "title": "Site text rewritten in plain language",
+      "body": "Page text on bench.getjump.me was rewritten in plain, literal language. Headings, explanations and method descriptions now state facts directly and define terms where they first appear. Published data versions were bumped where text is part of a frozen file: secfix-v2@2026-12-16, bbeh-search-effort@2026-12-16 and overall@2026-12-16.",
+      "url": "/"
+    },
+    {
       "id": "2026-12-15-roles-uncensored",
       "date": "2026-12-15",
       "title": "Roles page refreshed from modelfit v0.2.0, with uncensored models",

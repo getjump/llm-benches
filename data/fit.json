@@ -218,15 +218,15 @@
     }
   ],
   "method": {
-    "roles": "Role names match omp and opencode. The profile is openrouter-parreto from modelfit; free variants are disabled so every cost per task is positive and comparable.",
-    "score": "Weighted mean of percentile-normalized axes after hard requirements; missing axes shrink toward 50 when a source has enough models. Scores are 0-100, relative to the catalog.",
-    "pick": "modelfit pick: for select=value, the cheapest blended price within 3 score points of the best; for select=best, the highest score. Blended price uses the profile token mix (4.5% uncached, 95% cache read, 0.1% cache write, 0.4% output).",
-    "intelligence": "Artificial Analysis Intelligence Index (0-100) at the chosen effort. The all-models chart uses each model's highest measured intelligence effort among efforts with a measured task cost; a role chart uses the effort modelfit selects for that role.",
-    "cost_per_task": "AA measured cost per Intelligence Index task at the chosen effort when available; else AA measured tokens per task x blended list price; else calibrated tokens per task (p50, from omp and opencode sessions) x blended list price; else 1M tokens x blended list price.",
+    "roles": "Role names are the omp and opencode role names. The profile is openrouter-parreto from modelfit. Free variants are disabled. Every cost per task is therefore positive and comparable.",
+    "score": "The score is a weighted mean of percentile-normalized axes, computed after hard requirements are applied. A missing axis is shrunk toward 50 when its source has enough models. Scores run from 0 to 100 and are relative to the catalog.",
+    "pick": "The modelfit pick uses two rules. With select=value, the pick is the model with the cheapest blended price among models within 3 score points of the best score. With select=best, the pick is the model with the highest score. Blended price uses the profile token mix: 4.5% uncached input, 95% cache read, 0.1% cache write and 0.4% output.",
+    "intelligence": "The AA (Artificial Analysis) Intelligence Index at the chosen effort, on a 0 to 100 scale. The all-models chart uses, for each model, the effort with the highest measured intelligence among efforts that have a measured task cost. A role chart uses the effort that modelfit selects for that role.",
+    "cost_per_task": "Cost per task is computed in this order. First: AA measured cost per Intelligence Index task at the chosen effort, when available. Second: AA measured tokens per task times the blended list price. Third: calibrated tokens per task (median, from omp and opencode sessions) times the blended list price. Fourth: 1M tokens times the blended list price.",
     "role_pareto": "A model is in the role Pareto set when no other eligible model has both a higher role score and a lower cost per task. Models with zero or missing cost are excluded.",
     "chart_pareto": "A model is on the intelligence-cost frontier when no other plotted model has both a higher Intelligence Index and a lower cost per task. The log cost axis excludes zero-cost points.",
-    "calibration": "Tokens per task p50 is calibrated from local omp and opencode session stores; the bucket follows the role (main, subagent, advisor, memory).",
-    "uncensored": "Uncensored and abliterated variants from Venice AI are scored against their base model's benchmark axes and listed separately. Venice role picks use the modelfit venice-parreto profile, which filters to *uncensored* and *abliterated* variants; OpenRouter catalog models matching uncensored without benchmark axes are listed but not scored. Constraints are relaxed per role only when no variant passes."
+    "calibration": "Tokens per task (median) is calibrated from local omp and opencode session stores. The calibration bucket follows the role: main, subagent, advisor or memory.",
+    "uncensored": "Venice AI uncensored and abliterated variants are scored against the benchmark axes of their base models and listed separately. Venice role picks use the modelfit venice-parreto profile. That profile includes only variants named uncensored or abliterated. OpenRouter catalog models whose names match uncensored but have no benchmark axes are listed and are not scored. Requirements are relaxed for a role only when no variant meets every requirement."
   },
   "roles": [
     {
@@ -9380,7 +9380,7 @@
     }
   ],
   "uncensored": {
-    "scope": "Uncensored and abliterated models, listed separately from the standard OpenRouter role picks. Venice AI prices come from the Venice API; each variant is scored against its base model's benchmark axes.",
+    "scope": "This section lists uncensored and abliterated models separately from the standard OpenRouter role picks. Prices for Venice AI variants come from the Venice API. Each variant is scored against the benchmark axes of its base model.",
     "models": [
       {
         "id": "venice/deepseek-v4-1-flash-1017-uncensored",

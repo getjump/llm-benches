@@ -12,10 +12,10 @@
     "list_multiple": "Included monthly usage valued at the subscription provider's list prices, divided by the monthly subscription price.",
     "best_direct_multiple": "Included monthly usage valued at the cheapest direct API price available for the same models across OpenRouter and tracked providers, divided by the monthly price; for per-model allowances and shared pools the best model is shown.",
     "median_direct_multiple": "Median best-direct multiple across the plan's priced models (shared pools and per-model allowances).",
-    "break_even": "Share of the included usage you must actually use for the subscription to beat paying directly at the best direct price: 100 / best_direct_multiple percent.",
+    "break_even": "The share of the included usage you must use for the subscription to cost less than direct payment at the best direct price: 100 / best_direct_multiple percent.",
     "direct_price": "Blended price = 4.5% uncached input + 95% cache read + 0.1% cache write + 0.4% output, matching the modelfit calibration token mix.",
-    "off_peak": "Z.ai off-peak hours halve the credit rate; the stored multiple assumes standard rates and off_peak_multiple shows the ceiling.",
-    "limits": "Monthly credits on Z.ai use weekly credits x 52/12. OpenCode Go and Command Code per-model allowances assume spending the allowance on that model; free promos are excluded."
+    "off_peak": "Z.ai off-peak hours halve the credit rate. The stored multiple uses standard rates. off_peak_multiple shows the multiple at off-peak rates.",
+    "limits": "Z.ai monthly credits are weekly credits times 52/12. OpenCode Go and Command Code per-model allowances assume the allowance is spent on that model. Free promo models are excluded."
   },
   "subscriptions": [
     {

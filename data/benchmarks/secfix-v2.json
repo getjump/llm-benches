@@ -2,7 +2,8 @@
   "id": "secfix-v2",
   "title": "Security fix benchmark v2",
   "date": "2026-12-04",
-  "summary": "Given a file and a local check for one bug class, does the model find the bug, produce a minimal fix the check accepts, and stay quiet on already-fixed controls? A second task asks it to write a detector rule that must generalize to held-out files.",
+  "version": "2026-12-16",
+  "summary": "Each task gives the model a file and a local check for one bug class. The model must find the bug, return a minimal fix that the local check accepts, and stay silent on already-fixed controls. In a second task type, the model writes a detector rule for a bug class. The rule must fire on held-out vulnerable files and stay silent on clean files.",
   "corpus": {
     "cases": 197,
     "classes": 175,
@@ -13,13 +14,13 @@
   ],
   "provider": "OpenRouter",
   "cost_source": "provider-billed",
-  "comparability": "Runs used different harness revisions. Compare models within one run, not across runs.",
+  "comparability": "Runs use different harness revisions. Compare models within one run. Do not compare results across runs.",
   "findings": [
-    "GPT-6.2 Sol leads the main run: 26 of 40 bugs fixed with the check accepting the fix, F1 0.667, $1.33 for 94 tasks. Kimi K3.1 Pro is second (16/40) and writes the most detector rules that generalize (4 of 7).",
-    "Cheap is not the same as good. Muse Ember ($0.09) and GLM 5.3 Flash ($0.12) fix 14 and 12 bugs, but raise 10 and 12 false alarms on 40 already-fixed controls.",
-    "A premium price does not buy recall. Gemini 4 Neon and Grok 4.7 lead the premium run at 6/10; Gemini 4 Carbon and Claude Opus 5.5 cost more and fix fewer. GPT-6.1 Terra also fixes 6/10 at a sixth of Neon's cost, with 3 false alarms.",
-    "Without the local check, the best model fixes 3 of 10 and every model raises false alarms. Blind triage alone is not safe.",
-    "Writing a detector rule that holds up on held-out files is the weak half: the best models reach 4 of 7, most reach 1 to 3."
+    "GPT-6.2 Sol has the highest F1 in the main run. It fixes 26 of 40 bugs with the local check accepting the fix. Its F1 is 0.667. The run costs $1.33 for 94 tasks. Kimi K3.1 Pro fixes 16 of 40 bugs and ranks second. Kimi K3.1 Pro has the most detector rules that generalize to held-out files: 4 of 7.",
+    "Muse Ember costs $0.09 and fixes 14 bugs. GLM 5.3 Flash costs $0.12 and fixes 12 bugs. Muse Ember raises 10 false alarms on 40 already-fixed controls. GLM 5.3 Flash raises 12 false alarms.",
+    "In the premium run, Gemini 4 Neon and Grok 4.7 each fix 6 of 10 bugs. Gemini 4 Carbon and Claude Opus 5.5 cost more and fix fewer bugs. GPT-6.1 Terra also fixes 6 of 10 bugs. GPT-6.1 Terra costs about one sixth of Gemini 4 Neon and raises 3 false alarms.",
+    "Without the local check, the best model fixes 3 of 10 bugs. Every model raises false alarms on already-fixed controls. Fixes are rare and false alarms are common in this run.",
+    "Detector rules generalize less often than fixes are accepted. The best models have 4 of 7 detector rules that generalize to held-out files. Most models have 1 to 3."
   ],
   "spend_usd": 20.368,
   "aborted_spend_usd": 4.64,
@@ -31,7 +32,7 @@
       "oracle": true,
       "recon_classes": 20,
       "instrument_classes": 7,
-      "blurb": "The main run: 9 models, 20 bug classes x 2 seeds, plus 7 detector-writing tasks. The model works with the case's local check.",
+      "blurb": "The main run has 9 models, 20 bug classes with 2 seeds each, and 7 detector-writing tasks. The model receives the local check for each case.",
       "status": "8 of 9 models completed all 94 tasks. The run stopped on a transient disk error while Hy4 was at 5/94.",
       "seeds": 2,
       "thinking": "off",
@@ -115,7 +116,7 @@
             "partial",
             "infra_failure"
           ],
-          "note": "Partial, 5/94 tasks. Only an OpenRouter route was available, calls took 26-416 s, and the run stopped on an unrelated disk error. Not a model-quality result.",
+          "note": "Partial run: 5 of 94 tasks completed. Only an OpenRouter route was available. Calls took 26 to 416 seconds. The run stopped because of an unrelated disk error. This is not a measurement of model quality.",
           "recon": {
             "positives": 3,
             "negatives": 2,
@@ -599,7 +600,7 @@
       "oracle": true,
       "recon_classes": 10,
       "instrument_classes": 7,
-      "blurb": "10 expensive models, 10 bug classes x 1 seed, plus 7 detector-writing tasks. All rows completed 27/27; no budget cap fired.",
+      "blurb": "The premium run has 10 models, 10 bug classes with 1 seed each, and 7 detector-writing tasks. Every model completed all 27 tasks. No model reached its budget cap.",
       "status": "Completed.",
       "seeds": 1,
       "thinking": "off",
@@ -1203,7 +1204,7 @@
       "oracle": true,
       "recon_classes": 20,
       "instrument_classes": 7,
-      "blurb": "6 newly listed models, 20 bug classes x 1 seed, plus 7 detector-writing tasks, $2 cap per model.",
+      "blurb": "The new-models run has 6 models, 20 bug classes with 1 seed each, and 7 detector-writing tasks. The cost cap is $2 per model.",
       "status": "Completed; two models hit the $2 cap.",
       "seeds": 1,
       "thinking": "off",
@@ -1225,7 +1226,7 @@
             "partial",
             "cap_hit"
           ],
-          "note": "Hit the $2 cap at 32/47 tasks, before any detector-writing task.",
+          "note": "The run reached the $2 cost cap at 32 of 47 tasks. It ran no detector-writing task.",
           "recon": {
             "positives": 16,
             "negatives": 16,
@@ -1439,7 +1440,7 @@
           "planned_tasks": 47,
           "complete": true,
           "flags": [],
-          "note": "Never claimed a bug: missed all 20 positive cases.",
+          "note": "The model claimed no bug in any case. It missed all 20 cases that contain the bug.",
           "recon": {
             "positives": 20,
             "negatives": 20,
@@ -1497,7 +1498,7 @@
             "partial",
             "cap_hit"
           ],
-          "note": "Hit the $2 cap after 3 calls; all 3 answers were invalid JSON.",
+          "note": "The run reached the $2 cost cap after 3 calls. All 3 answers were invalid JSON.",
           "recon": {
             "positives": 2,
             "negatives": 1,
@@ -1581,7 +1582,7 @@
       "oracle": false,
       "recon_classes": 10,
       "instrument_classes": 0,
-      "blurb": "The 8 main models, 10 bug classes x 1 seed, without the local check: the model must decide on its own whether the file is vulnerable.",
+      "blurb": "The blind run has the 8 models from the main run, 10 bug classes with 1 seed each, without the local check. The model must decide whether the file is vulnerable.",
       "status": "Completed.",
       "seeds": 1,
       "thinking": "off",

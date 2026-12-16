@@ -8,14 +8,14 @@
     "cache_write": 0.001,
     "output": 0.004
   },
-  "scope": "Pareto sets and role picks per provider from live credits, quotas, promos and API prices collected from omp/opencode configs and provider sources.",
+  "scope": "This document gives, for each provider, role picks and Pareto sets. It uses credits, quotas, promos and API prices collected from omp and opencode configurations and from provider sources.",
   "method": {
-    "pricing": "Provider prices are converted to comparable billing units: USD per 1M tokens for API providers; allowance fraction per 1M tokens for per-model quotas (OpenCode Go, Command Code); credits per 1M tokens for Z.ai. Time-of-day multipliers and active promos are evaluated at collection time.",
-    "profiles": "Each provider gets the same role profile as modelfit (default, smol, task, impl, memory, plan, slow, advisor) with provider-relative price caps; constraints are relaxed only when a provider has no eligible model.",
-    "pareto": "Per provider and role: models eligible under the role constraints, scored by modelfit; a model is on the Pareto set when no other eligible model has both a higher score and a lower effective price (in that provider's billing unit).",
-    "pick": "modelfit pick: select=value takes the cheapest eligible model within the default tolerance of the best score; select=best takes the highest score.",
+    "pricing": "Provider prices are converted to one billing unit per provider. API providers use USD per 1M tokens. OpenCode Go and Command Code use the share of the monthly allowance spent per 1M tokens. Z.ai uses credits per 1M tokens. Time-of-day multipliers and active promos are evaluated at collection time.",
+    "profiles": "Each provider uses the same role profiles as modelfit: default, smol, task, impl, memory, plan, slow and advisor. Price caps are relative to the provider. Requirements are relaxed only when a provider has no eligible model.",
+    "pareto": "Per provider and role: models that meet the role requirements, scored by modelfit. A model is in the Pareto set when no other eligible model has both a higher score and a lower effective price in that provider's billing unit.",
+    "pick": "The modelfit pick: with select=value, the cheapest eligible model within the default tolerance of the best score. With select=best, the model with the highest score.",
     "units": "allowance_fraction_per_m = share of a model's monthly allowance spent per 1M blended tokens; credits_per_m = Z.ai credits per 1M blended tokens; usd_per_m = USD per 1M blended tokens.",
-    "account": "Live account state (balances, quota usage, current plan, local config presence) is not exported; only public list prices, plan allowances and model economics are published."
+    "account": "Live account state is not exported. The export excludes balances, quota usage, the current plan and whether the provider is configured locally. It publishes public list prices, plan allowances and model economics only."
   },
   "providers": {
     "anthropic": {
@@ -30,7 +30,7 @@
         }
       ],
       "notes": [
-        "subscription/API plan: list price is used as quota-burn proxy"
+        "Subscription or API plan. The list price stands in for the quota burn rate."
       ],
       "promos": [],
       "model_counts": {
@@ -4387,7 +4387,7 @@
         }
       ],
       "notes": [
-        "subscription/API plan: list price is used as quota-burn proxy"
+        "Subscription or API plan. The list price stands in for the quota burn rate."
       ],
       "promos": [],
       "model_counts": {
