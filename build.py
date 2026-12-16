@@ -2865,6 +2865,10 @@ def render_fit_role_panel(ctx, role):
                 "The modelfit value rule compares blended price per million tokens. It does not compare AA cost per task.</p>"
             )
         intel = f'{pick["intelligence"]:.1f}' if pick.get("intelligence") is not None else "-"
+        endpoint_bit = (
+            f'<span>endpoint <b>{esc(pick.get("endpoint_provider"))}</b></span>'
+            if pick.get("endpoint_provider") else ""
+        )
         pick_html = f"""
 <div class="pick-card fit-pick-card">
   <p class="pick-role">role pick · {esc(name)}</p>
@@ -2876,6 +2880,7 @@ def render_fit_role_panel(ctx, role):
     <span>intelligence <b>{esc(intel)}</b></span>
     <span>effort <b>{esc(pick.get("effort") or "default")}</b></span>
     <span>blended <b>{esc(fmt_price(pick["price_blended_usd"]))}/M</b></span>
+    {endpoint_bit}
   </div>
   {note}
 </div>"""
@@ -2889,9 +2894,13 @@ def render_fit_role_panel(ctx, role):
         if not c:
             continue
         tag = ' <span class="tag tag-front">pick</span>' if pick and pid == pick["id"] else ""
+        endpoint_of = (
+            f'<span class="of">via {esc(c.get("endpoint_provider"))}</span>'
+            if c.get("endpoint_provider") else ""
+        )
         intel = f'{c["intelligence"]:.1f}' if c.get("intelligence") is not None else "-"
         pareto_rows.append(
-            f'<tr><th scope="row" class="text">{fit_model_name(ctx, c["id"], c["name"])}{tag}</th>'
+            f'<tr><th scope="row" class="text">{fit_model_name(ctx, c["id"], c["name"])}{tag}{endpoint_of}</th>'
             f'<td class="num">{c["score"]:.1f}</td>'
             f'<td class="num">{esc(fmt_cost(c["task_cost_usd"]))}</td>'
             f'<td class="num">{esc(intel)}</td>'
@@ -2940,8 +2949,12 @@ def render_fit_global_panel(ctx, fit):
         if not p:
             continue
         roles = ", ".join(p.get("roles_pick") or []) or "—"
+        endpoint_of = (
+            f'<span class="of">via {esc(p.get("endpoint_provider"))}</span>'
+            if p.get("endpoint_provider") else ""
+        )
         rows.append(
-            f'<tr><th scope="row" class="text">{fit_model_name(ctx, p["id"], p["name"])}</th>'
+            f'<tr><th scope="row" class="text">{fit_model_name(ctx, p["id"], p["name"])}{endpoint_of}</th>'
             f'<td class="num">{p["intelligence"]:.1f}</td>'
             f'<td class="num">{esc(fmt_cost(p["cost_per_task_usd"]))}</td>'
             f'<td class="num">{esc(fmt_price(p.get("price_blended_usd")))}</td>'
@@ -3093,6 +3106,7 @@ def roles_page(ctx, fit):
             ("Profile and roles", "roles"),
             ("Role score", "score"),
             ("Role pick", "pick"),
+            ("Endpoint prices", "endpoint_pricing"),
             ("Intelligence", "intelligence"),
             ("Cost per task", "cost_per_task"),
             ("Role Pareto set", "role_pareto"),

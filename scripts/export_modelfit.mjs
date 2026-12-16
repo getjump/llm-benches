@@ -74,9 +74,50 @@ for (const spec of Object.values(profile.roles)) {
   spec.require = { ...(spec.require ?? {}), allow_free: false };
 }
 
-const norm = buildNorm(catalog);
+const collected = await collectProviders({
+  env: process.env,
+  catalog,
+  tokenMix: PROVIDER_TOKEN_MIX,
+  now: new Date(),
+  generate: true,
+});
+
+// The OpenRouter provider picks price models by their cheapest active endpoint.
+// Apply the same endpoint prices to the role charts so the page matches the
+// provider Pareto presets.
+const endpointPrices = new Map();
+for (const entry of collected.providers?.openrouter?.models ?? []) {
+  if (!entry?.canonical || !entry.price) continue;
+  if (/:free$/i.test(entry.selector ?? entry.id ?? "")) continue;
+  const endpoint = entry.endpoint && typeof entry.endpoint === "object" ? entry.endpoint : null;
+  const existing = endpointPrices.get(entry.canonical);
+  if (!existing || (endpoint && !existing.endpoint)) {
+    endpointPrices.set(entry.canonical, { price: entry.price, endpoint });
+  }
+}
+const fitCatalog = {
+  ...catalog,
+  models: catalog.models.map((model) => {
+    const priced = endpointPrices.get(model.id);
+    if (!priced) return model;
+    const price = {
+      in: priced.price.in,
+      out: priced.price.out,
+      cache_read: priced.price.cache_read ?? priced.price.in,
+      cache_write: priced.price.cache_write ?? priced.price.in,
+    };
+    return {
+      ...model,
+      price,
+      endpoint: priced.endpoint,
+      endpoint_provider: priced.endpoint?.provider ?? null,
+    };
+  }),
+};
+
+const norm = buildNorm(fitCatalog);
 const ctxBase = { calibration, providers, profile, norm };
-const picks = pick(catalog, profile, ctxBase);
+const picks = pick(fitCatalog, profile, ctxBase);
 const ctxGlobal = {
   ...ctxBase,
   role: "default",
@@ -190,6 +231,7 @@ function globalPoint(model) {
     cost_source: cost.source,
     effort: bestEffort,
     price_blended_usd: round(price, 6),
+    endpoint_provider: model.endpoint_provider ?? null,
     selector: bestEffort ? `${base}:${bestEffort}` : base,
   };
 }
@@ -212,6 +254,7 @@ function compactCandidate(scored, model, roleCtx) {
     task_cost_usd: round(scored.task_cost_usd, 6),
     task_cost_source: scored.task_cost_source ?? null,
     price_blended_usd: round(scored.price, 6),
+    endpoint_provider: model.endpoint_provider ?? null,
     effort: scored.effort ?? null,
     free: scored.free === true,
     intelligence: iv ? round(iv.v, 4) : null,
@@ -232,7 +275,7 @@ for (const role of roleOrder) {
   const spec = profile.roles[role];
   const tokenMix = resolveTokenMix({ profile, role, calibration });
   const roleCtx = { ...ctxBase, role, token_mix: tokenMix, spec };
-  const eligible = filterModels(catalog, spec.require ?? {}, roleCtx);
+  const eligible = filterModels(fitCatalog, spec.require ?? {}, roleCtx);
   const candidates = [];
   for (const model of eligible) {
     const scored = scoreModel(model, spec, roleCtx);
@@ -243,7 +286,7 @@ for (const role of roleOrder) {
   const p = picks[role];
   const pickId = p?.canonical ?? null;
   const pickScored = p?.scored ?? null;
-  const pickModel = pickId ? catalog.models.find((m) => m.id === pickId) : null;
+  const pickModel = pickId ? fitCatalog.models.find((m) => m.id === pickId) : null;
   const pickIntel = pickModel ? valueAt(pickModel, "aa.intelligence", p?.effort) : undefined;
   const pickRow = pickScored
     ? {
@@ -256,6 +299,7 @@ for (const role of roleOrder) {
         hi: round(pickScored.hi, 4),
         effort: pickScored.effort ?? null,
         price_blended_usd: round(pickScored.price, 6),
+        endpoint_provider: pickModel?.endpoint_provider ?? null,
         task_cost_usd: round(pickScored.task_cost_usd, 6),
         task_cost_source: pickScored.task_cost_source ?? null,
         intelligence: pickIntel ? round(pickIntel.v, 4) : null,
@@ -302,7 +346,7 @@ for (const role of roleOrder) {
   });
 }
 
-const globalPoints = catalog.models
+const globalPoints = fitCatalog.models
   .map(globalPoint)
   .filter(Boolean)
   .map((p) => ({ ...p, roles_pick: pickRoles.get(p.id) ?? [] }))
@@ -333,14 +377,6 @@ for (const [bucket, data] of Object.entries(calibration?.roles ?? {})) {
     tasks: data.tasks ?? null,
   };
 }
-
-const collected = await collectProviders({
-  env: process.env,
-  catalog,
-  tokenMix: PROVIDER_TOKEN_MIX,
-  now: new Date(),
-  generate: true,
-});
 
 function uncensoredSection(collectedProviders, catalog) {
   const venice = collectedProviders?.venice;
@@ -486,6 +522,7 @@ const doc = {
     roles: "Role names are the omp and opencode role names. The profile is openrouter-parreto from modelfit. Free variants are disabled. Every cost per task is therefore positive and comparable.",
     score: "The score is a weighted mean of percentile-normalized axes, computed after hard requirements are applied. A missing axis is shrunk toward 50 when its source has enough models. Scores run from 0 to 100 and are relative to the catalog.",
     pick: "The modelfit pick uses two rules. With select=value, the pick is the model with the cheapest blended price among models within 3 score points of the best score. With select=best, the pick is the model with the highest score. Blended price uses the profile token mix: 4.5% uncached input, 95% cache read, 0.1% cache write and 0.4% output.",
+    endpoint_pricing: "OpenRouter prices use the cheapest active endpoint that meets the role context and output limits and the omp OpenRouter routing order. The endpoint provider is shown next to each price when available. Models without a qualifying endpoint keep their catalog price.",
     intelligence: "The AA (Artificial Analysis) Intelligence Index at the chosen effort, on a 0 to 100 scale. The all-models chart uses, for each model, the effort with the highest measured intelligence among efforts that have a measured task cost. A role chart uses the effort that modelfit selects for that role.",
     cost_per_task: "Cost per task is computed in this order. First: AA measured cost per Intelligence Index task at the chosen effort, when available. Second: AA measured tokens per task times the blended list price. Third: calibrated tokens per task (median, from omp and opencode sessions) times the blended list price. Fourth: 1M tokens times the blended list price.",
     role_pareto: "A model is in the role Pareto set when no other eligible model has both a higher role score and a lower cost per task. Models with zero or missing cost are excluded.",
@@ -514,7 +551,7 @@ const providerDoc = {
   token_mix: PROVIDER_TOKEN_MIX,
   scope: "This document gives, for each provider, role picks and Pareto sets. It uses credits, quotas, promos and API prices collected from omp and opencode configurations and from provider sources.",
   method: {
-    pricing: "Provider prices are converted to one billing unit per provider. API providers use USD per 1M tokens. OpenCode Go and Command Code use the share of the monthly allowance spent per 1M tokens. Z.ai uses credits per 1M tokens. Time-of-day multipliers and active promos are evaluated at collection time.",
+    pricing: "Provider prices are converted to one billing unit per provider. API providers use USD per 1M tokens. OpenCode Go and Command Code use the share of the monthly allowance spent per 1M tokens. Z.ai uses credits per 1M tokens. Time-of-day multipliers and active promos are evaluated at collection time. OpenRouter models use the cheapest active endpoint allowed by the omp routing order.",
     profiles: "Each provider uses the same role profiles as modelfit: default, smol, task, impl, memory, plan, slow and advisor. Price caps are relative to the provider. Requirements are relaxed only when a provider has no eligible model.",
     pareto: "Per provider and role: models that meet the role requirements, scored by modelfit. A model is in the Pareto set when no other eligible model has both a higher score and a lower effective price in that provider's billing unit.",
     pick: "The modelfit pick: with select=value, the cheapest eligible model within the default tolerance of the best score. With select=best, the model with the highest score.",

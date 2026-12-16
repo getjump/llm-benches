@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-15T20:44:10.618Z",
+  "generated_at": "2026-12-16T09:16:14.556Z",
   "token_mix": {
     "uncached": 0.045,
     "cache_read": 0.95,
@@ -12,10 +12,10 @@
     "list_multiple": "Included monthly usage valued at the subscription provider's list prices, divided by the monthly subscription price.",
     "best_direct_multiple": "Included monthly usage valued at the cheapest direct API price available for the same models across OpenRouter and tracked providers, divided by the monthly price; for per-model allowances and shared pools the best model is shown.",
     "median_direct_multiple": "Median best-direct multiple across the plan's priced models (shared pools and per-model allowances).",
-    "break_even": "The share of the included usage you must use for the subscription to cost less than direct payment at the best direct price: 100 / best_direct_multiple percent.",
+    "break_even": "Share of the included usage you must actually use for the subscription to beat paying directly at the best direct price: 100 / best_direct_multiple percent.",
     "direct_price": "Blended price = 4.5% uncached input + 95% cache read + 0.1% cache write + 0.4% output, matching the modelfit calibration token mix.",
-    "off_peak": "Z.ai off-peak hours halve the credit rate. The stored multiple uses standard rates. off_peak_multiple shows the multiple at off-peak rates.",
-    "limits": "Z.ai monthly credits are weekly credits times 52/12. OpenCode Go and Command Code per-model allowances assume the allowance is spent on that model. Free promo models are excluded."
+    "off_peak": "Z.ai off-peak hours halve the credit rate; the stored multiple assumes standard rates and off_peak_multiple shows the ceiling.",
+    "limits": "Monthly credits on Z.ai use weekly credits x 52/12. OpenCode Go and Command Code per-model allowances assume spending the allowance on that model; free promos are excluded."
   },
   "subscriptions": [
     {
@@ -34,7 +34,7 @@
         "weekly_credit_usd": 6
       },
       "list_multiple": 10,
-      "best_direct_multiple": 19.84,
+      "best_direct_multiple": 25.51,
       "median_direct_multiple": 10,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
@@ -42,14 +42,14 @@
       ],
       "source_url": "https://commandcode.ai/docs/resources/pricing-limits",
       "best_model": {
-        "model": "gemini-4-carbon",
-        "name": "Gemini 4 Carbon",
-        "canonical": "google/gemini-4-carbon",
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "canonical": "qwen/qwen3.6-plus",
         "list_multiple": 10,
-        "direct_multiple": 19.84,
+        "direct_multiple": 25.51,
         "direct_source": "OpenRouter"
       },
-      "break_even_pct": 5,
+      "break_even_pct": 3.9,
       "label": "Command Code Go",
       "rank": 1
     },
@@ -69,7 +69,7 @@
         "weekly_credit_usd": 50
       },
       "list_multiple": 10,
-      "best_direct_multiple": 19.84,
+      "best_direct_multiple": 25.51,
       "median_direct_multiple": 10,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
@@ -77,16 +77,53 @@
       ],
       "source_url": "https://commandcode.ai/docs/resources/pricing-limits",
       "best_model": {
-        "model": "gemini-4-carbon",
-        "name": "Gemini 4 Carbon",
-        "canonical": "google/gemini-4-carbon",
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "canonical": "qwen/qwen3.6-plus",
         "list_multiple": 10,
-        "direct_multiple": 19.84,
+        "direct_multiple": 25.51,
         "direct_source": "OpenRouter"
       },
-      "break_even_pct": 5,
+      "break_even_pct": 3.9,
       "label": "Command Code GOAT",
       "rank": 2
+    },
+    {
+      "id": "opencode-go-go",
+      "provider": "opencode-go",
+      "provider_label": "OpenCode Go",
+      "plan": "OpenCode Go",
+      "plan_key": "go",
+      "period": "month",
+      "price_usd": 10,
+      "currency": "USD",
+      "included": {
+        "kind": "per_model_allowance",
+        "monthly_allowance_usd": 200,
+        "five_hour_fraction": 0.2,
+        "weekly_fraction": 0.5,
+        "models_counted": 35,
+        "free_models": 3
+      },
+      "list_multiple": 20,
+      "best_direct_multiple": 20,
+      "notes": [
+        "Each model has its own monthly usage limit in USD at list prices; using one model exclusively.",
+        "3 free model(s) are excluded from the multiple."
+      ],
+      "source_url": "https://opencode.ai/go",
+      "best_model": {
+        "model": "glm-5.3",
+        "name": "GLM-5.3",
+        "canonical": "z-ai/glm-5.3",
+        "list_multiple": 20,
+        "direct_multiple": 20,
+        "direct_source": "OpenRouter"
+      },
+      "median_direct_multiple": 1.5,
+      "break_even_pct": 5,
+      "label": "OpenCode Go",
+      "rank": 3
     },
     {
       "id": "commandcode-pro",
@@ -104,7 +141,7 @@
         "weekly_credit_usd": 55
       },
       "list_multiple": 5.5,
-      "best_direct_multiple": 10.91,
+      "best_direct_multiple": 14.03,
       "median_direct_multiple": 5.5,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
@@ -112,53 +149,91 @@
       ],
       "source_url": "https://commandcode.ai/docs/resources/pricing-limits",
       "best_model": {
-        "model": "gemini-4-carbon",
-        "name": "Gemini 4 Carbon",
-        "canonical": "google/gemini-4-carbon",
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "canonical": "qwen/qwen3.6-plus",
         "list_multiple": 5.5,
-        "direct_multiple": 10.91,
+        "direct_multiple": 14.03,
         "direct_source": "OpenRouter"
       },
-      "break_even_pct": 9.2,
+      "break_even_pct": 7.1,
       "label": "Command Code Pro",
-      "rank": 3
+      "rank": 4
     },
     {
-      "id": "opencode-go-go",
+      "id": "opencode-go-go-teams",
       "provider": "opencode-go",
       "provider_label": "OpenCode Go",
-      "plan": "OpenCode Go",
-      "plan_key": "go",
-      "period": "month",
-      "price_usd": 10,
+      "plan": "OpenCode Go Teams",
+      "plan_key": "go-teams",
+      "period": "member_month",
+      "price_usd": 20,
       "currency": "USD",
       "included": {
         "kind": "per_model_allowance",
-        "monthly_allowance_usd": 100,
+        "monthly_allowance_usd": 205,
         "five_hour_fraction": 0.2,
         "weekly_fraction": 0.5,
-        "models_counted": 33,
-        "free_models": 4
+        "models_counted": 35,
+        "free_models": 3
       },
-      "list_multiple": 20,
-      "best_direct_multiple": 10,
+      "list_multiple": 10.25,
+      "best_direct_multiple": 10.25,
       "notes": [
         "Each model has its own monthly usage limit in USD at list prices; using one model exclusively.",
-        "4 free model(s) are excluded from the multiple."
+        "3 free model(s) are excluded from the multiple.",
+        "Price is per team member per month."
       ],
       "source_url": "https://opencode.ai/go",
       "best_model": {
-        "model": "hy4-flash",
-        "name": "Hy4 flash",
-        "canonical": "tencent/hy4-flash",
+        "model": "glm-5.3",
+        "name": "GLM-5.3",
+        "canonical": "z-ai/glm-5.3",
+        "list_multiple": 10.25,
+        "direct_multiple": 10.25,
+        "direct_source": "OpenRouter"
+      },
+      "median_direct_multiple": 1,
+      "break_even_pct": 9.8,
+      "label": "OpenCode Go Teams",
+      "rank": 5
+    },
+    {
+      "id": "opencode-go-go-plus",
+      "provider": "opencode-go",
+      "provider_label": "OpenCode Go",
+      "plan": "OpenCode Go Plus",
+      "plan_key": "go-plus",
+      "period": "month",
+      "price_usd": 40,
+      "currency": "USD",
+      "included": {
+        "kind": "per_model_allowance",
+        "monthly_allowance_usd": 400,
+        "five_hour_fraction": 0.2,
+        "weekly_fraction": 0.5,
+        "models_counted": 35,
+        "free_models": 3
+      },
+      "list_multiple": 10,
+      "best_direct_multiple": 10,
+      "notes": [
+        "Each model has its own monthly usage limit in USD at list prices; using one model exclusively.",
+        "3 free model(s) are excluded from the multiple."
+      ],
+      "source_url": "https://opencode.ai/go",
+      "best_model": {
+        "model": "glm-5.3",
+        "name": "GLM-5.3",
+        "canonical": "z-ai/glm-5.3",
         "list_multiple": 10,
         "direct_multiple": 10,
         "direct_source": "OpenRouter"
       },
       "median_direct_multiple": 1.5,
       "break_even_pct": 10,
-      "label": "OpenCode Go",
-      "rank": 4
+      "label": "OpenCode Go Plus",
+      "rank": 6
     },
     {
       "id": "zai-max",
@@ -178,27 +253,27 @@
         "credits_per_m_tokens": 132.06
       },
       "list_multiple": 9,
-      "best_direct_multiple": 9,
-      "median_direct_multiple": 9,
-      "off_peak_multiple": 17.99,
+      "best_direct_multiple": 5.88,
+      "median_direct_multiple": 5.88,
+      "off_peak_multiple": 11.76,
       "best_model": {
         "model": "glm-5.4",
         "name": "GLM-5.4",
         "canonical": "z-ai/glm-5.4",
         "list_multiple": 9,
-        "direct_multiple": 9,
+        "direct_multiple": 5.88,
         "direct_source": "OpenRouter"
       },
       "notes": [
         "Reference model GLM-5.4; credits per 1M tokens follow the published multipliers.",
-        "Off-peak hours (outside Mon-Fri 14:00-18:00 UTC+8) halve the credit rate: up to 17.99x.",
+        "Off-peak hours (outside Mon-Fri 14:00-18:00 UTC+8) halve the credit rate: up to 11.76x.",
         "Promo: GLM-5.3-Flash 50% off November 24 to December 24 (not used for the flagship reference).",
         "Monthly price; quarterly/yearly discounts (up to 30%) are not included."
       ],
       "source_url": "https://z.ai/subscribe",
-      "break_even_pct": 11.1,
+      "break_even_pct": 17,
       "label": "Z.ai GLM Coding Plan Max",
-      "rank": 5
+      "rank": 7
     },
     {
       "id": "zai-pro",
@@ -218,64 +293,27 @@
         "credits_per_m_tokens": 132.06
       },
       "list_multiple": 8.1,
-      "best_direct_multiple": 8.1,
-      "median_direct_multiple": 8.1,
-      "off_peak_multiple": 16.19,
+      "best_direct_multiple": 5.29,
+      "median_direct_multiple": 5.29,
+      "off_peak_multiple": 10.58,
       "best_model": {
         "model": "glm-5.4",
         "name": "GLM-5.4",
         "canonical": "z-ai/glm-5.4",
         "list_multiple": 8.1,
-        "direct_multiple": 8.1,
+        "direct_multiple": 5.29,
         "direct_source": "OpenRouter"
       },
       "notes": [
         "Reference model GLM-5.4; credits per 1M tokens follow the published multipliers.",
-        "Off-peak hours (outside Mon-Fri 14:00-18:00 UTC+8) halve the credit rate: up to 16.19x.",
+        "Off-peak hours (outside Mon-Fri 14:00-18:00 UTC+8) halve the credit rate: up to 10.58x.",
         "Promo: GLM-5.3-Flash 50% off November 24 to December 24 (not used for the flagship reference).",
         "Monthly price; quarterly/yearly discounts (up to 30%) are not included."
       ],
       "source_url": "https://z.ai/subscribe",
-      "break_even_pct": 12.3,
+      "break_even_pct": 18.9,
       "label": "Z.ai GLM Coding Plan Pro",
-      "rank": 6
-    },
-    {
-      "id": "opencode-go-go-plus",
-      "provider": "opencode-go",
-      "provider_label": "OpenCode Go",
-      "plan": "OpenCode Go Plus",
-      "plan_key": "go-plus",
-      "period": "month",
-      "price_usd": 40,
-      "currency": "USD",
-      "included": {
-        "kind": "per_model_allowance",
-        "monthly_allowance_usd": 240,
-        "five_hour_fraction": 0.2,
-        "weekly_fraction": 0.5,
-        "models_counted": 33,
-        "free_models": 4
-      },
-      "list_multiple": 10,
-      "best_direct_multiple": 6,
-      "notes": [
-        "Each model has its own monthly usage limit in USD at list prices; using one model exclusively.",
-        "4 free model(s) are excluded from the multiple."
-      ],
-      "source_url": "https://opencode.ai/go",
-      "best_model": {
-        "model": "longcat-2.5",
-        "name": "LongCat-2.5",
-        "canonical": "meituan/longcat-2.5",
-        "list_multiple": 6,
-        "direct_multiple": 6,
-        "direct_source": null
-      },
-      "median_direct_multiple": 1.5,
-      "break_even_pct": 16.7,
-      "label": "OpenCode Go Plus",
-      "rank": 7
+      "rank": 8
     },
     {
       "id": "zai-lite",
@@ -295,64 +333,26 @@
         "credits_per_m_tokens": 132.06
       },
       "list_multiple": 6,
-      "best_direct_multiple": 6,
-      "median_direct_multiple": 6,
-      "off_peak_multiple": 12,
+      "best_direct_multiple": 3.92,
+      "median_direct_multiple": 3.92,
+      "off_peak_multiple": 7.84,
       "best_model": {
         "model": "glm-5.4",
         "name": "GLM-5.4",
         "canonical": "z-ai/glm-5.4",
         "list_multiple": 6,
-        "direct_multiple": 6,
+        "direct_multiple": 3.92,
         "direct_source": "OpenRouter"
       },
       "notes": [
         "Reference model GLM-5.4; credits per 1M tokens follow the published multipliers.",
-        "Off-peak hours (outside Mon-Fri 14:00-18:00 UTC+8) halve the credit rate: up to 12x.",
+        "Off-peak hours (outside Mon-Fri 14:00-18:00 UTC+8) halve the credit rate: up to 7.84x.",
         "Promo: GLM-5.3-Flash 50% off November 24 to December 24 (not used for the flagship reference).",
         "Monthly price; quarterly/yearly discounts (up to 30%) are not included."
       ],
       "source_url": "https://z.ai/subscribe",
-      "break_even_pct": 16.7,
+      "break_even_pct": 25.5,
       "label": "Z.ai GLM Coding Plan Lite",
-      "rank": 8
-    },
-    {
-      "id": "opencode-go-go-teams",
-      "provider": "opencode-go",
-      "provider_label": "OpenCode Go",
-      "plan": "OpenCode Go Teams",
-      "plan_key": "go-teams",
-      "period": "member_month",
-      "price_usd": 20,
-      "currency": "USD",
-      "included": {
-        "kind": "per_model_allowance",
-        "monthly_allowance_usd": 105,
-        "five_hour_fraction": 0.2,
-        "weekly_fraction": 0.5,
-        "models_counted": 33,
-        "free_models": 4
-      },
-      "list_multiple": 10.25,
-      "best_direct_multiple": 5.25,
-      "notes": [
-        "Each model has its own monthly usage limit in USD at list prices; using one model exclusively.",
-        "4 free model(s) are excluded from the multiple.",
-        "Price is per team member per month."
-      ],
-      "source_url": "https://opencode.ai/go",
-      "best_model": {
-        "model": "hy4-flash",
-        "name": "Hy4 flash",
-        "canonical": "tencent/hy4-flash",
-        "list_multiple": 5.25,
-        "direct_multiple": 5.25,
-        "direct_source": "OpenRouter"
-      },
-      "median_direct_multiple": 1,
-      "break_even_pct": 19,
-      "label": "OpenCode Go Teams",
       "rank": 9
     },
     {
@@ -371,7 +371,7 @@
         "weekly_credit_usd": 90
       },
       "list_multiple": 1.5,
-      "best_direct_multiple": 2.98,
+      "best_direct_multiple": 3.83,
       "median_direct_multiple": 1.5,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
@@ -379,14 +379,14 @@
       ],
       "source_url": "https://commandcode.ai/docs/resources/pricing-limits",
       "best_model": {
-        "model": "gemini-4-carbon",
-        "name": "Gemini 4 Carbon",
-        "canonical": "google/gemini-4-carbon",
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "canonical": "qwen/qwen3.6-plus",
         "list_multiple": 1.5,
-        "direct_multiple": 2.98,
+        "direct_multiple": 3.83,
         "direct_source": "OpenRouter"
       },
-      "break_even_pct": 33.6,
+      "break_even_pct": 26.1,
       "label": "Command Code Max 10×",
       "rank": 10
     },
@@ -406,7 +406,7 @@
         "weekly_credit_usd": 180
       },
       "list_multiple": 1.5,
-      "best_direct_multiple": 2.98,
+      "best_direct_multiple": 3.83,
       "median_direct_multiple": 1.5,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
@@ -414,14 +414,14 @@
       ],
       "source_url": "https://commandcode.ai/docs/resources/pricing-limits",
       "best_model": {
-        "model": "gemini-4-carbon",
-        "name": "Gemini 4 Carbon",
-        "canonical": "google/gemini-4-carbon",
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "canonical": "qwen/qwen3.6-plus",
         "list_multiple": 1.5,
-        "direct_multiple": 2.98,
+        "direct_multiple": 3.83,
         "direct_source": "OpenRouter"
       },
-      "break_even_pct": 33.6,
+      "break_even_pct": 26.1,
       "label": "Command Code Max 20×",
       "rank": 11
     },
@@ -441,7 +441,7 @@
         "weekly_credit_usd": 24
       },
       "list_multiple": 1,
-      "best_direct_multiple": 1.98,
+      "best_direct_multiple": 2.55,
       "median_direct_multiple": 1,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
@@ -449,14 +449,14 @@
       ],
       "source_url": "https://commandcode.ai/docs/resources/pricing-limits",
       "best_model": {
-        "model": "gemini-4-carbon",
-        "name": "Gemini 4 Carbon",
-        "canonical": "google/gemini-4-carbon",
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "canonical": "qwen/qwen3.6-plus",
         "list_multiple": 1,
-        "direct_multiple": 1.98,
+        "direct_multiple": 2.55,
         "direct_source": "OpenRouter"
       },
-      "break_even_pct": 50.5,
+      "break_even_pct": 39.2,
       "label": "Command Code Team Pro",
       "rank": 12
     }
@@ -464,30 +464,66 @@
   "ranking": [
     "commandcode-go",
     "commandcode-goat",
-    "commandcode-pro",
     "opencode-go-go",
+    "commandcode-pro",
+    "opencode-go-go-teams",
+    "opencode-go-go-plus",
     "zai-max",
     "zai-pro",
-    "opencode-go-go-plus",
     "zai-lite",
-    "opencode-go-go-teams",
     "commandcode-max10",
     "commandcode-max20",
     "commandcode-teampro"
   ],
   "direct_prices": [
     {
-      "canonical": "z-ai/glm-5.3",
-      "model": "glm-5.3",
-      "name": "GLM-5.3",
+      "canonical": "z-ai/glm-5.2",
+      "model": "glm-5.2",
+      "name": "GLM-5.2",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.074261,
+      "direct_usd_per_m": 0.029222,
       "list_usd_per_m": 0.329,
-      "direct_vs_list_pct": 77.4
+      "direct_vs_list_pct": 91.1
+    },
+    {
+      "canonical": "google/gemini-3.6-flash",
+      "model": "gemini-3.6-flash",
+      "name": "Gemini 3.6 Flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.060021,
+      "list_usd_per_m": 0.2415,
+      "direct_vs_list_pct": 75.1
+    },
+    {
+      "canonical": "google/gemini-3.8-flash",
+      "model": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.060021,
+      "list_usd_per_m": 0.2415,
+      "direct_vs_list_pct": 75.1
+    },
+    {
+      "canonical": "google/gemini-3.7-flash",
+      "model": "gemini-3.7-flash",
+      "name": "Gemini 3.7 Flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.060021,
+      "list_usd_per_m": 0.240083,
+      "direct_vs_list_pct": 75
+    },
+    {
+      "canonical": "z-ai/glm-5.3-flash",
+      "model": "glm-5.3-flash",
+      "name": "GLM-5.3-Flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.00935,
+      "list_usd_per_m": 0.0374,
+      "direct_vs_list_pct": 75
     },
     {
       "canonical": "inclusionai/ling-3.1-flash",
-      "model": "inclusionai/ling-3.1-flash",
+      "model": "ling-3.1-flash",
       "name": "Ling 3.1 Flash",
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.0186,
@@ -495,39 +531,138 @@
       "direct_vs_list_pct": 75
     },
     {
-      "canonical": "deepseek/deepseek-v4.1-flash-1017",
-      "model": "deepseek/deepseek-v4.1-flash",
-      "name": "DeepSeek V4.1 Flash (latest)",
-      "direct_source": "succ",
-      "direct_usd_per_m": 0.003936,
-      "list_usd_per_m": 0.01215,
-      "direct_vs_list_pct": 67.6
-    },
-    {
       "canonical": "qwen/qwen3.8-27b",
-      "model": "Qwen/Qwen3.8-27B",
+      "model": "qwen-3.8-27b",
       "name": "Qwen 3.8 27B",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.024235,
+      "direct_usd_per_m": 0.023264,
       "list_usd_per_m": 0.0684,
-      "direct_vs_list_pct": 64.6
+      "direct_vs_list_pct": 66
     },
     {
-      "canonical": "google/gemini-3.6-flash",
-      "model": "gemini-3.6-flash",
-      "name": "Gemini 3.6 Flash",
+      "canonical": "moonshotai/kimi-k3",
+      "model": "kimi-k3",
+      "name": "Kimi K3",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.120042,
-      "list_usd_per_m": 0.2415,
+      "direct_usd_per_m": 0.174596,
+      "list_usd_per_m": 0.483,
+      "direct_vs_list_pct": 63.9
+    },
+    {
+      "canonical": "thinkingmachines/inkling-2-small",
+      "model": "inkling-2-small",
+      "name": "Inkling 2 Small",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.0187,
+      "list_usd_per_m": 0.0463,
+      "direct_vs_list_pct": 59.6
+    },
+    {
+      "canonical": "google/gemini-3.1-flash-lite",
+      "model": "gemini-3.1-flash-lite",
+      "name": "Gemini 3.1 Flash Lite",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.020542,
+      "list_usd_per_m": 0.046,
+      "direct_vs_list_pct": 55.3
+    },
+    {
+      "canonical": "google/gemini-4-neon",
+      "model": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.168792,
+      "list_usd_per_m": 0.3405,
+      "direct_vs_list_pct": 50.4
+    },
+    {
+      "canonical": "google/gemini-3.5-flash",
+      "model": "gemini-3.5-flash",
+      "name": "Gemini 3.5 Flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.123042,
+      "list_usd_per_m": 0.2475,
       "direct_vs_list_pct": 50.3
     },
     {
-      "canonical": "google/gemini-3.7-flash",
-      "model": "google/gemini-3.7-flash",
-      "name": "Gemini 3.7 Flash",
+      "canonical": "google/gemini-3.5-flash-lite",
+      "model": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash Lite",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.120042,
-      "list_usd_per_m": 0.240083,
+      "direct_usd_per_m": 0.026042,
+      "list_usd_per_m": 0.0523,
+      "direct_vs_list_pct": 50.2
+    },
+    {
+      "canonical": "openai/gpt-5.6-luna",
+      "model": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.016525,
+      "list_usd_per_m": 0.03305,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-5.6-sol",
+      "model": "gpt-5.6-sol",
+      "name": "GPT-5.6 Sol",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.413125,
+      "list_usd_per_m": 0.82625,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-5.6-terra",
+      "model": "gpt-5.6-terra",
+      "name": "GPT-5.6 Terra",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.16525,
+      "list_usd_per_m": 0.3305,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-6-astra",
+      "model": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.80625,
+      "list_usd_per_m": 1.6125,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-6-luna",
+      "model": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.008063,
+      "list_usd_per_m": 0.016125,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-6-sol",
+      "model": "gpt-6-sol",
+      "name": "GPT-6 Sol",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.16125,
+      "list_usd_per_m": 0.3225,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-6.1-sol",
+      "model": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.11375,
+      "list_usd_per_m": 0.2275,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-6.1-terra",
+      "model": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.056875,
+      "list_usd_per_m": 0.11375,
       "direct_vs_list_pct": 50
     },
     {
@@ -540,17 +675,53 @@
       "direct_vs_list_pct": 50
     },
     {
-      "canonical": "minimax/minimax-m3.1-flash",
-      "model": "minimax-m3.1-flash",
-      "name": "MiniMax M3.1 Flash",
+      "canonical": "thinkingmachines/inkling-2-mini",
+      "model": "inkling-2-mini",
+      "name": "Inkling 2 Mini",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.011775,
-      "list_usd_per_m": 0.02355,
+      "direct_usd_per_m": 0.00945,
+      "list_usd_per_m": 0.0189,
       "direct_vs_list_pct": 50
     },
     {
+      "canonical": "moonshotai/kimi-k3.1-pro",
+      "model": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.161,
+      "list_usd_per_m": 0.322,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "openai/gpt-5.4",
+      "model": "gpt-5.4",
+      "name": "GPT-5.4",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.20625,
+      "list_usd_per_m": 0.41,
+      "direct_vs_list_pct": 49.7
+    },
+    {
+      "canonical": "openai/gpt-5.4-mini",
+      "model": "gpt-5.4-mini",
+      "name": "GPT-5.4 Mini",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.061875,
+      "list_usd_per_m": 0.123,
+      "direct_vs_list_pct": 49.7
+    },
+    {
+      "canonical": "openai/gpt-5.5",
+      "model": "gpt-5.5",
+      "name": "GPT-5.5",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.4125,
+      "list_usd_per_m": 0.82,
+      "direct_vs_list_pct": 49.7
+    },
+    {
       "canonical": "mistralai/mistral-large-4-0",
-      "model": "mistral/mistral-large-4",
+      "model": "mistral-large-4",
       "name": "Mistral Large 4",
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.1071,
@@ -567,35 +738,17 @@
       "direct_vs_list_pct": 49.3
     },
     {
-      "canonical": "moonshotai/kimi-k3",
-      "model": "kimi-k3",
-      "name": "Kimi K3",
+      "canonical": "minimax/minimax-m3.1-flash",
+      "model": "minimax-m3.1-flash",
+      "name": "MiniMax M3.1 Flash",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.245332,
-      "list_usd_per_m": 0.483,
-      "direct_vs_list_pct": 49.2
-    },
-    {
-      "canonical": "z-ai/glm-5.2",
-      "model": "zai-org/GLM-5.2",
-      "name": "GLM-5.2",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.1712,
-      "list_usd_per_m": 0.329,
-      "direct_vs_list_pct": 48
-    },
-    {
-      "canonical": "google/gemini-3.8-flash",
-      "model": "google/gemini-3.8-flash",
-      "name": "Gemini 3.8 Flash",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.132042,
-      "list_usd_per_m": 0.2415,
-      "direct_vs_list_pct": 45.3
+      "direct_usd_per_m": 0.013065,
+      "list_usd_per_m": 0.02355,
+      "direct_vs_list_pct": 44.5
     },
     {
       "canonical": "qwen/qwen3.7-max",
-      "model": "Qwen/Qwen3.7-Max",
+      "model": "qwen-3.7-max",
       "name": "Qwen 3.7 Max",
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.366169,
@@ -603,26 +756,53 @@
       "direct_vs_list_pct": 41
     },
     {
-      "canonical": "z-ai/glm-5.3-flash",
-      "model": "glm-5.3-flash",
-      "name": "GLM-5.3-Flash",
+      "canonical": "moonshotai/kimi-k2.7-code",
+      "model": "kimi-k2.7-code",
+      "name": "Kimi K2.7 Code",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.023364,
-      "list_usd_per_m": 0.0374,
-      "direct_vs_list_pct": 37.5
+      "direct_usd_per_m": 0.1536,
+      "list_usd_per_m": 0.2402,
+      "direct_vs_list_pct": 36.1
     },
     {
-      "canonical": "moonshotai/kimi-k3.1-pro",
-      "model": "kimi-k3.1-pro",
-      "name": "Kimi K3.1 Pro",
+      "canonical": "z-ai/glm-5.4",
+      "model": "glm-5.4",
+      "name": "GLM-5.4",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.21306,
-      "list_usd_per_m": 0.322,
+      "direct_usd_per_m": 0.215,
+      "list_usd_per_m": 0.329,
+      "direct_vs_list_pct": 34.7
+    },
+    {
+      "canonical": "z-ai/glm-5.1",
+      "model": "glm-5.1",
+      "name": "GLM-5.1",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.216673,
+      "list_usd_per_m": 0.329,
+      "direct_vs_list_pct": 34.1
+    },
+    {
+      "canonical": "tencent/hy4-flash",
+      "model": "hy4-flash",
+      "name": "Hy4 flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.00476,
+      "list_usd_per_m": 0.007194,
       "direct_vs_list_pct": 33.8
     },
     {
+      "canonical": "amazon/ergo-1.0",
+      "model": "ergo-1.0",
+      "name": "Ergo 1.0",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.057563,
+      "list_usd_per_m": 0.0865,
+      "direct_vs_list_pct": 33.5
+    },
+    {
       "canonical": "x-ai/grok-4.5",
-      "model": "xai/grok-4.5",
+      "model": "grok-4.5",
       "name": "Grok 4.5",
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.401,
@@ -630,211 +810,31 @@
       "direct_vs_list_pct": 32.1
     },
     {
-      "canonical": "moonshotai/kimi-k2.7-code",
-      "model": "moonshotai/Kimi-K2.7-Code",
-      "name": "Kimi K2.7 Code",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.18548,
-      "list_usd_per_m": 0.2402,
-      "direct_vs_list_pct": 22.8
-    },
-    {
       "canonical": "moonshotai/kimi-k2.6",
-      "model": "moonshotai/Kimi-K2.6",
+      "model": "kimi-k2.6",
       "name": "Kimi K2.6",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.18604,
+      "direct_usd_per_m": 0.14412,
       "list_usd_per_m": 0.2117,
-      "direct_vs_list_pct": 12.1
+      "direct_vs_list_pct": 31.9
     },
     {
-      "canonical": "google/gemini-3.1-flash-lite",
-      "model": "gemini-3.1-flash-lite",
-      "name": "Gemini 3.1 Flash Lite",
+      "canonical": "z-ai/glm-5",
+      "model": "glm-5",
+      "name": "GLM-5",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.041083,
-      "list_usd_per_m": 0.046,
-      "direct_vs_list_pct": 10.7
+      "direct_usd_per_m": 0.17416,
+      "list_usd_per_m": 0.2488,
+      "direct_vs_list_pct": 30
     },
     {
-      "canonical": "qwen/qwen3.8-flash",
-      "model": "qwen3.8-flash",
-      "name": "Qwen3.8 Flash",
-      "direct_source": "Venice AI",
-      "direct_usd_per_m": 0.0217,
-      "list_usd_per_m": 0.02403,
-      "direct_vs_list_pct": 9.7
-    },
-    {
-      "canonical": "minimax/minimax-m2.5",
-      "model": "MiniMaxAI/MiniMax-M2.5",
-      "name": "MiniMax M2.5",
-      "direct_source": "Venice AI",
-      "direct_usd_per_m": 0.04472,
-      "list_usd_per_m": 0.0471,
-      "direct_vs_list_pct": 5.1
-    },
-    {
-      "canonical": "z-ai/glm-5.1",
-      "model": "zai-org/GLM-5.1",
-      "name": "GLM-5.1",
-      "direct_source": "Venice AI",
-      "direct_usd_per_m": 0.31255,
-      "list_usd_per_m": 0.329,
-      "direct_vs_list_pct": 5
-    },
-    {
-      "canonical": "qwen/qwen4-max",
-      "model": "qwen4-max",
-      "name": "Qwen4 Max",
+      "canonical": "minimax/minimax-m3",
+      "model": "minimax-m3",
+      "name": "MiniMax-M3",
       "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.150694,
-      "list_usd_per_m": 0.158625,
-      "direct_vs_list_pct": 5
-    },
-    {
-      "canonical": "thinkingmachines/inkling-small",
-      "model": "thinkingmachines/inkling-small",
-      "name": "Inkling Small",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.1205,
-      "list_usd_per_m": 0.1228,
-      "direct_vs_list_pct": 1.9
-    },
-    {
-      "canonical": "google/gemini-4-neon",
-      "model": "gemini-4-neon",
-      "name": "Gemini 4 Neon",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.337583,
-      "list_usd_per_m": 0.3405,
-      "direct_vs_list_pct": 0.9
-    },
-    {
-      "canonical": "google/gemini-4-argon",
-      "model": "gemini-4-argon",
-      "name": "Gemini 4 Argon",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.450375,
-      "list_usd_per_m": 0.454,
-      "direct_vs_list_pct": 0.8
-    },
-    {
-      "canonical": "google/gemini-3.5-flash",
-      "model": "gemini-3.5-flash",
-      "name": "Gemini 3.5 Flash",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.246083,
-      "list_usd_per_m": 0.2475,
-      "direct_vs_list_pct": 0.6
-    },
-    {
-      "canonical": "google/gemini-3.5-flash-lite",
-      "model": "gemini-3.5-flash-lite",
-      "name": "Gemini 3.5 Flash Lite",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.052083,
-      "list_usd_per_m": 0.0523,
-      "direct_vs_list_pct": 0.4
-    },
-    {
-      "canonical": "openai/gpt-6-astra",
-      "model": "gpt-6-astra",
-      "name": "GPT-6 Astra",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 1.61,
-      "list_usd_per_m": 1.6125,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "openai/gpt-6-luna",
-      "model": "gpt-6-luna",
-      "name": "GPT-6 Luna",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 0.0161,
-      "list_usd_per_m": 0.016125,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "openai/gpt-6-sol",
-      "model": "gpt-6-sol",
-      "name": "GPT-6 Sol",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 0.322,
-      "list_usd_per_m": 0.3225,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "openai/gpt-6.1-sol",
-      "model": "gpt-6.1-sol",
-      "name": "GPT-6.1 Sol",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 0.227,
-      "list_usd_per_m": 0.2275,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "openai/gpt-6.1-terra",
-      "model": "gpt-6.1-terra",
-      "name": "GPT-6.1 Terra",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 0.1135,
-      "list_usd_per_m": 0.11375,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "openai/gpt-6.2-astra",
-      "model": "gpt-6.2-astra",
-      "name": "GPT-6.2 Astra",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 0.908,
-      "list_usd_per_m": 0.91,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "openai/gpt-6.2-sol",
-      "model": "gpt-6.2-sol",
-      "name": "GPT-6.2 Sol",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 0.227,
-      "list_usd_per_m": 0.2275,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "openai/gpt-6.3-astra",
-      "model": "gpt-6.3-astra",
-      "name": "GPT-6.3 Astra",
-      "direct_source": "OpenAI Codex",
-      "direct_usd_per_m": 0.908,
-      "list_usd_per_m": 0.91,
-      "direct_vs_list_pct": 0.2
-    },
-    {
-      "canonical": "xiaomi/mimo-v2.6-pro",
-      "model": "mimo-v2.6-pro",
-      "name": "MiMo-V2.6-Pro",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.02691,
-      "list_usd_per_m": 0.026934,
-      "direct_vs_list_pct": 0.1
-    },
-    {
-      "canonical": "qwen/qwen3.8-max-prime",
-      "model": "Qwen/Qwen3.8-Max-Prime",
-      "name": "Qwen 3.8 Max Prime",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.707,
-      "list_usd_per_m": 0.708,
-      "direct_vs_list_pct": 0.1
-    },
-    {
-      "canonical": "qwen/qwen3.8-max-0902",
-      "model": "qwen3.8-max",
-      "name": "Qwen3.8 Max",
-      "direct_source": "Command Code list",
-      "direct_usd_per_m": 0.3535,
-      "list_usd_per_m": 0.354,
-      "direct_vs_list_pct": 0.1
+      "direct_usd_per_m": 0.056384,
+      "list_usd_per_m": 0.0756,
+      "direct_vs_list_pct": 25.4
     }
   ],
   "sources": [
