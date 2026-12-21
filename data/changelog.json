@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-21-index-and-charts",
+      "date": "2026-12-21",
+      "title": "Overall index: DeepSeek V4.1 Flash 1214 added, new releases compared fairly with the ones they replace",
+      "body": "DeepSeek V4.1 Flash 1214 was missing from the overall index and is now in it. A new release that has fewer published results than the model it replaces could get a lower index even when it was better in every shared benchmark. Such a release now uses the older model's result for a benchmark it lacks, marked as an estimate. This changes Gemini Helium, DeepSeek V4.1 Flash 1214 and 1017, and Muse Ember 1.1. Replaced models stay in the table and leave the charts and presets. On /roles/ the two versions of the AA Intelligence Index now have separate colours, labels and legends, and the old one can be hidden. The value rankings in roles.json now count the actual bill per solved Terminal-Bench 4.1 task equally with the list price. New frozen version: overall@2026-12-21.2.",
+      "url": "/overall/"
+    },
+    {
+      "id": "2026-12-21-data-refresh",
+      "date": "2026-12-21",
+      "title": "Data refresh: AA index v5.1 on the roles page, new prices and leaderboard scores",
+      "body": "Role picks, provider prices and subscription values come from the modelfit catalog of 21 December. Artificial Analysis moved its Intelligence Index from v5.0.2 to v5.1 and has not rescored every model yet, so the /roles/ charts now show 41 models instead of 79. A dashed line shows the frontier from the last v5.0.2 catalog (16 December). The overall index uses OpenRouter prices of 21 December and fresh results from Terminal-Bench 4.1, Vals Terminal-Bench 4.0, Epoch GPQA Diamond and LMArena Text (18 December snapshot). Six models were added: GPT-6.3 Astra, Muse Ember 1.1, Gemini Helium, Gemini 4 Hydrogen, Muse Wonder and MiniMax M4. Percentiles of the other models changed because of that. New frozen version: overall@2026-12-21.",
+      "url": "/roles/"
+    },
+    {
       "id": "2026-12-16-plain-language",
       "date": "2026-12-16",
       "title": "Site text rewritten in plain language",

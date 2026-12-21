@@ -74,9 +74,14 @@ for (const spec of Object.values(profile.roles)) {
   spec.require = { ...(spec.require ?? {}), allow_free: false };
 }
 
+// Fixed reference plans instead of the live account, so balances, quota state and
+// the current plan cannot reach the public files or change which models are priced.
+const REFERENCE_PLANS = { "opencode-go": "go", commandcode: "goat", zai: "lite" };
 const collected = await collectProviders({
   env: process.env,
   catalog,
+  usage: { reports: Object.entries(REFERENCE_PLANS).map(([provider, planType]) => ({ provider, metadata: { planType } })) },
+  plans: {},
   tokenMix: PROVIDER_TOKEN_MIX,
   now: new Date(),
   generate: true,
@@ -353,6 +358,13 @@ const globalPoints = fitCatalog.models
   .sort((a, b) => a.cost_per_task_usd - b.cost_per_task_usd || b.intelligence - a.intelligence || a.id.localeCompare(b.id));
 const globalFrontier = frontierIds(globalPoints, "cost_per_task_usd", "intelligence");
 
+function aaIndexVersion() {
+  const dir = path.dirname(CATALOG);
+  const file = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => /^aa_leaderboard-.*\.cache$/.test(f)) : null;
+  if (!file) return null;
+  return fs.readFileSync(path.join(dir, file), "utf8").match(/Artificial Analysis Intelligence Index v(\d+(?:\.\d+)*)/)?.[1] ?? null;
+}
+
 const sources = Object.entries(catalog.sources ?? {}).map(([name, s]) => ({
   name,
   ok: s.ok === true,
@@ -499,6 +511,7 @@ const doc = {
   generated_at: new Date().toISOString(),
   catalog_generated_at: catalog.generated_at ?? null,
   catalog_models: catalog.models.length,
+  aa_index_version: aaIndexVersion(),
   profile: profile.name ?? null,
   profile_token_mix: profile.token_mix ?? null,
   calibration: {
@@ -548,6 +561,7 @@ const providerDoc = {
   schema: 1,
   generated_at: collected.generated_at,
   catalog_generated_at: collected.catalog_generated_at,
+  reference_plans: REFERENCE_PLANS,
   token_mix: PROVIDER_TOKEN_MIX,
   scope: "This document gives, for each provider, role picks and Pareto sets. It uses credits, quotas, promos and API prices collected from omp and opencode configurations and from provider sources.",
   method: {
@@ -556,10 +570,15 @@ const providerDoc = {
     pareto: "Per provider and role: models that meet the role requirements, scored by modelfit. A model is in the Pareto set when no other eligible model has both a higher score and a lower effective price in that provider's billing unit.",
     pick: "The modelfit pick: with select=value, the cheapest eligible model within the default tolerance of the best score. With select=best, the model with the highest score.",
     units: "allowance_fraction_per_m = share of a model's monthly allowance spent per 1M blended tokens; credits_per_m = Z.ai credits per 1M blended tokens; usd_per_m = USD per 1M blended tokens.",
-    account: "Live account state is not exported. The export excludes balances, quota usage, the current plan and whether the provider is configured locally. It publishes public list prices, plan allowances and model economics only.",
+    account: "Live account state is not exported. The export excludes balances, quota usage, the current plan and whether the provider is configured locally. It publishes public list prices, plan allowances and model economics only. Plan-dependent prices use the reference plans in reference_plans.",
   },
   providers: publicProviders,
 };
+const leak = JSON.stringify([providerDoc, collected.subscriptions]).match(/credit balance[^"]*|pinned to [^"]*config\.plans|\/Users\/[^"]*/i);
+if (leak) {
+  console.error(`export_modelfit: account state in public data: ${leak[0]}`);
+  process.exit(3);
+}
 fs.writeFileSync(PROVIDERS_OUT, JSON.stringify(providerDoc, null, 2) + "\n");
 fs.writeFileSync(SUBSCRIPTIONS_OUT, JSON.stringify(collected.subscriptions, null, 2) + "\n");
 console.log(

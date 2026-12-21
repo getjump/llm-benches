@@ -9,6 +9,7 @@ import math
 import random
 import re
 import shutil
+import statistics
 import subprocess
 import urllib.parse
 from datetime import datetime, timezone
@@ -2070,6 +2071,7 @@ def render_picker(bench, models_url=None, pairs_url=None):
 
 MIN_GROUP = 5
 MIN_FAMILIES = 2
+LABEL_REACH = 12
 OUTPUT_WEIGHT = 3
 KIND_ORDER = {"official-leaderboard": 0, "independent-eval": 1, "vendor-card": 2}
 INDEXES = [("overall", "Overall", None), ("coding", "Coding", "coding"), ("general", "General", "general")]
@@ -2084,13 +2086,14 @@ SECFIX_FAMILY = {
 NOT_USED = [{
     "name": "Artificial Analysis Intelligence Index",
     "url": "https://artificialanalysis.ai/",
-    "reason": "Its terms do not allow republishing the numbers, so it is not part of this index and none of its data is here. Look it up at the source.",
+    "reason": "It is a composite of other benchmarks, so it is not part of this index. The roles page shows it next to cost per task, with attribution. The numbers stay under Artificial Analysis terms.",
 }]
 OVERALL_CAVEATS = [
     "A percentile is a rank among the models listed here. It is not a score on the benchmark itself. Adding or removing a model can change every percentile.",
     "Models have scores on different subsets of benchmark families. Check the family count before you compare two models.",
     "External scores come from their publishers. Publishers use different harnesses, agents and reasoning settings. Only the secfix family was run on this site.",
     "A dated snapshot (for example DeepSeek V4 Pro 0813) is listed as its own model with its own OpenRouter price. A leaderboard row with an undated model name counts for the model that the name refers to on OpenRouter.",
+    "When a newer model of the same line scores at least as high as the older one in every benchmark they share, benchmarks that the newer model does not have yet are filled with the older model's result. Such values are estimates. They are marked with the older model's name in the table and as carried_from in the JSON.",
     "The index has no confidence interval. Treat differences of a few points as noise.",
     "Price is the OpenRouter list price per token. It is not the cost of a task. A model that uses more reasoning tokens costs more per task than the per-token price alone shows.",
 ]
@@ -2233,8 +2236,32 @@ def family_scores(rows, fam):
                 "version": ver or None, "value": r["score"], "unit": r.get("unit"), "percentile": round(p, 1), "group_n": len(groups[ver]),
                 "variant": r.get("variant"), "source_url": r["source_url"], "source_kind": r.get("source_kind"), "published": r.get("published"),
             }
+            if r.get("cost_usd") and r.get("solved"):
+                out[name]["usd_per_solved"] = round(r["cost_usd"] / r["solved"], 4)
     versions = [{"version": v or None, "models": len(by_version[v]), "used": v in groups} for v in ordered_versions(fam, by_version)]
     return out, versions
+
+
+def usd_per_solved(fams):
+    return (fams.get("terminal-bench") or {}).get("usd_per_solved")
+
+
+def carry_over(own, reg):
+    carried, replaced = {}, {}
+    for new, o in reg.overrides.items():
+        old = o.get("replaces")
+        if new not in own or old not in own:
+            continue
+        a, b = own[new], own[old]
+        shared = [f for f in a if f in b and a[f]["version"] == b[f]["version"]]
+        if not shared or any(a[f]["value"] < b[f]["value"] for f in shared):
+            continue
+        carried[new] = {f: dict(b[f], carried_from=old) for f in b if f not in a}
+        bills = usd_per_solved(a), usd_per_solved(b)
+        prices = bills if None not in bills else tuple(blended(reg.resolve(n)["price"]) for n in (new, old))
+        if None not in prices and prices[0] <= prices[1]:
+            replaced[old] = new
+    return carried, replaced
 
 
 def blended(p):
@@ -2245,7 +2272,7 @@ def blended(p):
 
 def index_front(models, key):
     pts = sorted(
-        (m for m in models if m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0),
+        (m for m in models if not m["replaced_by"] and m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0),
         key=lambda m: (m["price"]["blended_usd"], -m["indexes"][key]["score"]),
     )
     front, best = [], -1.0
@@ -2275,6 +2302,8 @@ def overall_doc(bench, cat, site, generated):
     group_of = {f["id"]: f["group"] for f in families}
     cat_ids = {e["name"]: e["id"] for e in cat.values()}
     names = sorted({n for fs in per_family.values() for n in fs}, key=str.lower)
+    own = {n: {fid: per_family[fid][n] for fid in per_family if n in per_family[fid]} for n in names}
+    carried, replaced = carry_over(own, reg)
     unmatched = []
     models = []
     for name in names:
@@ -2282,7 +2311,7 @@ def overall_doc(bench, cat, site, generated):
         if info["matched"] is None:
             unmatched.append(name)
         mid = cat_ids.get(name) or slug(name)
-        fams = {fid: per_family[fid][name] for fid in per_family if name in per_family[fid]}
+        fams = {**own[name], **carried.get(name, {})}
         indexes = {}
         for key, _, grp in INDEXES:
             used = [fid for fid in fams if grp is None or group_of[fid] == grp]
@@ -2290,6 +2319,7 @@ def overall_doc(bench, cat, site, generated):
             indexes[key] = {
                 "score": round(sum(fams[f]["percentile"] for f in used) / len(used), 1) if ok else None,
                 "families": len(used),
+                "carried": sum(1 for f in used if fams[f].get("carried_from")),
             }
         pr = info["price"]
         models.append({
@@ -2300,6 +2330,7 @@ def overall_doc(bench, cat, site, generated):
             "canonical": info["canonical"],
             "matched": info["matched"],
             "page": f"{base}/models/{mid}/" if name in cat_ids else None,
+            "replaced_by": replaced.get(name),
             "indexes": indexes,
             "price": {
                 "input_usd_per_m": pr.get("input_usd_per_m"),
@@ -2328,6 +2359,8 @@ def overall_doc(bench, cat, site, generated):
             "secfix": f"Percentile of F1 among complete models in the model's first run with at least {MIN_GROUP} complete models. Runs used different harness revisions, so each run is its own group.",
             "indexes": {key: (f"Mean percentile over every family the model has, at least {MIN_FAMILIES}." if grp is None else f"Mean percentile over the {grp} families the model has, at least {MIN_FAMILIES}: " + ", ".join(f["id"] for f in families if f["group"] == grp) + ".") for key, _, grp in INDEXES},
             "price": f"blended_usd = input + {OUTPUT_WEIGHT} x output, OpenRouter list prices in USD per million tokens on {reg.openrouter.get('date')}.",
+            "carried": "data/models.json names the model that a newer model of the same line replaces. If the newer model scores at least as high in every benchmark table they share, the benchmarks it lacks are filled with the older model's result and marked carried_from.",
+            "replaced_by": "Set when, in addition, the newer model does not cost more: by the actual bill per solved Terminal-Bench 4.1 task when both have one, by list price otherwise. Replaced models stay in the table and leave the charts, the frontier and the presets.",
             "pareto": "Per index: sorted by blended price, a model is on the frontier when no cheaper model has a higher index.",
             "min_group": MIN_GROUP,
             "min_families": MIN_FAMILIES,
@@ -2347,13 +2380,14 @@ def overall_doc(bench, cat, site, generated):
 
 OVERALL_CSV_HEAD = ["model", "id", "vendor", "openrouter", "canonical", "overall", "overall_families", "coding", "coding_families",
                     "general", "general_families", "blended_usd", "input_usd_per_m", "output_usd_per_m", "pareto_overall"]
+OVERALL_CSV_TAIL = ["replaced_by", "carried_families"]
 
 
 def overall_csv(doc):
     fids = [f["id"] for f in doc["families"]]
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(OVERALL_CSV_HEAD + [x for fid in fids for x in (f"{fid}_value", f"{fid}_version", f"{fid}_percentile")])
+    w.writerow(OVERALL_CSV_HEAD + [x for fid in fids for x in (f"{fid}_value", f"{fid}_version", f"{fid}_percentile")] + OVERALL_CSV_TAIL)
     for m in doc["models"]:
         ix, pr = m["indexes"], m["price"]
         row = [m["model"], m["id"], m["vendor"], m["openrouter"], m["canonical"],
@@ -2363,6 +2397,7 @@ def overall_csv(doc):
         for fid in fids:
             s = m["scores"].get(fid) or {}
             row += [s.get("value"), s.get("version"), s.get("percentile")]
+        row += [m["replaced_by"], " ".join(f for f, s in m["scores"].items() if s.get("carried_from"))]
         w.writerow(["" if v is None else v for v in row])
     return buf.getvalue()
 
@@ -2374,9 +2409,9 @@ ROLES_CANDIDATES = 5
 RANKINGS = [
     ("coding", "coding", None, "desc", "Highest coding index; ties go to the lower price."),
     ("reasoning", "overall", None, "desc", "Highest overall index; ties go to the lower price."),
-    ("coding_value", "coding", ROLES_VALUE_MIN, "price", f"Coding index of at least {ROLES_VALUE_MIN}, cheapest first."),
-    ("reasoning_value", "overall", ROLES_VALUE_MIN, "price", f"Overall index of at least {ROLES_VALUE_MIN}, cheapest first."),
-    ("cheap", "coding", ROLES_CHEAP_MIN, "price", f"Coding index of at least {ROLES_CHEAP_MIN}, cheapest first."),
+    ("coding_value", "coding", ROLES_VALUE_MIN, "price", f"Coding index of at least {ROLES_VALUE_MIN}, lowest value price first."),
+    ("reasoning_value", "overall", ROLES_VALUE_MIN, "price", f"Overall index of at least {ROLES_VALUE_MIN}, lowest value price first."),
+    ("cheap", "coding", ROLES_CHEAP_MIN, "price", f"Coding index of at least {ROLES_CHEAP_MIN}, lowest value price first."),
 ]
 PROFILES = {
     "quality": ("The strongest model per lane, whatever it costs.",
@@ -2398,19 +2433,28 @@ def roles_candidate(m, base):
         "index": {k: ix[k]["score"] for k in ("overall", "coding", "general")},
         "families": {k: ix[k]["families"] for k in ("overall", "coding", "general")},
         "price_blended_usd": m["price"]["blended_usd"],
+        "usd_per_solved": usd_per_solved(m["scores"]), "value_price_usd": m["value_price"],
         "page": m["page"] or f"{base}/overall/",
     }
 
 
+def value_prices(pool):
+    ratio = {m["id"]: usd_per_solved(m["scores"]) / m["price"]["blended_usd"] for m in pool if usd_per_solved(m["scores"]) and m["price"]["blended_usd"]}
+    mid = statistics.median(ratio.values()) if ratio else 1
+    return {m["id"]: round(m["price"]["blended_usd"] * math.sqrt(ratio.get(m["id"], mid) / mid), 4) for m in pool}
+
+
 def roles_doc(ov, base, generated):
-    pool = [m for m in ov["models"] if m["openrouter"] and m["price"]["blended_usd"] is not None]
+    pool = [m for m in ov["models"] if m["openrouter"] and m["price"]["blended_usd"] is not None and not m["replaced_by"]]
+    prices = value_prices(pool)
+    pool = [dict(m, value_price=prices[m["id"]]) for m in pool]
     rankings = {}
     for rid, key, floor, order, rule in RANKINGS:
         rows = [m for m in pool if m["indexes"][key]["score"] is not None and (floor is None or m["indexes"][key]["score"] >= floor)]
         if order == "desc":
             rows.sort(key=lambda m: (-m["indexes"][key]["score"], m["price"]["blended_usd"]))
         else:
-            rows.sort(key=lambda m: (m["price"]["blended_usd"], -m["indexes"][key]["score"]))
+            rows.sort(key=lambda m: (m["value_price"], -m["indexes"][key]["score"]))
         rankings[rid] = {"index": key, "rule": rule, "candidates": [roles_candidate(m, base) for m in rows[:ROLES_CANDIDATES]]}
     return {
         "schema": ROLES_SCHEMA,
@@ -2420,6 +2464,7 @@ def roles_doc(ov, base, generated):
         "scope": "Model roles for coding agents, picked from the cross-benchmark index (coding and overall percentiles) and OpenRouter list prices. Indexes are relative to the models listed on this site.",
         "refs": "ref is openrouter/<OpenRouter slug>, the form omp and opencode use for OpenRouter; canonical is the models.dev id when known.",
         "price": ov["method"]["price"],
+        "value_price": "value_price_usd = list price x sqrt(b / median b), where b = actual bill per solved Terminal-Bench 4.1 task / list price. The list price and the actual bill count equally. Without a bill it equals the list price.",
         "roles": ROLE_LANES,
         "rankings": rankings,
         "profiles": {name: {"description": d, "roles": r} for name, (d, r) in PROFILES.items()},
@@ -2437,11 +2482,14 @@ def overall_tip(doc, m, key):
     ix = m["indexes"]
     rows = [[label, f'{ix[k]["score"]:.1f} ({ix[k]["families"]} benchmarks)' if ix[k]["score"] is not None else f'- ({ix[k]["families"]})'] for k, label, _ in INDEXES]
     rows.append(["Price, in + 3 x out", fmt_price(m["price"]["blended_usd"]) + " per M"])
+    if usd_per_solved(m["scores"]):
+        rows.append(["Bill per solved task", f'{fmt_cost(usd_per_solved(m["scores"]))} (Terminal-Bench 4.1)'])
+    rows += [[f"Estimate: {f['short']}", f'from {m["scores"][f["id"]]["carried_from"]}'] for f in doc["families"] if (m["scores"].get(f["id"]) or {}).get("carried_from")]
     return rows
 
 
 def render_overall_chart(doc, key, label):
-    pts = [m for m in doc["models"] if m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0]
+    pts = [m for m in doc["models"] if not m["replaced_by"] and m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0]
     if len(pts) < 2:
         return ""
     for m in pts:
@@ -2480,7 +2528,9 @@ def render_overall_chart(doc, key, label):
     for m in sorted(pts, key=lambda m: m["id"] in front):
         x, y = pos(m)
         out.append(f'<circle class="pt {"pt-front" if m["id"] in front else "pt-dom"}" cx="{x:.1f}" cy="{y:.1f}" r="5"/>')
-    out.extend(place_labels(pts, pos, lambda m: m["id"] in front, (ml - 6, mt, W - 4, mt + ph)))
+    reach = {m["id"]: max((f["indexes"][key]["score"] for f in line if f["price"]["blended_usd"] <= m["price"]["blended_usd"]), default=0) for m in pts}
+    near = {m["id"] for m in pts if m["id"] not in front and m["indexes"][key]["score"] >= reach[m["id"]] - LABEL_REACH}
+    out.extend(place_fit_labels(pts, set(front) | near, pos, (ml - 6, mt, W - 4, mt + ph), near, [[pos(m) for m in line]]))
     for m in pts:
         x, y = pos(m)
         s = m["indexes"][key]["score"]
@@ -2514,6 +2564,7 @@ def overall_page(ctx, doc, archive):
     </figcaption>
     {chart}
   </figure>
+  <p class="fine">Names are shown for the frontier and, where there is room, for models within {LABEL_REACH} points of it. Point at any other dot to see its name. Models that a newer release replaces are only in the table.</p>
 </section>""")
     head = (
         '<th scope="col" class="text"><button type="button" class="sort" data-type="text">Model</button></th>'
@@ -2524,7 +2575,7 @@ def overall_page(ctx, doc, archive):
     body_rows = []
     for m in doc["models"]:
         name = f'<a class="mname" href="{model_url(m["id"])}">{esc(m["model"])}</a>' if m["page"] else f'<span class="mname">{esc(m["model"])}</span>'
-        tag = '<span class="tag tag-front">Pareto</span>' if m["pareto"]["overall"] else ""
+        tag = '<span class="tag tag-front">Pareto</span>' if m["pareto"]["overall"] else f'<span class="tag">Replaced by {esc(m["replaced_by"])}</span>' if m["replaced_by"] else ""
         cells = [f'<th scope="row" class="text" data-v="{esc(m["model"].lower())}"><div class="model">{name}<span class="vendor">{esc(vlabel(m["vendor"]))}</span></div><div class="tags">{tag}</div></th>']
         for key, _, _ in INDEXES:
             ix = m["indexes"][key]
@@ -2541,6 +2592,9 @@ def overall_page(ctx, doc, archive):
                 continue
             val = f'{s["value"]:.3f}' if s["unit"] == "f1" else f'{s["value"]:.0f}' if s["unit"] == "elo" else f'{s["value"]:.1f}'
             tip = f'{f["name"]} {s["version"] or ""}: {val}{"%" if s["unit"] == "percent" else ""}, percentile {s["percentile"]:.0f} of {s["group_n"]} models'
+            if s.get("carried_from"):
+                cells.append(f'<td class="num" data-v="{s["percentile"]:.1f}" title="{esc(tip)}, result of {esc(s["carried_from"])}"><span class="of">~{val} p{s["percentile"]:.0f}</span></td>')
+                continue
             cells.append(f'<td class="num" data-v="{s["percentile"]:.1f}" title="{esc(tip)}"><a href="{esc(s["source_url"])}" rel="noopener">{val}</a><span class="of"> p{s["percentile"]:.0f}</span></td>')
         body_rows.append(f'<tr>{"".join(cells)}</tr>')
     fam_rows = []
@@ -2584,11 +2638,11 @@ def overall_page(ctx, doc, archive):
   <h2>All models</h2>
   <div class="table-wrap"><table class="results overall"><caption class="sr-only">Index and per-benchmark scores per model</caption>
   <thead><tr>{head}</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>
-  <p class="fine">Index cells show the mean percentile and the number of benchmark families used in the mean. Benchmark cells show the published score, linked to its source, and the percentile of that score. Sorting a benchmark column sorts by percentile. Short names in the benchmark columns: {", ".join(f"{esc(f['short'])} = {esc(f['name'])}" for f in fams)}. Click a header to sort.</p>
+  <p class="fine">Index cells show the mean percentile and the number of benchmark families used in the mean. Benchmark cells show the published score, linked to its source, and the percentile of that score. A grey value with ~ is the result of the older model that this one replaces, used as an estimate. Sorting a benchmark column sorts by percentile. Short names in the benchmark columns: {", ".join(f"{esc(f['short'])} = {esc(f['name'])}" for f in fams)}. Click a header to sort.</p>
 </section>
 <section class="wrap block">
   <h2>How it is computed</h2>
-  <ul class="fine">{"".join(f"<li>{esc(doc['method'][k])}</li>" for k in ("percentile", "row_choice", "version_choice", "secfix", "price", "pareto"))}</ul>
+  <ul class="fine">{"".join(f"<li>{esc(doc['method'][k])}</li>" for k in ("percentile", "row_choice", "version_choice", "carried", "replaced_by", "secfix", "price", "pareto"))}</ul>
   <h3>Limits of the index</h3>
   <ul class="fine">{caveats}</ul>
   <h3>Benchmark families</h3>
@@ -2599,7 +2653,7 @@ def overall_page(ctx, doc, archive):
   <ul class="fine">{not_used}</ul>
 </section>"""
     by_id = {m["id"]: m for m in doc["models"]}
-    when = datetime.fromisoformat(doc["version"]).strftime("%b %Y") if doc["version"] else ""
+    when = datetime.fromisoformat(doc["version"][:10]).strftime("%b %Y") if doc["version"] else ""
     title = f"LLM index across benchmarks, with price: {len(scored)} models" + (f", {when}" if when else "")
     desc = f"A cross-benchmark percentile index for {len(doc['models'])} LLMs: security bug fixing, coding and reasoning leaderboards, OpenRouter prices and a Pareto frontier."
     if scored:
@@ -2614,7 +2668,7 @@ def overall_page(ctx, doc, archive):
     ds = dataset_ld(
         ctx, "Overall LLM index across benchmarks, with price",
         f'{doc["scope"]} {doc["method"]["percentile"]} Covers {len(doc["models"])} models, {len(scored)} with an index. {doc["license"]}',
-        "/overall/", doc["version"], files,
+        "/overall/", doc["version"][:10] if doc["version"] else None, files,
         ["overall index (mean percentile)", "coding index", "general index", "blended price, USD per million tokens", "Pareto frontier"],
         ["LLM leaderboard", "LLM benchmark index", "price performance", "Pareto frontier", "coding benchmarks", "model comparison"],
         "Each benchmark score is converted to a percentile among the listed models within one published table; the index is the mean percentile over at least two benchmark families.",
@@ -2653,10 +2707,19 @@ def fit_model_name(ctx, mid, name):
     return f'<span class="mname">{esc(name)}</span>'
 
 
-def place_fit_labels(pts, label_ids, pos, bounds):
+def place_fit_labels(pts, label_ids, pos, bounds, muted=(), lines=(), reserved=(), muted_cls="pt-label pt-label-dom"):
     x_min, y_min, x_max, y_max = bounds
     dots = {m["id"]: pos(m) for m in pts}
-    taken = []
+    taken = list(reserved)
+    on_line = [
+        (ax + (bx - ax) * k / 60, ay + (by - ay) * k / 60)
+        for line in lines
+        for (ax, ay), (bx, by) in zip(line, line[1:])
+        for k in range(61)
+    ]
+
+    def crosses(box):
+        return any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in on_line)
 
     def hits(box, own):
         for i, (cx, cy) in dots.items():
@@ -2664,37 +2727,92 @@ def place_fit_labels(pts, label_ids, pos, bounds):
                 return True
         return any(box[0] < o[2] and box[2] > o[0] and box[1] < o[3] and box[3] > o[1] for o in taken)
 
+    def nearest(box):
+        return min(dots, key=lambda i: math.hypot(max(box[0] - dots[i][0], 0, dots[i][0] - box[2]), max(box[1] - dots[i][1], 0, dots[i][1] - box[3])))
+
     out = []
     labelled = [m for m in pts if m["id"] in label_ids]
-    for m in sorted(labelled, key=lambda m: dots[m["id"]][1]):
+    for m in sorted(labelled, key=lambda m: (m["id"] in muted, dots[m["id"]][1])):
         cx, cy = dots[m["id"]]
-        w = len(m["name"]) * 7.0
+        w = len(m["name"]) * (6.0 if m["id"] in muted else 7.0)
         h = 12
-        for tx, ty, anchor in (
-            (cx + 9, cy - 7, "start"),
-            (cx + 9, cy + 15, "start"),
-            (cx - 9, cy - 7, "end"),
-            (cx - 9, cy + 15, "end"),
-            (cx, cy - 11, "middle"),
-            (cx, cy + 20, "middle"),
-            (cx + 9, cy - 21, "start"),
-            (cx + 9, cy + 29, "start"),
-            (cx - 9, cy - 21, "end"),
-            (cx - 9, cy + 29, "end"),
-        ):
+        spots = [
+            (cx + dx, cy + dy, anchor)
+            for up, down in ((-7, 15), (-21, 29), (-35, 43))
+            for dx, anchor in ((9, "start"), (-9, "end"), (0, "middle"))
+            for dy in ((up, down) if dx else (up - 4, down + 5))
+        ]
+        free = []
+        for i, (tx, ty, anchor) in enumerate(spots[:12] if m["id"] in muted else spots):
             x0 = tx if anchor == "start" else tx - w if anchor == "end" else tx - w / 2
             box = (x0, ty - h + 2, x0 + w, ty + 3)
-            if box[0] < x_min or box[2] > x_max or box[1] < y_min - 8 or box[3] > y_max:
+            if box[0] < x_min or box[2] > x_max or box[1] < y_min - 8 or box[3] > y_max or hits(box, m["id"]):
                 continue
-            if hits(box, m["id"]):
+            stray = nearest(box) != m["id"]
+            if m["id"] in muted and (stray or crosses(box)):
                 continue
+            free.append((i // 6 * 2 + 3 * crosses(box) + 4 * stray, tx, ty, anchor, box))
+        if free:
+            _, tx, ty, anchor, box = min(free, key=lambda f: f[0])
             taken.append(box)
-            out.append(f'<text class="pt-label" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{esc(m["name"])}</text>')
-            break
+            cls = muted_cls if m["id"] in muted else "pt-label"
+            out.append(f'<text class="{cls}" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{esc(m["name"])}</text>')
     return out
 
 
-def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None):
+def line_tag(line, text, below, cls):
+    if len(line) < 2:
+        return [], []
+    (ax, ay), (bx, by) = max(zip(line, line[1:]), key=lambda s: math.dist(*s))
+    w, cx, cy = len(text) * 6.4 + 14, (ax + bx) / 2, (ay + by) / 2 + (20 if below else -20)
+    box = (cx - w / 2, cy - 9, cx + w / 2, cy + 9)
+    return [
+        f'<rect class="line-tag {cls}" x="{box[0]:.1f}" y="{box[1]:.1f}" width="{w:.1f}" height="18" rx="9"/>'
+        f'<text class="line-tag-text" x="{cx:.1f}" y="{cy + 4:.1f}" text-anchor="middle">{esc(text)}</text>'
+    ], [(box[0] - 6, box[1] - 2, box[2] + 6, box[3] + 2)]
+
+
+def short_day(d):
+    return datetime.fromisoformat(d[:10]).strftime("%-d %b")
+
+
+def fit_previous(ctx, fit, role=None):
+    prev = ctx.get("fit_previous")
+    if not prev or not fit.get("aa_index_version") or prev.get("aa_index_version") == fit["aa_index_version"]:
+        return None
+    chart = prev["roles"].get(role) if role else prev["chart"]
+    if not chart:
+        return None
+    by_id = {p["id"]: p for p in chart["points"]}
+    front = [by_id[i] for i in chart["frontier"] if i in by_id and by_id[i].get("cost_per_task_usd")]
+    if len(front) < 2:
+        return None
+    return {"version": prev["aa_index_version"], "date": prev["catalog_generated_at"][:10], "current": fit["aa_index_version"], "current_date": fit["catalog_generated_at"][:10], "points": front}
+
+
+def fit_legend(prev):
+    line = '<svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>'
+    old = '<svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line-prev"/><circle cx="11" cy="5" r="3.5" class="key-prev"/></svg>'
+    items = [f"{line}Frontier"]
+    items.append('<svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Other models')
+    items.append('<svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick')
+    now = " ".join(f'<span class="legend-item">{i}</span>' for i in items)
+    if not prev:
+        return f'<span class="legend">{now}</span>'
+    return (
+        f'<span class="legend legend-split"><span class="legend-group"><b>New: AA v{esc(prev["current"])}, {short_day(prev["current_date"])}</b> {now}</span>'
+        f'<label class="legend-group legend-prev"><input type="checkbox" class="prev-toggle" checked><b>Old: AA v{esc(prev["version"])}, {short_day(prev["date"])}</b> <span class="legend-item">{old}Frontier</span></label></span>'
+    )
+
+
+def fit_previous_note(prev):
+    if not prev:
+        return ""
+    return (f'<p class="fine">Two versions of the AA Intelligence Index are on the chart. Blue solid line and filled points: v{esc(prev["current"])}, {esc(prev["current_date"])}. Orange dashed line and hollow points: v{esc(prev["version"])}, {esc(prev["date"])}, with the prices of that day. Untick "Old" to hide the old version. '
+            f'AA changed the tests between the versions, so compare a model only with models on the line of the same version. AA has not published v{esc(prev["current"])} scores for some older models; they appear only on the orange line.</p>')
+
+
+def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None, prev=None):
     pts = [
         p for p in points
         if p.get("intelligence") is not None
@@ -2708,9 +2826,10 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None)
     W, H = 820, 420
     ml, mr, mt, mb = 58, 30, 24, 56
     pw, ph = W - ml - mr, H - mt - mb
-    xs = [p["cost_per_task_usd"] for p in pts]
-    lo, hi = min(xs) / 1.6, max(xs) * 1.6
-    ymax = min(100, max(40, math.ceil((max(p["intelligence"] for p in pts) + 4) / 10) * 10))
+    old = [dict(p, id="prev:" + p["id"]) for p in prev["points"]] if prev else []
+    xs = [p["cost_per_task_usd"] for p in pts + old]
+    lo, hi = min(xs) / 4, max(xs) * 1.6
+    ymax = min(100, max(40, math.ceil((max(p["intelligence"] for p in pts + old) + 4) / 10) * 10))
 
     def X(v):
         return ml + (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * pw
@@ -2750,6 +2869,12 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None)
         )
         out.append(f'<polygon class="frontier-area" points="{area}" fill="url(#{cid}-grad)"/>')
         out.append(f'<polyline class="frontier" points="{poly}"/>')
+    if old:
+        old.sort(key=lambda p: p["cost_per_task_usd"])
+        out.append('<g class="prev-layer">')
+        out.append('<polyline class="frontier frontier-prev" points="' + " ".join(f"{pos(p)[0]:.1f},{pos(p)[1]:.1f}" for p in old) + '"/>')
+        out.extend(f'<circle class="pt pt-prev" cx="{pos(p)[0]:.1f}" cy="{pos(p)[1]:.1f}" r="4"/>' for p in old)
+        out.append("</g>")
 
     def order(p):
         if p["id"] in picks:
@@ -2771,7 +2896,19 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None)
         out.append(f'<circle class="{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>')
 
     label_ids = front | picks
-    out.extend(place_fit_labels(pts, label_ids, pos, (ml - 6, mt, W - 4, mt + ph)))
+    prev_ids = {p["id"] for p in old}
+    front_line, old_line = [pos(p) for p in front_pts], [pos(p) for p in old]
+    tag, box = line_tag(front_line, f'AA v{prev["current"]}', True, "line-tag-now") if old else ([], [])
+    old_tag, old_box = line_tag(old_line, f'AA v{prev["version"]}', False, "line-tag-prev") if old else ([], [])
+    labels = place_fit_labels(pts + old, label_ids | prev_ids, pos, (ml - 6, mt, W - 4, mt + ph), prev_ids, [front_line, old_line], box + old_box, "pt-label pt-label-prev")
+    out.extend(tag + [x for x in labels if "pt-label-prev" not in x])
+    out.append('<g class="prev-layer">' + "".join(old_tag + [x for x in labels if "pt-label-prev" in x]) + "</g>")
+
+    for p in old:
+        x, y = pos(p)
+        rows = [["Intelligence", f'{p["intelligence"]:.1f} (AA index v{prev["version"]})'], ["Cost per task", f'{fmt_cost(p["cost_per_task_usd"])}  ({COST_SOURCE_LABELS.get(p.get("cost_source"), "-")})'], ["Snapshot", prev["date"]], ["Effort", p.get("effort") or "default"]]
+        aria = f'{p["name"]}, AA index v{prev["version"]}: intelligence {p["intelligence"]:.1f}, cost {fmt_cost(p["cost_per_task_usd"])} per task'
+        out.append(f'<circle class="hit prev-layer" cx="{x:.1f}" cy="{y:.1f}" r="9" tabindex="0" aria-label="{esc(aria)}" {tip_attr(p["name"] + "  ·  v" + prev["version"], rows)}/>')
 
     for p in pts:
         x, y = pos(p)
@@ -2842,15 +2979,16 @@ def fit_role_meta(role):
     return "".join(f"<li>{esc(b)}</li>" for b in bits)
 
 
-def render_fit_role_panel(ctx, role):
+def render_fit_role_panel(ctx, fit, role):
     name = role["name"]
     pick = role.get("pick")
     points = role["chart"]["points"]
     frontier = role["chart"]["frontier"]
     pick_ids = [pick["id"]] if pick else []
+    prev = fit_previous(ctx, fit, name)
     chart = render_fit_chart(
         f"fit-{name}", points, frontier, pick_ids,
-        f'AA Intelligence Index against cost per task, {name} role', role_name=name,
+        f'AA Intelligence Index against cost per task, {name} role', role_name=name, prev=prev,
     )
     blurb = (
         f'{role["description"]}. The chart plots eligible models that have an AA Intelligence Index. The line connects the models on the '
@@ -2922,10 +3060,11 @@ def render_fit_role_panel(ctx, role):
   <figure class="chart fit-chart-wrap">
     <figcaption>
       <span class="chart-title">Intelligence vs cost per task · {esc(name)}</span>
-      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated <svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick</span>
+      {fit_legend(prev)}
     </figcaption>
     {chart}
   </figure>
+  {fit_previous_note(prev)}
   <div class="fit-role-grid">
     {pick_html}
     {pareto_table}
@@ -2938,9 +3077,10 @@ def render_fit_global_panel(ctx, fit):
     points = chart_doc["points"]
     frontier = chart_doc["frontier"]
     pick_ids = [p["id"] for p in points if p.get("roles_pick")]
+    prev = fit_previous(ctx, fit)
     chart = render_fit_chart(
         "fit-all", points, frontier, pick_ids,
-        "AA Intelligence Index against cost per task, all models",
+        "AA Intelligence Index against cost per task, all models", prev=prev,
     )
     by_id = {p["id"]: p for p in points}
     rows = []
@@ -2966,7 +3106,7 @@ def render_fit_global_panel(ctx, fit):
     if rows:
         table = f"""
 <div class="fit-pareto-wrap">
-  <h3 class="fit-h3">Intelligence–cost frontier <span class="of">{len(rows)} models</span></h3>
+  <h3 class="fit-h3">Intelligence-cost frontier <span class="of">{len(rows)} models{f", AA v{esc(fit['aa_index_version'])}" if fit.get("aa_index_version") else ""}</span></h3>
   <div class="table-wrap"><table class="mini fit-pareto"><caption class="sr-only">Models on the intelligence-cost frontier</caption>
   <thead><tr><th scope="col">Model</th><th scope="col" class="num">Intelligence</th><th scope="col" class="num">Cost/task</th><th scope="col" class="num">Blended $/M</th><th scope="col">Effort</th><th scope="col">Cost source</th><th scope="col">Picked for</th></tr></thead>
   <tbody>{"".join(rows)}</tbody></table></div>
@@ -2977,10 +3117,11 @@ def render_fit_global_panel(ctx, fit):
   <figure class="chart fit-chart-wrap">
     <figcaption>
       <span class="chart-title">Intelligence vs cost per task · all models</span>
-      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated <svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick</span>
+      {fit_legend(prev)}
     </figcaption>
     {chart}
   </figure>
+  {fit_previous_note(prev)}
   {table}
 </section>"""
 
@@ -3079,6 +3220,8 @@ def render_uncensored_section(ctx, fit):
 
 
 def roles_page(ctx, fit):
+    prev_path = DATA / "fit-previous.json"
+    ctx["fit_previous"] = json.loads(prev_path.read_text()) if prev_path.exists() else None
     roles = fit.get("roles", [])
     chart_doc = fit.get("chart", {})
     points = chart_doc.get("points", [])
@@ -3094,7 +3237,7 @@ def roles_page(ctx, fit):
             f'<button type="button" role="tab" id="tab-{esc(name)}" aria-controls="run-{esc(name)}" '
             f'aria-selected="false" data-run="{esc(name)}">{esc(name)}<span class="tab-n">{n}</span></button>'
         )
-        panels.append(render_fit_role_panel(ctx, role))
+        panels.append(render_fit_role_panel(ctx, fit, role))
 
     method = fit.get("method", {})
     unc = fit.get("uncensored") or {}
