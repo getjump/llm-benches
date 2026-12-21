@@ -1,7 +1,7 @@
 {
- "version": "2026-12-04",
- "collected": "2026-12-04",
- "note": "Collected from public leaderboards on 2026-12-04. Third-party numbers stay under their publishers' terms; every row links its source.",
+ "version": "2026-12-21.2",
+ "collected": "2026-12-21",
+ "note": "Live tables (Terminal-Bench 4.1, Vals Terminal-Bench 4.0, Epoch GPQA Diamond, LMArena Text) collected on 2026-12-21 by scripts/refresh_scores.py; archived tables (Terminal-Bench 4.0, Vals 2.1 and 2.0, Vals SWE-bench Verified) collected on 2026-12-04. Third-party numbers stay under their publishers' terms; every row links its source.",
  "families": [
   {
    "id": "terminal-bench",
@@ -41,7 +41,7 @@
    "versions": [
     "Epoch"
    ],
-   "note": "Epoch AI's own runs, no tools, pass@1 mean; the best reasoning setting per model counts."
+   "note": "Epoch AI runs. No tools. The score is the pass@1 mean. The best reasoning setting per model counts."
   },
   {
    "id": "lmarena-text",
@@ -51,7 +51,7 @@
    "unit": "elo",
    "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "versions": [
-    "2026-11-22"
+    "2026-12-18"
    ],
    "note": "Overall text rating with style control (the arena's default view), from LMArena's published dataset."
   }
@@ -101,12 +101,12 @@
   {
    "name": "Humanity's Last Exam",
    "url": "https://labs.scale.com/leaderboard/humanitys_last_exam",
-   "reason": "The Scale leaderboard terms allow use for internal purposes only. Other republishable copies cover 3 of these models, fewer than a version needs."
+   "reason": "The Scale leaderboard terms allow internal use only. Other copies that allow republication cover 3 of these models. A version needs at least 5 models."
   },
   {
    "name": "SWE-bench Pro",
    "url": "https://labs.scale.com/leaderboard/swe_bench_pro_public",
-   "reason": "Scale's public board has none of these models yet. The other numbers are vendor-reported, each on its own scaffold."
+   "reason": "The Scale public board has none of these models. The other published numbers are vendor-reported. Each vendor uses its own harness and settings."
   },
   {
    "name": "Aider Polyglot",
@@ -124,8 +124,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.67; Epoch version id Ergo; hub page https://epoch.ai/benchmarks/gpqa-diamond. Epoch lists it as \"Ergo\" (Amazon)."
+   "published": "2026-12-01",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.67; Epoch version id Ergo; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Claude Fable 5.2",
@@ -136,8 +136,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-11-06",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.63; Epoch version id claude-fable-5-2_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-11-09",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.63; Epoch version id claude-fable-5-2_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Claude Haiku 5.5",
@@ -148,8 +148,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-10-09",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.98; Epoch version id claude-haiku-5-5_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-10-07",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.98; Epoch version id claude-haiku-5-5_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Claude Opus 5.5",
@@ -161,7 +161,7 @@
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
    "published": "2026-09-22",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.94; Epoch version id claude-opus-5-5_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.94; Epoch version id claude-opus-5-5_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Claude Sonnet 5.5",
@@ -172,8 +172,44 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-09-29",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.37; Epoch version id claude-sonnet-5-5_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-09-28",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.37; Epoch version id claude-sonnet-5-5_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "DeepSeek V4 Pro",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort high; no tools; pass@1 mean",
+   "score": 90.91,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-04-24",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.05; Epoch version id deepseek-v4-pro_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "DeepSeek V4 Pro",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 89.65,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-04-24",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.75; Epoch version id deepseek-v4-pro_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "DeepSeek V4 Pro",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort none; no tools; pass@1 mean",
+   "score": 73.23,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-04-24",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 3.15; Epoch version id deepseek-v4-pro_none; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "DeepSeek V4 Pro 0813",
@@ -184,8 +220,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-18",
-   "notes": "Listed by the source for this model, mapped from 'DeepSeek V4 Pro'. Source label: 0813. Epoch AI own run (file gpqa_diamond.csv); stderr 1.52; Epoch version id deepseek-v4-pro-0813_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-08-13",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.52; Epoch version id deepseek-v4-pro-0813_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "DeepSeek V4.1 Flash",
@@ -196,8 +232,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-10-09",
-   "notes": "Source label: 2026-09-09. Epoch AI own run (file gpqa_diamond.csv); stderr 1.73; Epoch version id deepseek-v4.1-flash_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-09-09",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.73; Epoch version id deepseek-v4.1-flash_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "DeepSeek V4.1 Flash 1017",
@@ -208,104 +244,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-10-19",
-   "notes": "Listed by the source for this model, mapped from 'DeepSeek V4.1 Flash'. Source label: 1017 update. Epoch AI own run (file gpqa_diamond.csv); stderr 1.57; Epoch version id deepseek-v4.1-flash-1017_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GLM 5.3",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 90.91,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-08-24",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.59; Epoch version id glm-5.3_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GLM 5.3 Flash",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 90.15,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-08-26",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.72; Epoch version id glm-5.3-flash_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GLM 5.4",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 90.53,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-12-03",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.76; Epoch version id glm-5.4_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GPT-6 Luna",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 90.47,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-09-22",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.85; Epoch version id gpt-6-luna_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GPT-6.1 Sol",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 95.39,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-09-29",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.38; Epoch version id gpt-6.1-sol_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GPT-6.1 Terra",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 94.32,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-10-26",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.49; Epoch version id gpt-6.1-terra_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GPT-6.2 Astra",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 96.84,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-10-27",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.23; Epoch version id gpt-6.2-astra_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
-  },
-  {
-   "model": "GPT-6.2 Sol",
-   "bench": "gpqa-diamond",
-   "version": "Epoch",
-   "variant": "effort max; no tools; pass@1 mean",
-   "score": 96.21,
-   "unit": "percent",
-   "source_url": "https://epoch.ai/data/benchmark_data.zip",
-   "source_kind": "independent-eval",
-   "published": "2026-11-27",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.33; Epoch version id gpt-6.2-sol_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-10-17",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.57; Epoch version id deepseek-v4.1-flash-1017_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Gemini 3.8 Flash",
@@ -317,7 +257,7 @@
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
    "published": "2026-09-02",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.4; Epoch version id gemini-3.8-flash_high; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.40; Epoch version id gemini-3.8-flash_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Gemini 4 Argon",
@@ -329,7 +269,7 @@
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
    "published": "2026-10-13",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.19; Epoch version id gemini-4-argon_high; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.19; Epoch version id gemini-4-argon_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Gemini 4 Carbon",
@@ -340,8 +280,20 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-11-02",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.21; Epoch version id gemini-4-carbon_high; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-11-10",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.21; Epoch version id gemini-4-carbon_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "Gemini 4 Hydrogen",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort xhigh; no tools; pass@1 mean",
+   "score": 96.78,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-11-12",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.17; Epoch version id gemini-4-hydrogen_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Gemini 4 Neon",
@@ -352,8 +304,116 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-11-19",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.29; Epoch version id gemini-4-neon_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-11-18",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.29; Epoch version id gemini-4-neon_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GLM 5.3",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 90.91,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-08-14",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.59; Epoch version id glm-5.3_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GLM 5.3 Flash",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 90.15,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-08-20",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.72; Epoch version id glm-5.3-flash_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GLM 5.4",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 90.53,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-11-23",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.76; Epoch version id glm-5.4_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GPT-6 Luna",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 90.47,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-09-22",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.85; Epoch version id gpt-6-luna_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GPT-6.1 Sol",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 95.39,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-09-29",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.38; Epoch version id gpt-6.1-sol_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GPT-6.1 Terra",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 94.32,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-10-26",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.49; Epoch version id gpt-6.1-terra_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GPT-6.2 Astra",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 96.84,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-11-17",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.23; Epoch version id gpt-6.2-astra_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GPT-6.2 Sol",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 96.21,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-11-17",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.33; Epoch version id gpt-6.2-sol_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "GPT-6.3 Astra",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 96.53,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-12-11",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.25; Epoch version id gpt-6.3-astra_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Grok 4.3",
@@ -364,8 +424,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-06-17",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.96; Epoch version id grok-4.3_high; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-04-17",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.96; Epoch version id grok-4.3_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Grok 4.7",
@@ -376,8 +436,20 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-09-22",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.55; Epoch version id grok-4.7_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-09-21",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.55; Epoch version id grok-4.7_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "Hy4",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort high; no tools; pass@1 mean",
+   "score": 91.29,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-11-04",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.73; Epoch version id hy4-fp8-modal_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Kimi K2.7 Code",
@@ -388,8 +460,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-07",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.33; Epoch version id kimi-k2.7-code; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-06-12",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.33; Epoch version id kimi-k2.7-code; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Kimi K3",
@@ -401,7 +473,7 @@
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
    "published": "2026-07-16",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.49; Epoch version id kimi-k3_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.49; Epoch version id kimi-k3_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Kimi K3",
@@ -412,8 +484,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-07",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.94; Epoch version id kimi-k3_high; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-07-16",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.94; Epoch version id kimi-k3_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Kimi K3",
@@ -424,8 +496,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-07",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.55; Epoch version id kimi-k3_low; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-07-16",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.55; Epoch version id kimi-k3_low; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Kimi K3.1 Pro",
@@ -436,8 +508,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-11-06",
-   "notes": "Source label: served via Together. Epoch AI own run (file gpqa_diamond.csv); stderr 1.44; Epoch version id kimi-k3.1-pro-together_max; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-10-23",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.44; Epoch version id kimi-k3.1-pro-together_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "MiniMax M3",
@@ -448,8 +520,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-10",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.05; Epoch version id MiniMax-M3; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-06-01",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.05; Epoch version id MiniMax-M3; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "MiniMax M3",
@@ -460,8 +532,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-10",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.78; Epoch version id MiniMax-M3_none; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-06-01",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.78; Epoch version id MiniMax-M3_none; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Mistral Large 4",
@@ -472,8 +544,20 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-10-12",
-   "notes": "Source label: 2026-10-06. Epoch AI own run (file gpqa_diamond.csv); stderr 1.93; Epoch version id mistral-large-4-0_high; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-10-06",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.93; Epoch version id mistral-large-4-0_high; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "Muse Ember 1.1",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort max; no tools; pass@1 mean",
+   "score": 92.3,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-12-08",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.61; Epoch version id muse-ember-1.1_max; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Qwen3.7 Flash",
@@ -484,8 +568,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-07",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.72; Epoch version id qwen3.7-flash; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-07-27",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.72; Epoch version id qwen3.7-flash; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Qwen3.7 Flash",
@@ -496,8 +580,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-08-07",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.81; Epoch version id qwen3.7-flash_none; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-07-27",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 2.81; Epoch version id qwen3.7-flash_none; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Qwen3.8 Max",
@@ -508,8 +592,8 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-09-02",
-   "notes": "Source label: 0902. Epoch AI own run (file gpqa_diamond.csv); stderr 1.72; Epoch version id qwen3.8-max-0902_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-09-01",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.72; Epoch version id qwen3.8-max-0902_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Qwen4 Max",
@@ -520,344 +604,404 @@
    "unit": "percent",
    "source_url": "https://epoch.ai/data/benchmark_data.zip",
    "source_kind": "independent-eval",
-   "published": "2026-11-20",
-   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.58; Epoch version id qwen4-max_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond."
+   "published": "2026-11-16",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.58; Epoch version id qwen4-max_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "Claude Fable 5.2",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1502.2,
+   "score": 1506.6,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Claude Fable 5.2 (Max)\"; 95% CI 1493.8-1510.6; votes 5842; rank 8; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"Claude Fable 5.2 (Max)\"; 95% CI 1499.5-1513.6; votes 10305; rank 6; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Claude Haiku 5.5",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1421.1,
+   "score": 1422.3,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Claude Haiku 5.5 (High)\"; 95% CI 1415.4-1426.8; votes 18415; rank 139; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"Claude Haiku 5.5 (High)\"; 95% CI 1417.1-1427.5; votes 26410; rank 140; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Claude Opus 5.5",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1507.0,
+   "score": 1503.7,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Claude Opus 5.5 (High)\"; 95% CI 1501.4-1512.7; votes 18959; rank 5; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"Claude Opus 5.5 (High)\"; 95% CI 1498.5-1509.0; votes 24236; rank 8; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Claude Sonnet 5.5",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1473.0,
+   "score": 1473.2,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Claude Sonnet 5.5 (xHigh)\"; 95% CI 1467.3-1478.6; votes 17616; rank 49; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"Claude Sonnet 5.5 (xHigh)\"; 95% CI 1467.9-1478.4; votes 22883; rank 51; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "DeepSeek V4 Pro",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1458.5,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"DeepSeek-V4-Pro\"; 95% CI 1454.6-1462.4; votes 56434; rank 73; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "DeepSeek V4 Pro 0813",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1463.8,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"DeepSeek-V4-Pro (High, 20260813)\"; 95% CI 1457.1-1470.5; votes 9462; rank 66; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Gemini 3.8 Flash",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1496.0,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Gemini 3.8 Flash (High)\"; 95% CI 1492.4-1499.7; votes 108650; rank 14; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Gemini 4 Argon",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1522.7,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Gemini 4 Argon (High)\"; 95% CI 1518.1-1527.2; votes 44564; rank 3; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Gemini 4 Carbon",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1527.0,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Gemini 4 Carbon (High)\"; 95% CI 1520.4-1533.6; votes 12069; rank 2; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Gemini 4 Hydrogen",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1494.5,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Gemini 4 Hydrogen (xHigh)\"; 95% CI 1488.2-1500.8; votes 12936; rank 16; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Gemini 4 Neon",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1513.5,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Gemini 4 Neon (xHigh)\"; 95% CI 1507.2-1519.9; votes 13829; rank 4; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Gemini Helium",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1495.5,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Gemini Helium (xHigh)\"; 95% CI 1486.0-1505.1; votes 5582; rank 15; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GLM 5.3",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1482.3,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GLM-5.3 (Max)\"; 95% CI 1478.0-1486.6; votes 42595; rank 31; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GLM 5.3 Flash",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1473.8,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GLM-5.3-Flash\"; 95% CI 1469.8-1477.8; votes 72155; rank 47; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GPT-6 Luna",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1440.8,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GPT-6 Luna (Max)\"; 95% CI 1437.2-1444.4; votes 151642; rank 107; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GPT-6.1 Sol",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1481.8,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GPT-6.1 Sol (Max)\"; 95% CI 1476.4-1487.3; votes 21387; rank 33; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GPT-6.1 Terra",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1474.5,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GPT-6.1 Terra (Max)\"; 95% CI 1467.9-1481.1; votes 15497; rank 45; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GPT-6.2 Astra",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1460.7,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GPT-6.2 Astra (Max)\"; 95% CI 1455.1-1466.4; votes 21194; rank 69; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GPT-6.2 Sol",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1464.6,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GPT-6.2 Sol (Max)\"; 95% CI 1459.0-1470.1; votes 23171; rank 65; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "GPT-6.3 Astra",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1549.6,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"GPT-6.3 Astra (Max)\"; 95% CI 1538.6-1560.7; votes 4143; rank 1; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Grok 4.3",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1441.7,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Grok 4.3\"; 95% CI 1438.0-1445.3; votes 69660; rank 104; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Grok 4.7",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1441.7,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Grok 4.7 (xHigh)\"; 95% CI 1437.0-1446.4; votes 33993; rank 103; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Kimi K3",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1488.0,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Kimi K3 (Max)\"; 95% CI 1484.0-1492.0; votes 51763; rank 24; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Kimi K3.1 Pro",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1484.5,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Kimi K3.1 Pro (Max)\"; 95% CI 1478.1-1490.9; votes 13832; rank 28; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "MiMo V2.6 Pro",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1480.0,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"MiMo-V2.6-Pro\"; 95% CI 1470.5-1489.5; votes 4024; rank 35; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "MiniMax M3",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1432.6,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"MiniMax-M3\"; 95% CI 1429.1-1436.1; votes 85132; rank 122; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "MiniMax M4",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
    "score": 1458.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"DeepSeek-V4-Pro\"; 95% CI 1454.1-1461.9; votes 56644; rank 71; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall. Arena lists plain \"DeepSeek-V4-Pro\" and a dated \"(High, 20260813)\" row separately."
-  },
-  {
-   "model": "DeepSeek V4 Pro 0813",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1463.6,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Listed by the source for this model, mapped from 'DeepSeek V4 Pro'. Arena label \"DeepSeek-V4-Pro (High, 20260813)\"; 95% CI 1456.9-1470.3; votes 9529; rank 65; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall. Arena lists plain \"DeepSeek-V4-Pro\" and a dated \"(High, 20260813)\" row separately."
-  },
-  {
-   "model": "DeepSeek V4.1 Flash",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1474.4,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"DeepSeek-V4.1-Flash-20260910 (Max)\"; 95% CI 1468.2-1480.5; votes 13471; rank 43; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "GLM 5.3",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1481.1,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"GLM-5.3 (Max)\"; 95% CI 1476.6-1485.7; votes 35486; rank 33; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "GLM 5.3 Flash",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1475.8,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"GLM-5.3-Flash\"; 95% CI 1471.5-1480.1; votes 57426; rank 37; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "GPT-6 Luna",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1443.0,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"GPT-6 Luna (Max)\"; 95% CI 1439.0-1447.0; votes 120692; rank 99; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "GPT-6.1 Sol",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1481.9,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"GPT-6.1 Sol (Max)\"; 95% CI 1476.1-1487.7; votes 16525; rank 29; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "GPT-6.1 Terra",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1473.9,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"GPT-6.1 Terra (Max)\"; 95% CI 1466.3-1481.5; votes 9100; rank 45; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "GPT-6.2 Astra",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1466.7,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"GPT-6.2 Astra (Max)\"; 95% CI 1458.0-1475.3; votes 5268; rank 57; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "GPT-6.2 Sol",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1463.7,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"GPT-6.2 Sol (Max)\"; 95% CI 1455.2-1472.2; votes 5526; rank 64; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Gemini 3.8 Flash",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1498.0,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Gemini 3.8 Flash (High)\"; 95% CI 1494.0-1502.0; votes 76031; rank 11; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Gemini 4 Argon",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1519.8,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Gemini 4 Argon (High)\"; 95% CI 1514.8-1524.8; votes 28856; rank 2; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Gemini 4 Carbon",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1526.5,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Gemini 4 Carbon (High)\"; 95% CI 1516.9-1536.2; votes 4255; rank 1; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Gemini 4 Neon",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1512.2,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Gemini 4 Neon (High)\"; 95% CI 1503.8-1520.7; votes 5611; rank 3; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Grok 4.3",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1441.6,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Grok 4.3\"; 95% CI 1437.9-1445.2; votes 69922; rank 102; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Grok 4.7",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1443.8,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Grok 4.7 (xHigh)\"; 95% CI 1438.8-1448.9; votes 26362; rank 97; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Kimi K3",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1487.9,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Kimi K3 (Max)\"; 95% CI 1483.7-1492.1; votes 45111; rank 22; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "Kimi K3.1 Pro",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1483.1,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Kimi K3.1 Pro (Max)\"; 95% CI 1475.2-1490.9; votes 7378; rank 27; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "MiMo V2.6 Pro",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1481.3,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"MiMo-V2.6-Pro\"; 95% CI 1471.8-1490.7; votes 4047; rank 31; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
-  },
-  {
-   "model": "MiniMax M3",
-   "bench": "lmarena-text",
-   "version": "2026-11-22",
-   "variant": "style control (arena default view)",
-   "score": 1434.1,
-   "unit": "elo",
-   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"MiniMax-M3\"; 95% CI 1430.6-1437.7; votes 77768; rank 115; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"MiniMax-M4\"; 95% CI 1446.8-1469.1; votes 3336; rank 75; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Mistral Large 4",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1423.5,
+   "score": 1422.6,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Mistral Large 4\"; 95% CI 1416.4-1430.6; votes 10705; rank 133; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"Mistral Large 4\"; 95% CI 1416.5-1428.7; votes 18556; rank 139; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Muse Ember",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1476.1,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Muse Ember 1.0 (Max)\"; 95% CI 1469.6-1482.6; votes 13308; rank 40; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Muse Spark 1.3",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1497.8,
+   "score": 1497.4,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Muse Spark 1.3 (Max)\"; 95% CI 1493.0-1502.6; votes 31093; rank 12; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"Muse Spark 1.3 (Max)\"; 95% CI 1492.9-1501.9; votes 38714; rank 12; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+  },
+  {
+   "model": "Muse Wonder",
+   "bench": "lmarena-text",
+   "version": "2026-12-18",
+   "variant": "style control (arena default view)",
+   "score": 1513.2,
+   "unit": "elo",
+   "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Arena label \"Muse Wonder (Max)\"; 95% CI 1508.0-1518.4; votes 24740; rank 5; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Nemotron 3.5 Super VL",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1414.8,
+   "score": 1415.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Listed by the source for this model, mapped from 'Nemotron 3.5 Super'. Arena label \"NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)\"; 95% CI 1405.2-1424.4; votes 4036; rank 149; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall. NAME MISMATCH RISK: arena entry is the VL variant."
+   "published": "2026-12-18",
+   "notes": "Arena label \"NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)\"; 95% CI 1405.3-1424.6; votes 3998; rank 152; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Nova 2 Lite",
    "bench": "lmarena-text",
-   "version": "2026-11-22",
+   "version": "2026-12-18",
    "variant": "style control (arena default view)",
-   "score": 1334.7,
+   "score": 1334.8,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-11-22",
-   "notes": "Arena label \"Amazon Nova 2 Lite\"; 95% CI 1328.6-1340.8; votes 12333; rank 254; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-18",
+   "notes": "Arena label \"Amazon Nova 2 Lite\"; 95% CI 1328.7-1340.9; votes 12310; rank 258; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "DeepSeek V4 Pro 0813",
@@ -870,6 +1014,18 @@
    "source_kind": "independent-eval",
    "published": "2026-09-01",
    "notes": "Listed by the source for this model, mapped from 'DeepSeek V4 Pro'. Source label: 0813. vals.ai independent run, archived board (no new models after 2026-09-01); 500-task Verified set; bash-only mini-SWE-agent; reasoning setting not shown on page; vals lists snapshot 'DeepSeek V4 Pro 0813' (released 2026-08-13; model page: reasoning effort max); HF card row is the earlier V4-Pro checkpoint"
+  },
+  {
+   "model": "Gemini 3.8 Flash",
+   "bench": "swe-bench-verified",
+   "version": "Vals",
+   "variant": "mini-SWE-agent (bash-only)",
+   "score": 80.0,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/swebench",
+   "source_kind": "independent-eval",
+   "published": "2026-09-01",
+   "notes": "vals.ai independent run, archived board (no new models after 2026-09-01); 500-task Verified set; bash-only mini-SWE-agent; reasoning setting not shown on page"
   },
   {
    "model": "GLM 5.3",
@@ -889,18 +1045,6 @@
    "version": "Vals",
    "variant": "mini-SWE-agent (bash-only)",
    "score": 92.0,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/swebench",
-   "source_kind": "independent-eval",
-   "published": "2026-09-01",
-   "notes": "vals.ai independent run, archived board (no new models after 2026-09-01); 500-task Verified set; bash-only mini-SWE-agent; reasoning setting not shown on page"
-  },
-  {
-   "model": "Gemini 3.8 Flash",
-   "bench": "swe-bench-verified",
-   "version": "Vals",
-   "variant": "mini-SWE-agent (bash-only)",
-   "score": 80.0,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/swebench",
    "source_kind": "independent-eval",
@@ -1028,6 +1172,30 @@
    "notes": "Source label: 2.1. Vals Terminal-Bench 2.1 (archived, 'Updated 10/1/2026'; superseded by 4.0, no new models run)."
   },
   {
+   "model": "Gemini 3.8 Flash",
+   "bench": "terminal-bench",
+   "version": "2.1 Vals",
+   "variant": "Terminus 2 (Vals harness); reasoning setting not stated in table",
+   "score": 81.27,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+   "source_kind": "independent-eval",
+   "published": "2026-10-01",
+   "notes": "Source label: 2.1. Vals Terminal-Bench 2.1 (archived, 'Updated 10/1/2026'; superseded by 4.0, no new models run)."
+  },
+  {
+   "model": "Gemini 4 Argon",
+   "bench": "terminal-bench",
+   "version": "2.1 Vals",
+   "variant": "Terminus 2 (Vals harness); reasoning setting not stated in table",
+   "score": 57.68,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+   "source_kind": "independent-eval",
+   "published": "2026-10-01",
+   "notes": "Source label: 2.1. Vals Terminal-Bench 2.1 (archived, 'Updated 10/1/2026'; superseded by 4.0, no new models run)."
+  },
+  {
    "model": "GLM 5.3",
    "bench": "terminal-bench",
    "version": "2.1 Vals",
@@ -1057,30 +1225,6 @@
    "version": "2.1 Vals",
    "variant": "Terminus 2 (Vals harness); reasoning setting not stated in table",
    "score": 73.03,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
-   "source_kind": "independent-eval",
-   "published": "2026-10-01",
-   "notes": "Source label: 2.1. Vals Terminal-Bench 2.1 (archived, 'Updated 10/1/2026'; superseded by 4.0, no new models run)."
-  },
-  {
-   "model": "Gemini 3.8 Flash",
-   "bench": "terminal-bench",
-   "version": "2.1 Vals",
-   "variant": "Terminus 2 (Vals harness); reasoning setting not stated in table",
-   "score": 81.27,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
-   "source_kind": "independent-eval",
-   "published": "2026-10-01",
-   "notes": "Source label: 2.1. Vals Terminal-Bench 2.1 (archived, 'Updated 10/1/2026'; superseded by 4.0, no new models run)."
-  },
-  {
-   "model": "Gemini 4 Argon",
-   "bench": "terminal-bench",
-   "version": "2.1 Vals",
-   "variant": "Terminus 2 (Vals harness); reasoning setting not stated in table",
-   "score": 57.68,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
    "source_kind": "independent-eval",
@@ -1244,6 +1388,30 @@
    "notes": "Listed by the source for this model, mapped from 'DeepSeek V4.1 Flash'. Harbor Hub 'official leaderboard for Terminal-Bench 4.0' (4-0-0 snapshot, updated Nov 18 2026); superseded by 4.1 regrade; published = model release date column. Dated snapshot '1017'."
   },
   {
+   "model": "Gemini 3.8 Flash",
+   "bench": "terminal-bench",
+   "version": "4.0",
+   "variant": "mini-SWE-agent, reasoning=high",
+   "score": 19.1,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/4",
+   "source_kind": "official-leaderboard",
+   "published": "2026-09-02",
+   "notes": "Harbor Hub 'official leaderboard for Terminal-Bench 4.0' (4-0-0 snapshot, updated Nov 18 2026); superseded by 4.1 regrade; published = model release date column."
+  },
+  {
+   "model": "Gemini 4 Argon",
+   "bench": "terminal-bench",
+   "version": "4.0",
+   "variant": "Antigravity CLI, reasoning=high",
+   "score": 54.8,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/4",
+   "source_kind": "official-leaderboard",
+   "published": "2026-09-30",
+   "notes": "Harbor Hub 'official leaderboard for Terminal-Bench 4.0' (4-0-0 snapshot, updated Nov 18 2026); superseded by 4.1 regrade; published = model release date column."
+  },
+  {
    "model": "GLM 5.3",
    "bench": "terminal-bench",
    "version": "4.0",
@@ -1313,30 +1481,6 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/4",
    "source_kind": "official-leaderboard",
    "published": "2026-10-26",
-   "notes": "Harbor Hub 'official leaderboard for Terminal-Bench 4.0' (4-0-0 snapshot, updated Nov 18 2026); superseded by 4.1 regrade; published = model release date column."
-  },
-  {
-   "model": "Gemini 3.8 Flash",
-   "bench": "terminal-bench",
-   "version": "4.0",
-   "variant": "mini-SWE-agent, reasoning=high",
-   "score": 19.1,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/4",
-   "source_kind": "official-leaderboard",
-   "published": "2026-09-02",
-   "notes": "Harbor Hub 'official leaderboard for Terminal-Bench 4.0' (4-0-0 snapshot, updated Nov 18 2026); superseded by 4.1 regrade; published = model release date column."
-  },
-  {
-   "model": "Gemini 4 Argon",
-   "bench": "terminal-bench",
-   "version": "4.0",
-   "variant": "Antigravity CLI, reasoning=high",
-   "score": 54.8,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/4",
-   "source_kind": "official-leaderboard",
-   "published": "2026-09-30",
    "notes": "Harbor Hub 'official leaderboard for Terminal-Bench 4.0' (4-0-0 snapshot, updated Nov 18 2026); superseded by 4.1 regrade; published = model release date column."
   },
   {
@@ -1468,56 +1612,56 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Claude Fable 5.2",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Claude Fable 5.2'",
    "score": 65.15,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Claude Haiku 5.5",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Claude Haiku 5.5'",
    "score": 36.36,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Claude Opus 5.5",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Claude Opus 5.5'",
    "score": 65.15,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Claude Sonnet 5.5",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Claude Sonnet 5.5'",
    "score": 64.14,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "DeepSeek V4 Pro",
@@ -1528,8 +1672,8 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs. Vals label 'DeepSeek V4' (id deepseek-v4-pro)."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "DeepSeek V4 Pro 0813",
@@ -1540,20 +1684,20 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Listed by the source for this model, mapped from 'DeepSeek V4 Pro'. Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs. Dated snapshot '0813'."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "DeepSeek V4.1 Flash",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'DeepSeek V4.1 Flash'",
    "score": 19.7,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "DeepSeek V4.1 Flash 1017",
@@ -1564,212 +1708,248 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Listed by the source for this model, mapped from 'DeepSeek V4.1 Flash'. Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs. Vals label is the dated snapshot '1017'."
-  },
-  {
-   "model": "GLM 5.3",
-   "bench": "terminal-bench",
-   "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
-   "score": 38.89,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
-   "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
-  },
-  {
-   "model": "GLM 5.3 Flash",
-   "bench": "terminal-bench",
-   "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
-   "score": 37.37,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
-   "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
-  },
-  {
-   "model": "GPT-6 Luna",
-   "bench": "terminal-bench",
-   "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
-   "score": 13.64,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
-   "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
-  },
-  {
-   "model": "GPT-6.1 Sol",
-   "bench": "terminal-bench",
-   "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
-   "score": 55.05,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
-   "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
-  },
-  {
-   "model": "GPT-6.1 Terra",
-   "bench": "terminal-bench",
-   "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
-   "score": 49.49,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
-   "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
-  },
-  {
-   "model": "GPT-6.2 Astra",
-   "bench": "terminal-bench",
-   "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
-   "score": 63.13,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
-   "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
-  },
-  {
-   "model": "GPT-6.2 Sol",
-   "bench": "terminal-bench",
-   "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
-   "score": 60.61,
-   "unit": "percent",
-   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
-   "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Gemini 3.8 Flash",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Gemini 3.8 Flash'",
    "score": 19.7,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Gemini 4 Argon",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Gemini 4 Argon'",
    "score": 57.58,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Gemini 4 Carbon",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Gemini 4 Carbon'",
    "score": 63.13,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "Gemini 4 Hydrogen",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Gemini 4 Hydrogen'",
+   "score": 54.04,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Gemini 4 Neon",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Gemini 4 Neon'",
    "score": 61.62,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GLM 5.3",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GLM 5.3'",
+   "score": 38.89,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GLM 5.3 Flash",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GLM 5.3 Flash'",
+   "score": 37.37,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GLM 5.4",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GLM 5.4'",
+   "score": 41.92,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GPT-6 Luna",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GPT-6 Luna'",
+   "score": 13.64,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GPT-6.1 Sol",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GPT-6.1 Sol'",
+   "score": 55.05,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GPT-6.1 Terra",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GPT-6.1 Terra'",
+   "score": 49.49,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GPT-6.2 Astra",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GPT-6.2 Astra'",
+   "score": 63.13,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GPT-6.2 Sol",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GPT-6.2 Sol'",
+   "score": 60.61,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "GPT-6.3 Astra",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'GPT-6.3 Astra'",
+   "score": 68.69,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Grok 4.7",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Grok 4.7'",
    "score": 28.79,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Hy4",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Hy4'",
    "score": 39.39,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Hy4 Flash",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Hy4 Flash'",
    "score": 15.15,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Kimi K3",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Kimi K3'",
    "score": 17.17,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Kimi K3.1 Pro",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Kimi K3.1 Pro'",
    "score": 63.64,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "MiMo V2.6 Pro",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'MiMo V2.6 Pro'",
    "score": 31.31,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "MiniMax M3",
@@ -1780,8 +1960,8 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "MiniMax M3.1 Flash",
@@ -1792,20 +1972,44 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "MiniMax M4",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'MiniMax-M4'",
+   "score": 44.95,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Muse Ember",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Muse Ember'",
    "score": 39.39,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "Muse Ember 1.1",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Muse Ember 1.1'",
+   "score": 45.96,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Muse Spark 1.3",
@@ -1816,20 +2020,32 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs. Vals lists a separate 'Muse Spark 1.3 Max' entry (higher reasoning setting)."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Muse Spark 1.3",
    "bench": "terminal-bench",
    "version": "4.0 Vals",
-   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Muse Spark 1.3'",
    "score": 10.61,
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "Muse Wonder",
+   "bench": "terminal-bench",
+   "version": "4.0 Vals",
+   "variant": "Mini-SWE-agent (Vals harness); reasoning setting not stated in table; Vals label 'Wonder'",
+   "score": 49.49,
+   "unit": "percent",
+   "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
+   "source_kind": "independent-eval",
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Nemotron 3.5 Super VL",
@@ -1840,8 +2056,8 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Listed by the source for this model, mapped from 'Nemotron 3.5 Super'. Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs. VL variant."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Qwen3.8 Max",
@@ -1852,8 +2068,8 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs. Dated snapshot '0902'."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
   },
   {
    "model": "Qwen4 Max",
@@ -1864,8 +2080,23 @@
    "unit": "percent",
    "source_url": "https://www.vals.ai/benchmarks/terminal-bench-4",
    "source_kind": "independent-eval",
-   "published": "2026-12-02",
-   "notes": "Source label: 4.0. Vals Terminal-Bench 4.0 (page 'Updated 12/2/2026'); Vals 4.0 = tbench 4.0 task set, Mini-SWE-agent harness; the main table is not identical to the official Harbor 4.0/4.1 runs."
+   "published": "2026-12-09",
+   "notes": "Vals Terminal-Bench 4.0 (page updated 2026-12-09); Vals 4.0 = tbench 4.0 task set, one harness for every model; the table is not identical to the official Harbor 4.0/4.1 runs."
+  },
+  {
+   "model": "Amazon Ergo 1.0",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "mini-swe-agent, reasoning=max",
+   "score": 33.9,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-01",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1708.88,
+   "trials": 330,
+   "solved": 112
   },
   {
    "model": "Claude Fable 5.2",
@@ -1877,7 +2108,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-11-09",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 16492.76,
+   "trials": 330,
+   "solved": 217
   },
   {
    "model": "Claude Haiku 5.5",
@@ -1889,7 +2123,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-10-07",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 952.47,
+   "trials": 330,
+   "solved": 132
   },
   {
    "model": "Claude Opus 5.5",
@@ -1901,7 +2138,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-22",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 4718.65,
+   "trials": 330,
+   "solved": 217
   },
   {
    "model": "Claude Sonnet 5.5",
@@ -1913,7 +2153,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-28",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 7333.64,
+   "trials": 330,
+   "solved": 211
   },
   {
    "model": "DeepSeek V4 Pro 0813",
@@ -1925,7 +2168,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-08-13",
-   "notes": "Listed by the source for this model, mapped from 'DeepSeek V4 Pro'. Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column. Leaderboard model is the dated snapshot '0813', not necessarily the generic V4 Pro id."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 727.02,
+   "trials": 330,
+   "solved": 22
   },
   {
    "model": "DeepSeek V4.1 Flash 1017",
@@ -1937,115 +2183,25 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-10-17",
-   "notes": "Listed by the source for this model, mapped from 'DeepSeek V4.1 Flash'. Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column. Leaderboard model is the dated snapshot '1017', may not equal the generic V4.1 Flash id."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 184.89,
+   "trials": 330,
+   "solved": 127
   },
   {
-   "model": "GLM 5.3",
+   "model": "DeepSeek V4.1 Flash 1214",
    "bench": "terminal-bench",
    "version": "4.1",
    "variant": "Claude Code, reasoning=max",
-   "score": 41.2,
+   "score": 57.0,
    "unit": "percent",
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
-   "published": "2026-08-14",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GLM 5.3 Flash",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Claude Code, reasoning=max",
-   "score": 37.0,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-08-26",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GLM 5.3 Flash",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Claude Code, reasoning=none",
-   "score": 35.5,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-08-26",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GLM 5.4",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Claude Code, reasoning=max",
-   "score": 44.2,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-12-02",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GPT-6 Luna",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Codex, reasoning=max",
-   "score": 15.2,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-09-22",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GPT-6.1 Sol",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Codex, reasoning=max",
-   "score": 60.9,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-09-29",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GPT-6.1 Terra",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Codex, reasoning=max",
-   "score": 53.3,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-10-26",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GPT-6.2 Astra",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Codex, reasoning=max",
-   "score": 62.1,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-17",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
-  },
-  {
-   "model": "GPT-6.2 Sol",
-   "bench": "terminal-bench",
-   "version": "4.1",
-   "variant": "Codex, reasoning=max",
-   "score": 61.5,
-   "unit": "percent",
-   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
-   "source_kind": "official-leaderboard",
-   "published": "2026-11-17",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "published": "2026-12-14",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 68.69,
+   "trials": 330,
+   "solved": 188
   },
   {
    "model": "Gemini 3.8 Flash",
@@ -2057,7 +2213,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-02",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1828.77,
+   "trials": 330,
+   "solved": 60
   },
   {
    "model": "Gemini 4 Argon",
@@ -2069,7 +2228,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-30",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1108.98,
+   "trials": 330,
+   "solved": 183
   },
   {
    "model": "Gemini 4 Carbon",
@@ -2081,7 +2243,25 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-10-28",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1358.25,
+   "trials": 330,
+   "solved": 213
+  },
+  {
+   "model": "Gemini 4 Hydrogen",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Antigravity CLI, reasoning=high",
+   "score": 56.4,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-11-12",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 784.24,
+   "trials": 330,
+   "solved": 186
   },
   {
    "model": "Gemini 4 Neon",
@@ -2093,7 +2273,175 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-11-18",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1922.24,
+   "trials": 330,
+   "solved": 202
+  },
+  {
+   "model": "Gemini Helium",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Antigravity CLI, reasoning=xhigh",
+   "score": 60.6,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-18",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 742.02,
+   "trials": 330,
+   "solved": 200
+  },
+  {
+   "model": "GLM 5.3",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Claude Code, reasoning=max",
+   "score": 41.2,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-08-14",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 2727.63,
+   "trials": 330,
+   "solved": 136
+  },
+  {
+   "model": "GLM 5.3 Flash",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Claude Code, reasoning=max",
+   "score": 37.0,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-08-26",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 374.72,
+   "trials": 330,
+   "solved": 122
+  },
+  {
+   "model": "GLM 5.3 Flash",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Claude Code, reasoning=none",
+   "score": 35.5,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-08-26",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 118.74,
+   "trials": 330,
+   "solved": 117
+  },
+  {
+   "model": "GLM 5.4",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Claude Code, reasoning=max",
+   "score": 44.2,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-02",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1517.82,
+   "trials": 330,
+   "solved": 146
+  },
+  {
+   "model": "GPT-6 Luna",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Codex, reasoning=max",
+   "score": 15.2,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-09-22",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 72.14,
+   "trials": 330,
+   "solved": 50
+  },
+  {
+   "model": "GPT-6.1 Sol",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Codex, reasoning=max",
+   "score": 60.9,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-09-29",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 634.24,
+   "trials": 330,
+   "solved": 201
+  },
+  {
+   "model": "GPT-6.1 Terra",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Codex, reasoning=max",
+   "score": 53.3,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-10-26",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 874.44,
+   "trials": 330,
+   "solved": 176
+  },
+  {
+   "model": "GPT-6.2 Astra",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Codex, reasoning=max",
+   "score": 62.1,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-11-17",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1409.14,
+   "trials": 330,
+   "solved": 205
+  },
+  {
+   "model": "GPT-6.2 Sol",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Codex, reasoning=max",
+   "score": 61.5,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-11-17",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 349.16,
+   "trials": 330,
+   "solved": 203
+  },
+  {
+   "model": "GPT-6.3 Astra",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Codex, reasoning=max",
+   "score": 68.2,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-11",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1653.02,
+   "trials": 330,
+   "solved": 225
   },
   {
    "model": "Grok 4.7",
@@ -2105,7 +2453,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-21",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 3683.29,
+   "trials": 330,
+   "solved": 128
   },
   {
    "model": "Hy4",
@@ -2117,7 +2468,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-11-04",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 347.6,
+   "trials": 330,
+   "solved": 125
   },
   {
    "model": "Hy4 Flash",
@@ -2129,7 +2483,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-11-16",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 15.47,
+   "trials": 330,
+   "solved": 39
   },
   {
    "model": "Kimi K3",
@@ -2141,7 +2498,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-07-16",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1919.83,
+   "trials": 330,
+   "solved": 76
   },
   {
    "model": "Kimi K3.1 Pro",
@@ -2153,7 +2513,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-10-24",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1086.66,
+   "trials": 330,
+   "solved": 197
   },
   {
    "model": "MiMo V2.6 Pro",
@@ -2165,7 +2528,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-22",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 282.32,
+   "trials": 330,
+   "solved": 89
   },
   {
    "model": "MiniMax M3",
@@ -2177,7 +2543,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-06-01",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1149.33,
+   "trials": 330,
+   "solved": 25
   },
   {
    "model": "Mistral Large 4",
@@ -2189,7 +2558,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-10-06",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 718.4,
+   "trials": 330,
+   "solved": 91
   },
   {
    "model": "Muse Ember",
@@ -2201,7 +2573,25 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-11-09",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 157.18,
+   "trials": 330,
+   "solved": 101
+  },
+  {
+   "model": "Muse Ember 1.1",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Muse Code, reasoning=xhigh",
+   "score": 47.3,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-07",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 33.55,
+   "trials": 330,
+   "solved": 156
   },
   {
    "model": "Muse Spark 1.3",
@@ -2213,7 +2603,25 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-02",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 2007.28,
+   "trials": 330,
+   "solved": 49
+  },
+  {
+   "model": "Muse Wonder",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Muse Code, reasoning=xhigh",
+   "score": 47.0,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-10-12",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 2452.31,
+   "trials": 330,
+   "solved": 155
   },
   {
    "model": "Nemotron 3.5 Super VL",
@@ -2225,7 +2633,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-10-15",
-   "notes": "Listed by the source for this model, mapped from 'Nemotron 3.5 Super'. Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column. Leaderboard model is the VL variant 'Nemotron 3.5 Super VL'."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 167.29,
+   "trials": 330,
+   "solved": 1
   },
   {
    "model": "Qwen3.8 Max",
@@ -2237,7 +2648,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-09-02",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column. Leaderboard model is the dated snapshot '0902'."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 4635.67,
+   "trials": 330,
+   "solved": 89
   },
   {
    "model": "Qwen4 Max",
@@ -2249,7 +2663,10 @@
    "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
    "source_kind": "official-leaderboard",
    "published": "2026-11-16",
-   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column."
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1286.52,
+   "trials": 330,
+   "solved": 149
   }
  ]
 }

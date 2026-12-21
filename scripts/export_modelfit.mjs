@@ -74,9 +74,55 @@ for (const spec of Object.values(profile.roles)) {
   spec.require = { ...(spec.require ?? {}), allow_free: false };
 }
 
-const norm = buildNorm(catalog);
+// Fixed reference plans instead of the live account, so balances, quota state and
+// the current plan cannot reach the public files or change which models are priced.
+const REFERENCE_PLANS = { "opencode-go": "go", commandcode: "goat", zai: "lite" };
+const collected = await collectProviders({
+  env: process.env,
+  catalog,
+  usage: { reports: Object.entries(REFERENCE_PLANS).map(([provider, planType]) => ({ provider, metadata: { planType } })) },
+  plans: {},
+  tokenMix: PROVIDER_TOKEN_MIX,
+  now: new Date(),
+  generate: true,
+});
+
+// The OpenRouter provider picks price models by their cheapest active endpoint.
+// Apply the same endpoint prices to the role charts so the page matches the
+// provider Pareto presets.
+const endpointPrices = new Map();
+for (const entry of collected.providers?.openrouter?.models ?? []) {
+  if (!entry?.canonical || !entry.price) continue;
+  if (/:free$/i.test(entry.selector ?? entry.id ?? "")) continue;
+  const endpoint = entry.endpoint && typeof entry.endpoint === "object" ? entry.endpoint : null;
+  const existing = endpointPrices.get(entry.canonical);
+  if (!existing || (endpoint && !existing.endpoint)) {
+    endpointPrices.set(entry.canonical, { price: entry.price, endpoint });
+  }
+}
+const fitCatalog = {
+  ...catalog,
+  models: catalog.models.map((model) => {
+    const priced = endpointPrices.get(model.id);
+    if (!priced) return model;
+    const price = {
+      in: priced.price.in,
+      out: priced.price.out,
+      cache_read: priced.price.cache_read ?? priced.price.in,
+      cache_write: priced.price.cache_write ?? priced.price.in,
+    };
+    return {
+      ...model,
+      price,
+      endpoint: priced.endpoint,
+      endpoint_provider: priced.endpoint?.provider ?? null,
+    };
+  }),
+};
+
+const norm = buildNorm(fitCatalog);
 const ctxBase = { calibration, providers, profile, norm };
-const picks = pick(catalog, profile, ctxBase);
+const picks = pick(fitCatalog, profile, ctxBase);
 const ctxGlobal = {
   ...ctxBase,
   role: "default",
@@ -190,6 +236,7 @@ function globalPoint(model) {
     cost_source: cost.source,
     effort: bestEffort,
     price_blended_usd: round(price, 6),
+    endpoint_provider: model.endpoint_provider ?? null,
     selector: bestEffort ? `${base}:${bestEffort}` : base,
   };
 }
@@ -212,6 +259,7 @@ function compactCandidate(scored, model, roleCtx) {
     task_cost_usd: round(scored.task_cost_usd, 6),
     task_cost_source: scored.task_cost_source ?? null,
     price_blended_usd: round(scored.price, 6),
+    endpoint_provider: model.endpoint_provider ?? null,
     effort: scored.effort ?? null,
     free: scored.free === true,
     intelligence: iv ? round(iv.v, 4) : null,
@@ -232,7 +280,7 @@ for (const role of roleOrder) {
   const spec = profile.roles[role];
   const tokenMix = resolveTokenMix({ profile, role, calibration });
   const roleCtx = { ...ctxBase, role, token_mix: tokenMix, spec };
-  const eligible = filterModels(catalog, spec.require ?? {}, roleCtx);
+  const eligible = filterModels(fitCatalog, spec.require ?? {}, roleCtx);
   const candidates = [];
   for (const model of eligible) {
     const scored = scoreModel(model, spec, roleCtx);
@@ -243,7 +291,7 @@ for (const role of roleOrder) {
   const p = picks[role];
   const pickId = p?.canonical ?? null;
   const pickScored = p?.scored ?? null;
-  const pickModel = pickId ? catalog.models.find((m) => m.id === pickId) : null;
+  const pickModel = pickId ? fitCatalog.models.find((m) => m.id === pickId) : null;
   const pickIntel = pickModel ? valueAt(pickModel, "aa.intelligence", p?.effort) : undefined;
   const pickRow = pickScored
     ? {
@@ -256,6 +304,7 @@ for (const role of roleOrder) {
         hi: round(pickScored.hi, 4),
         effort: pickScored.effort ?? null,
         price_blended_usd: round(pickScored.price, 6),
+        endpoint_provider: pickModel?.endpoint_provider ?? null,
         task_cost_usd: round(pickScored.task_cost_usd, 6),
         task_cost_source: pickScored.task_cost_source ?? null,
         intelligence: pickIntel ? round(pickIntel.v, 4) : null,
@@ -302,12 +351,19 @@ for (const role of roleOrder) {
   });
 }
 
-const globalPoints = catalog.models
+const globalPoints = fitCatalog.models
   .map(globalPoint)
   .filter(Boolean)
   .map((p) => ({ ...p, roles_pick: pickRoles.get(p.id) ?? [] }))
   .sort((a, b) => a.cost_per_task_usd - b.cost_per_task_usd || b.intelligence - a.intelligence || a.id.localeCompare(b.id));
 const globalFrontier = frontierIds(globalPoints, "cost_per_task_usd", "intelligence");
+
+function aaIndexVersion() {
+  const dir = path.dirname(CATALOG);
+  const file = fs.existsSync(dir) ? fs.readdirSync(dir).find((f) => /^aa_leaderboard-.*\.cache$/.test(f)) : null;
+  if (!file) return null;
+  return fs.readFileSync(path.join(dir, file), "utf8").match(/Artificial Analysis Intelligence Index v(\d+(?:\.\d+)*)/)?.[1] ?? null;
+}
 
 const sources = Object.entries(catalog.sources ?? {}).map(([name, s]) => ({
   name,
@@ -333,14 +389,6 @@ for (const [bucket, data] of Object.entries(calibration?.roles ?? {})) {
     tasks: data.tasks ?? null,
   };
 }
-
-const collected = await collectProviders({
-  env: process.env,
-  catalog,
-  tokenMix: PROVIDER_TOKEN_MIX,
-  now: new Date(),
-  generate: true,
-});
 
 function uncensoredSection(collectedProviders, catalog) {
   const venice = collectedProviders?.venice;
@@ -434,7 +482,7 @@ function uncensoredSection(collectedProviders, catalog) {
   }
   return {
     scope:
-      "Uncensored and abliterated models, listed separately from the standard OpenRouter role picks. Venice AI prices come from the Venice API; each variant is scored against its base model's benchmark axes.",
+      "This section lists uncensored and abliterated models separately from the standard OpenRouter role picks. Prices for Venice AI variants come from the Venice API. Each variant is scored against the benchmark axes of its base model.",
     models,
     roles: orderedRoles,
     notes: venice?.notes ?? [],
@@ -463,6 +511,7 @@ const doc = {
   generated_at: new Date().toISOString(),
   catalog_generated_at: catalog.generated_at ?? null,
   catalog_models: catalog.models.length,
+  aa_index_version: aaIndexVersion(),
   profile: profile.name ?? null,
   profile_token_mix: profile.token_mix ?? null,
   calibration: {
@@ -483,15 +532,16 @@ const doc = {
     { name: "Venice AI", url: "https://venice.ai/", note: "Uncensored and abliterated model variants and API list prices." },
   ],
   method: {
-    roles: "Role names match omp and opencode. The profile is openrouter-parreto from modelfit; free variants are disabled so every cost per task is positive and comparable.",
-    score: "Weighted mean of percentile-normalized axes after hard requirements; missing axes shrink toward 50 when a source has enough models. Scores are 0-100, relative to the catalog.",
-    pick: "modelfit pick: for select=value, the cheapest blended price within 3 score points of the best; for select=best, the highest score. Blended price uses the profile token mix (4.5% uncached, 95% cache read, 0.1% cache write, 0.4% output).",
-    intelligence: "Artificial Analysis Intelligence Index (0-100) at the chosen effort. The all-models chart uses each model's highest measured intelligence effort among efforts with a measured task cost; a role chart uses the effort modelfit selects for that role.",
-    cost_per_task: "AA measured cost per Intelligence Index task at the chosen effort when available; else AA measured tokens per task x blended list price; else calibrated tokens per task (p50, from omp and opencode sessions) x blended list price; else 1M tokens x blended list price.",
+    roles: "Role names are the omp and opencode role names. The profile is openrouter-parreto from modelfit. Free variants are disabled. Every cost per task is therefore positive and comparable.",
+    score: "The score is a weighted mean of percentile-normalized axes, computed after hard requirements are applied. A missing axis is shrunk toward 50 when its source has enough models. Scores run from 0 to 100 and are relative to the catalog.",
+    pick: "The modelfit pick uses two rules. With select=value, the pick is the model with the cheapest blended price among models within 3 score points of the best score. With select=best, the pick is the model with the highest score. Blended price uses the profile token mix: 4.5% uncached input, 95% cache read, 0.1% cache write and 0.4% output.",
+    endpoint_pricing: "OpenRouter prices use the cheapest active endpoint that meets the role context and output limits and the omp OpenRouter routing order. The endpoint provider is shown next to each price when available. Models without a qualifying endpoint keep their catalog price.",
+    intelligence: "The AA (Artificial Analysis) Intelligence Index at the chosen effort, on a 0 to 100 scale. The all-models chart uses, for each model, the effort with the highest measured intelligence among efforts that have a measured task cost. A role chart uses the effort that modelfit selects for that role.",
+    cost_per_task: "Cost per task is computed in this order. First: AA measured cost per Intelligence Index task at the chosen effort, when available. Second: AA measured tokens per task times the blended list price. Third: calibrated tokens per task (median, from omp and opencode sessions) times the blended list price. Fourth: 1M tokens times the blended list price.",
     role_pareto: "A model is in the role Pareto set when no other eligible model has both a higher role score and a lower cost per task. Models with zero or missing cost are excluded.",
     chart_pareto: "A model is on the intelligence-cost frontier when no other plotted model has both a higher Intelligence Index and a lower cost per task. The log cost axis excludes zero-cost points.",
-    calibration: "Tokens per task p50 is calibrated from local omp and opencode session stores; the bucket follows the role (main, subagent, advisor, memory).",
-    uncensored: "Uncensored and abliterated variants from Venice AI are scored against their base model's benchmark axes and listed separately. Venice role picks use the modelfit venice-parreto profile, which filters to *uncensored* and *abliterated* variants; OpenRouter catalog models matching uncensored without benchmark axes are listed but not scored. Constraints are relaxed per role only when no variant passes.",
+    calibration: "Tokens per task (median) is calibrated from local omp and opencode session stores. The calibration bucket follows the role: main, subagent, advisor or memory.",
+    uncensored: "Venice AI uncensored and abliterated variants are scored against the benchmark axes of their base models and listed separately. Venice role picks use the modelfit venice-parreto profile. That profile includes only variants named uncensored or abliterated. OpenRouter catalog models whose names match uncensored but have no benchmark axes are listed and are not scored. Requirements are relaxed for a role only when no variant meets every requirement.",
   },
   roles,
   uncensored,
@@ -511,18 +561,24 @@ const providerDoc = {
   schema: 1,
   generated_at: collected.generated_at,
   catalog_generated_at: collected.catalog_generated_at,
+  reference_plans: REFERENCE_PLANS,
   token_mix: PROVIDER_TOKEN_MIX,
-  scope: "Pareto sets and role picks per provider from live credits, quotas, promos and API prices collected from omp/opencode configs and provider sources.",
+  scope: "This document gives, for each provider, role picks and Pareto sets. It uses credits, quotas, promos and API prices collected from omp and opencode configurations and from provider sources.",
   method: {
-    pricing: "Provider prices are converted to comparable billing units: USD per 1M tokens for API providers; allowance fraction per 1M tokens for per-model quotas (OpenCode Go, Command Code); credits per 1M tokens for Z.ai. Time-of-day multipliers and active promos are evaluated at collection time.",
-    profiles: "Each provider gets the same role profile as modelfit (default, smol, task, impl, memory, plan, slow, advisor) with provider-relative price caps; constraints are relaxed only when a provider has no eligible model.",
-    pareto: "Per provider and role: models eligible under the role constraints, scored by modelfit; a model is on the Pareto set when no other eligible model has both a higher score and a lower effective price (in that provider's billing unit).",
-    pick: "modelfit pick: select=value takes the cheapest eligible model within the default tolerance of the best score; select=best takes the highest score.",
+    pricing: "Provider prices are converted to one billing unit per provider. API providers use USD per 1M tokens. OpenCode Go and Command Code use the share of the monthly allowance spent per 1M tokens. Z.ai uses credits per 1M tokens. Time-of-day multipliers and active promos are evaluated at collection time. OpenRouter models use the cheapest active endpoint allowed by the omp routing order.",
+    profiles: "Each provider uses the same role profiles as modelfit: default, smol, task, impl, memory, plan, slow and advisor. Price caps are relative to the provider. Requirements are relaxed only when a provider has no eligible model.",
+    pareto: "Per provider and role: models that meet the role requirements, scored by modelfit. A model is in the Pareto set when no other eligible model has both a higher score and a lower effective price in that provider's billing unit.",
+    pick: "The modelfit pick: with select=value, the cheapest eligible model within the default tolerance of the best score. With select=best, the model with the highest score.",
     units: "allowance_fraction_per_m = share of a model's monthly allowance spent per 1M blended tokens; credits_per_m = Z.ai credits per 1M blended tokens; usd_per_m = USD per 1M blended tokens.",
-    account: "Live account state (balances, quota usage, current plan, local config presence) is not exported; only public list prices, plan allowances and model economics are published.",
+    account: "Live account state is not exported. The export excludes balances, quota usage, the current plan and whether the provider is configured locally. It publishes public list prices, plan allowances and model economics only. Plan-dependent prices use the reference plans in reference_plans.",
   },
   providers: publicProviders,
 };
+const leak = JSON.stringify([providerDoc, collected.subscriptions]).match(/credit balance[^"]*|pinned to [^"]*config\.plans|\/Users\/[^"]*/i);
+if (leak) {
+  console.error(`export_modelfit: account state in public data: ${leak[0]}`);
+  process.exit(3);
+}
 fs.writeFileSync(PROVIDERS_OUT, JSON.stringify(providerDoc, null, 2) + "\n");
 fs.writeFileSync(SUBSCRIPTIONS_OUT, JSON.stringify(collected.subscriptions, null, 2) + "\n");
 console.log(

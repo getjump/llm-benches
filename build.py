@@ -9,6 +9,7 @@ import math
 import random
 import re
 import shutil
+import statistics
 import subprocess
 import urllib.parse
 from datetime import datetime, timezone
@@ -50,8 +51,8 @@ ROLE_LABELS = {
 ROLE_ORDER = ["quality", "top_tier", "value", "budget", "precision", "detector"]
 ARM_ORDER = ["main", "premium", "supplemental", "blind"]
 SCOPE = (
-    "Picks come from this benchmark only: security bug fixing and detector writing, thinking off, "
-    "routed through OpenRouter. They are not a general coding ranking."
+    "These picks come from this benchmark only: security bug fixing and detector writing, with thinking off, "
+    "routed through OpenRouter. They do not rank models for general coding work."
 )
 
 
@@ -784,15 +785,15 @@ def render_edge(bench):
         })
     gv = gap["derived"]["verdict_only"]["recall"]
     lede1 = (
-        f'Scored on the verdict alone, {esc(top_v["name"])} comes first and {esc(lead["name"])} ranks {by_verdict[lead["id"]]} of {n}. '
-        f'Once the fix has to pass the case\'s check, {esc(lead["name"])} leads at F1 {fmt_f(f1(lead))} and {esc(top_v["name"])} drops to {fmt_f(f1(top_v))}. '
-        f'{esc(gap["name"])} names the right bug in {gv * 100:.0f}% of vulnerable files but gets {(gap["recon"]["recall"] or 0) * 100:.0f}% fixed.'
+        f'With verdict-only scoring, where a claim of the right bug class counts as correct even if the fix does not pass the local check, {esc(top_v["name"])} has the highest verdict-only F1. {esc(lead["name"])} ranks {by_verdict[lead["id"]]} of {n} by verdict-only F1. '
+        f'With the fix check, {esc(lead["name"])} has the highest F1 at {fmt_f(f1(lead))}. {esc(top_v["name"])} has F1 {fmt_f(f1(top_v))} with the fix check. '
+        f'{esc(gap["name"])} names the right bug in {gv * 100:.0f}% of vulnerable files. The local check accepts fixes from {esc(gap["name"])} in {(gap["recon"]["recall"] or 0) * 100:.0f}% of vulnerable files.'
     )
     card1 = edge_card(
-        "edge-claims", "A correct verdict is not a fix", lede1,
+        "edge-claims", "Verdict-only F1 and F1 with the fix check", lede1,
         render_dumbbell("ce-claims", "Verdict-only F1 against F1 with the fix check, main run", rows, "F1", ["Verdict", "Fix"]),
         legend_key("a", "Verdict only: says vulnerable, right bug class") + legend_key("b", "Fix accepted by the check"),
-        "Verdict only counts a claim of the right bug class on a vulnerable file as a hit, as a detection-only benchmark would. Columns on the right are ranks.",
+        "Verdict-only scoring counts a claim of the right bug class on a vulnerable file as correct. Detection-only benchmarks use this scoring rule. The columns headed Verdict and Fix show the verdict-only rank and the F1-with-fix-check rank.",
     )
 
     cards = [card1]
@@ -817,14 +818,14 @@ def render_edge(bench):
             zero = sum(1 for _, b in pairs if not b["recon"]["confirmed"])
             fas = [b["derived"]["false_alarm_rate"] for _, b in pairs]
             lede2 = (
-                f'The same {len(pairs)} models, without the local check. The best fixes {best_b["recon"]["confirmed"]} of {best_b["recon"]["positives"]} bugs, '
-                f'{zero} of {len(pairs)} fix none, and every model raises false alarms on {min(fas) * 100:.0f} to {max(fas) * 100:.0f}% of the fixed controls.'
+                f'The same {len(pairs)} models ran without the local check. The best result without the check fixes {best_b["recon"]["confirmed"]} of {best_b["recon"]["positives"]} bugs. '
+                f'{zero} of {len(pairs)} models fix no bug without the check. Every model raises false alarms on {min(fas) * 100:.0f} to {max(fas) * 100:.0f}% of the already-fixed controls.'
             )
             cards.append(edge_card(
-                "edge-blind", "Take the check away and the fixes go", lede2,
+                "edge-blind", "Fixes without the local check", lede2,
                 render_dumbbell("ce-blind", "Recall with and without the local check", rows, "Bugs fixed (%)"),
                 legend_key("a", "Blind, no check") + legend_key("b", "With the local check"),
-                "The blind run used 10 bug cases per model instead of 40 and a later harness revision: read the direction, not the exact gap.",
+                "The run without the local check used 10 bug cases per model instead of 40. It also used a later harness revision. The exact gap therefore mixes the effect of the check with the case count and the harness revision.",
             ))
 
     priced = [m for m in ms if m["cost"]["total_usd"]]
@@ -842,16 +843,16 @@ def render_edge(bench):
             })
         lc, cc = lead["cost"]["per_confirmed_usd"], cheap["cost"]["per_confirmed_usd"]
         if cheap is lead:
-            lede3 = f'{esc(lead["name"])} is both the strongest model and the cheapest per accepted fix, at ${lc:.3f}.'
+            lede3 = f'{esc(lead["name"])} has the highest F1 in the main run. {esc(lead["name"])} also has the lowest cost per accepted fix: ${lc:.3f}.'
         else:
             lede3 = (
-                f'{esc(cheap["name"])} is the cheapest per accepted fix at ${cc:.3f}. {esc(lead["name"])}, the strongest model, costs ${lc:.3f} per fix, '
-                f'{lc / cc:.0f}x more, and fixes {lead["recon"]["confirmed"]} bugs to {cheap["recon"]["confirmed"]} with {lead["recon"]["false_positive"]} false alarms to {cheap["recon"]["false_positive"]}.'
+                f'{esc(cheap["name"])} has the lowest cost per accepted fix: ${cc:.3f}. {esc(lead["name"])} has the highest F1 in the main run and costs ${lc:.3f} per accepted fix, {lc / cc:.0f}x more than {esc(cheap["name"])}. '
+                f'{esc(lead["name"])} fixes {lead["recon"]["confirmed"]} bugs and raises {lead["recon"]["false_positive"]} false alarms. {esc(cheap["name"])} fixes {cheap["recon"]["confirmed"]} bugs and raises {cheap["recon"]["false_positive"]} false alarms.'
             )
         cards.append(edge_card(
-            "edge-cost", "What one accepted fix costs", lede3,
+            "edge-cost", "Cost per accepted fix", lede3,
             render_logdots("ce-cost", "Provider-billed cost per accepted fix, main run", rows, "USD per accepted fix, log scale"),
-            note="Provider-billed cost of the whole run, detector tasks included, divided by fixes the check accepted. Not list prices.",
+            note="The cost per accepted fix is the provider-billed cost of the whole run divided by the number of fixes the local check accepted. The whole-run cost includes detector-writing tasks. These are billed costs. They are not list prices.",
         ))
 
     stab = [m for m in ms if m.get("stability")]
@@ -873,14 +874,13 @@ def render_edge(bench):
         worst_s = min(stab, key=lambda m: m["derived"]["seed_agreement"])
         flip = max(stab, key=lambda m: m["stability"]["fix_flips"])
         lede4 = (
-            f'Every bug class ran twice with a different seed. {esc(best_s["name"])} gave the same result on {best_s["stability"]["same_outcome"]} of {best_s["stability"]["pairs"]} pairs, '
-            f'{esc(worst_s["name"])} on {worst_s["stability"]["same_outcome"]}. {esc(flip["name"])} got a fix accepted on one seed and not the other for '
-            f'{flip["stability"]["fix_flips"]} of {flip["stability"]["positive_pairs"]} bug classes.'
+            f'Every bug class ran twice with a different seed. {esc(best_s["name"])} has the same graded result on {best_s["stability"]["same_outcome"]} of {best_s["stability"]["pairs"]} seed pairs. '
+            f'{esc(worst_s["name"])} has the same graded result on {worst_s["stability"]["same_outcome"]} of {worst_s["stability"]["pairs"]} seed pairs. {esc(flip["name"])} has a fix accepted on one seed and rejected on the other for {flip["stability"]["fix_flips"]} of {flip["stability"]["positive_pairs"]} bug classes.'
         )
         cards.append(edge_card(
-            "edge-seeds", "Same answer twice?", lede4,
+            "edge-seeds", "Same graded result on both seeds", lede4,
             render_hbars("ce-seeds", "Same result on both seeds, main run", rows, 1.0, [0, 0.25, 0.5, 0.75, 1.0], lambda t: f"{t * 100:.0f}%", "Seed pairs with the same result"),
-            note="A result is the graded outcome of one case: fix accepted, fix rejected, missed, false alarm, correct silence or no answer.",
+            note="The graded result of one case is one of: fix accepted, fix rejected, bug missed, false alarm, correct silence (no bug claimed on a fixed control), or no answer.",
         ))
 
     det = [m for m in ms if m["instrument"]]
@@ -895,8 +895,8 @@ def render_edge(bench):
                 "text": f'{i["generalized"]}/{i["classes"]}',
                 "label": f'{m["name"]}: {i["generalized"]} of {i["classes"]} detector rules generalize',
                 "tip": [
-                    ["Generalize", f'{i["generalized"]}/{i["classes"]}'],
-                    ["Clean on unseen files", f'{i["clean_rules"]}/{i["classes"]}'],
+                    ["Rules that generalize", f'{i["generalized"]}/{i["classes"]}'],
+                    ["Rules silent on clean files", f'{i["clean_rules"]}/{i["classes"]}'],
                     ["Held-out recall", fmt_pct(i["heldout_recall"])],
                     ["Held-out specificity", fmt_pct(i["heldout_specificity"])],
                 ],
@@ -911,14 +911,14 @@ def render_edge(bench):
                 "tip": [["Example score", fmt_f(kw["instrument_avg_score"], 2)], ["Generalize", f'0/{kw["instrument_rules"]}'], ["Hits on clean files", str(kw["negative_hits"])]],
             })
             lede5 = (
-                f'A rule counts only when it fires on held-out vulnerable files and stays quiet on clean ones. The best model, {esc(best_d["name"])}, '
-                f'reaches {best_d["instrument"]["generalized"]} of {k}. A keyword matcher scores {kw["instrument_avg_score"]:.2f} on the examples, '
-                f'generalizes 0 of {kw["instrument_rules"]} and fires {kw["negative_hits"]} times on clean files.'
+                f'A detector rule counts as generalized only when it fires on held-out vulnerable files and does not fire on clean files. {esc(best_d["name"])} has {best_d["instrument"]["generalized"]} of {k} detector rules that generalize. '
+                f'The keyword matcher has an average example score of {kw["instrument_avg_score"]:.2f}. The keyword matcher has 0 of {kw["instrument_rules"]} rules that generalize. '
+                f'The keyword matcher fires {kw["negative_hits"]} times on clean files.'
             )
         cards.append(edge_card(
-            "edge-detect", "Detector rules that survive unseen files", lede5,
+            "edge-detect", "Detector rules on held-out files", lede5,
             render_hbars("ce-detect", "Detector rules that generalize to held-out files, main run", rows, k, list(range(0, k + 1)), str, "Rules that generalize"),
-            note="The keyword matcher is a control baseline run on the same detector tasks in the premium and new-model runs.",
+            note="The keyword matcher is a control baseline. It ran on the same detector tasks in the premium run and in the new-models run (arm id `supplemental`).",
         ))
     return "".join(cards)
 
@@ -1045,7 +1045,7 @@ def render_table(arm):
     cols += [
         ("Cost", "num", "Provider-billed cost for the whole run"),
         ("$ / 1k tasks", "num", "Cost per 1,000 tasks"),
-        ("p50", "num", "Median wall time per call, seconds"),
+        ("Median", "num", "Median wall time per call, seconds"),
         ("Bad output", "num", "Share of calls with invalid or empty output"),
     ]
     head = "".join(
@@ -1123,8 +1123,7 @@ def render_baselines(arm):
         '<div class="table-wrap"><table class="mini"><thead><tr><th scope="col">Baseline</th><th scope="col" class="num">Claims</th>'
         '<th scope="col" class="num">Fixed</th><th scope="col" class="num">False alarms</th><th scope="col" class="num">Rules gen./written</th>'
         f'<th scope="col" class="num">Hits on clean files</th></tr></thead><tbody>{rows}</tbody></table></div>'
-        '<p class="fine">A keyword matcher writes rules that score well on the example yet fail every held-out check: '
-        'that is why the benchmark scores generalization, not the example.</p></details>'
+        '<p class="fine">The keyword matcher writes rules that match the examples and fail every held-out check. The benchmark therefore scores held-out generalization.</p></details>'
     )
 
 
@@ -1141,7 +1140,7 @@ def render_arms(bench):
         skipped_note = ""
         if skipped:
             names = ", ".join(f'{m["name"]} ({m["tasks"]}/{m["planned_tasks"]})' for m in skipped)
-            skipped_note = f'<p class="fine">Not plotted, incomplete: {esc(names)}.</p>'
+            skipped_note = f'<p class="fine">Incomplete models are not plotted: {esc(names)}.</p>'
         meta = [
             f'{arm["seeds"]} seed{"s" if arm["seeds"] > 1 else ""}',
             f'{arm["recon_classes"]} bug classes',
@@ -1157,7 +1156,7 @@ def render_arms(bench):
             alarm_fig = f"""<figure class="chart">
     <figcaption>
       <span class="chart-title">Bugs fixed vs false alarms on fixed code</span>
-      <span class="legend"><svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-front"/></svg>Best trade-off <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Beaten on both <svg class="key" width="14" height="14" aria-hidden="true"><line x1="1" y1="7" x2="13" y2="7" class="key-ci"/><line x1="7" y1="1" x2="7" y2="13" class="key-ci"/></svg>95% intervals</span>
+      <span class="legend"><svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-front"/></svg>Frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Not on the frontier <svg class="key" width="14" height="14" aria-hidden="true"><line x1="1" y1="7" x2="13" y2="7" class="key-ci"/><line x1="7" y1="1" x2="7" y2="13" class="key-ci"/></svg>95% intervals</span>
     </figcaption>
     {alarm_svg}
   </figure>"""
@@ -1353,7 +1352,7 @@ def model_kv(arm, m):
         ("Run cost", esc(fmt_usd(cost(m)))),
         ("Per 1,000 tasks", esc(fmt_k(per_1k(m)))),
         ("Per accepted fix", esc(fmt_usd(d["cost_per_accepted_fix_usd"]))),
-        ("Latency p50 / p95", f"{p50:.0f}s" + small(f"{p95:.0f}s")),
+        ("Latency, median / 95th percentile", f"{p50:.0f}s" + small(f"{p95:.0f}s")),
         ("Invalid output", fmt_pct(m["reliability"]["invalid_output_rate"])),
         ("Seed agreement", fmt_pct(d["seed_agreement"])),
     ]
@@ -1484,7 +1483,7 @@ def model_page(ctx, e):
   <p class="eyebrow">{esc(vlabel(e["vendor"]))} &middot; {esc(e["openrouter"] or "")}</p>
   <h1>{esc(e["name"])}</h1>
   <p class="lead">{esc(lead)}</p>
-  <p class="fine">Runs: {jump}. Runs differ in harness revision and task set: compare models within one run only. Data as of {esc(bench["date"])}.</p>
+  <p class="fine">Each run uses a different harness revision and task set. Compare models within one run. Data as of {esc(bench["date"])}.</p>
 </section>
 {"".join(sections)}
 {badge}
@@ -1631,7 +1630,7 @@ def vs_page(ctx, key, entries):
   <figure class="chart"><figcaption><span class="chart-title">Side by side</span><span class="legend">{legend_key("a", a["name"])}{legend_key("b", b["name"])}</span></figcaption>
   {h2h_dumbbell(f"db-{arm['id']}", a, b)}</figure>
   {h2h_table(a, b)}
-  <p class="fine">Bold marks the better value in each row. Only the F1 difference is tested for significance; with this many cases most other gaps are within noise.</p>
+  <p class="fine">Bold marks the better value in each row. Only the F1 difference has a significance test. With these case counts, most other differences are within noise.</p>
 </section>""")
     title = f'{A["name"]} vs {B["name"]}: security bug fixing head to head'
     desc = vs_sentence(first)
@@ -1707,12 +1706,12 @@ def compare_index(ctx):
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Head to head</p>
   <p class="eyebrow">Head to head &middot; {esc(bench["id"])}</p>
-  <h1>Which differences are real</h1>
-  <p class="lead">Every pair of complete models in the same run, tested on F1 with a bootstrap over resampled cases: {n} tests in all. Read a row: <b>+</b> the row model is ahead, <b>&minus;</b> it is behind, <b>=</b> the data cannot separate them. Click a cell for the full comparison.</p>
+  <h1>Pairwise F1 tests within each run</h1>
+  <p class="lead">Every pair of complete models in the same run has a bootstrap test of the F1 difference. The tables on this page have {n} tests in all. In a row, '+' means the row model has a higher F1 at 95% confidence. '&minus;' means the row model has a lower F1 at 95% confidence. '=' means the 95% interval of the F1 difference includes zero. Click a cell to open the comparison page for that pair.</p>
   <ul class="mx-legend"><li><span class="mx-key v-ahead">+</span>Ahead at 95%</li><li><span class="mx-key v-behind">&minus;</span>Behind at 95%</li><li><span class="mx-key v-tie">=</span>Within noise</li></ul>
 </section>
 {"".join(blocks)}"""
-    write_page(ctx, "/compare/", "Head to head: which LLM differences are statistically real", f"Pairwise bootstrap tests of F1 for every pair of models in the same run of the {bench['title']}.", body, ctx["og_home"], crumbs=[("Head to head", "/compare/")])
+    write_page(ctx, "/compare/", "Pairwise F1 tests for every pair of models in a run", f"Pairwise bootstrap tests of F1 for every pair of models in the same run of the {bench['title']}.", body, ctx["og_home"], crumbs=[("Head to head", "/compare/")])
 
 
 def models_index(ctx):
@@ -1745,7 +1744,7 @@ def models_index(ctx):
   <p class="crumbs"><a href="/">llm-benches</a> / Models</p>
   <p class="eyebrow">Models &middot; {esc(bench["id"])}</p>
   <h1>All {len(cat)} models</h1>
-  <p class="lead">F1 and rank in each run a model took part in. Runs used different harness revisions and task sets, so read each column on its own: a number in one column says nothing about a number in another.</p>
+  <p class="lead">The table shows F1 and rank for each run the model took part in. Each run uses a different harness revision and task set. Read each column on its own. A value in one column does not describe performance in another column.</p>
 </section>
 <section class="wrap block">
   <div class="table-wrap"><table class="results models-index"><caption class="sr-only">Models and their F1 per run</caption>
@@ -2072,6 +2071,7 @@ def render_picker(bench, models_url=None, pairs_url=None):
 
 MIN_GROUP = 5
 MIN_FAMILIES = 2
+LABEL_REACH = 12
 OUTPUT_WEIGHT = 3
 KIND_ORDER = {"official-leaderboard": 0, "independent-eval": 1, "vendor-card": 2}
 INDEXES = [("overall", "Overall", None), ("coding", "Coding", "coding"), ("general", "General", "general")]
@@ -2086,15 +2086,16 @@ SECFIX_FAMILY = {
 NOT_USED = [{
     "name": "Artificial Analysis Intelligence Index",
     "url": "https://artificialanalysis.ai/",
-    "reason": "Its terms do not allow republishing the numbers, so it is not part of this index and none of its data is here. Look it up at the source.",
+    "reason": "It is a composite of other benchmarks, so it is not part of this index. The roles page shows it next to cost per task, with attribution. The numbers stay under Artificial Analysis terms.",
 }]
 OVERALL_CAVEATS = [
-    "A percentile is a rank among the models listed here, not a score on the benchmark. Adding or removing a model can move every percentile.",
-    "Models are scored on different subsets of benchmarks. Compare the family count before comparing two indexes.",
-    "External numbers come from their publishers with different harnesses, agents and reasoning settings. Only the secfix family was run here.",
-    "A dated snapshot (for example DeepSeek V4 Pro 0813) is listed as its own model with its own OpenRouter price. A leaderboard row for an undated name counts for the model that name points to on OpenRouter.",
-    "There is no confidence interval on the index. Treat gaps of a few points as noise.",
-    "Price is the OpenRouter list price per token, not the cost of a task: models that think longer cost more than the price suggests.",
+    "A percentile is a rank among the models listed here. It is not a score on the benchmark itself. Adding or removing a model can change every percentile.",
+    "Models have scores on different subsets of benchmark families. Check the family count before you compare two models.",
+    "External scores come from their publishers. Publishers use different harnesses, agents and reasoning settings. Only the secfix family was run on this site.",
+    "A dated snapshot (for example DeepSeek V4 Pro 0813) is listed as its own model with its own OpenRouter price. A leaderboard row with an undated model name counts for the model that the name refers to on OpenRouter.",
+    "When a newer model of the same line scores at least as high as the older one in every benchmark they share, benchmarks that the newer model does not have yet are filled with the older model's result. Such values are estimates. They are marked with the older model's name in the table and as carried_from in the JSON.",
+    "The index has no confidence interval. Treat differences of a few points as noise.",
+    "Price is the OpenRouter list price per token. It is not the cost of a task. A model that uses more reasoning tokens costs more per task than the per-token price alone shows.",
 ]
 
 
@@ -2235,8 +2236,32 @@ def family_scores(rows, fam):
                 "version": ver or None, "value": r["score"], "unit": r.get("unit"), "percentile": round(p, 1), "group_n": len(groups[ver]),
                 "variant": r.get("variant"), "source_url": r["source_url"], "source_kind": r.get("source_kind"), "published": r.get("published"),
             }
+            if r.get("cost_usd") and r.get("solved"):
+                out[name]["usd_per_solved"] = round(r["cost_usd"] / r["solved"], 4)
     versions = [{"version": v or None, "models": len(by_version[v]), "used": v in groups} for v in ordered_versions(fam, by_version)]
     return out, versions
+
+
+def usd_per_solved(fams):
+    return (fams.get("terminal-bench") or {}).get("usd_per_solved")
+
+
+def carry_over(own, reg):
+    carried, replaced = {}, {}
+    for new, o in reg.overrides.items():
+        old = o.get("replaces")
+        if new not in own or old not in own:
+            continue
+        a, b = own[new], own[old]
+        shared = [f for f in a if f in b and a[f]["version"] == b[f]["version"]]
+        if not shared or any(a[f]["value"] < b[f]["value"] for f in shared):
+            continue
+        carried[new] = {f: dict(b[f], carried_from=old) for f in b if f not in a}
+        bills = usd_per_solved(a), usd_per_solved(b)
+        prices = bills if None not in bills else tuple(blended(reg.resolve(n)["price"]) for n in (new, old))
+        if None not in prices and prices[0] <= prices[1]:
+            replaced[old] = new
+    return carried, replaced
 
 
 def blended(p):
@@ -2247,7 +2272,7 @@ def blended(p):
 
 def index_front(models, key):
     pts = sorted(
-        (m for m in models if m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0),
+        (m for m in models if not m["replaced_by"] and m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0),
         key=lambda m: (m["price"]["blended_usd"], -m["indexes"][key]["score"]),
     )
     front, best = [], -1.0
@@ -2277,6 +2302,8 @@ def overall_doc(bench, cat, site, generated):
     group_of = {f["id"]: f["group"] for f in families}
     cat_ids = {e["name"]: e["id"] for e in cat.values()}
     names = sorted({n for fs in per_family.values() for n in fs}, key=str.lower)
+    own = {n: {fid: per_family[fid][n] for fid in per_family if n in per_family[fid]} for n in names}
+    carried, replaced = carry_over(own, reg)
     unmatched = []
     models = []
     for name in names:
@@ -2284,7 +2311,7 @@ def overall_doc(bench, cat, site, generated):
         if info["matched"] is None:
             unmatched.append(name)
         mid = cat_ids.get(name) or slug(name)
-        fams = {fid: per_family[fid][name] for fid in per_family if name in per_family[fid]}
+        fams = {**own[name], **carried.get(name, {})}
         indexes = {}
         for key, _, grp in INDEXES:
             used = [fid for fid in fams if grp is None or group_of[fid] == grp]
@@ -2292,6 +2319,7 @@ def overall_doc(bench, cat, site, generated):
             indexes[key] = {
                 "score": round(sum(fams[f]["percentile"] for f in used) / len(used), 1) if ok else None,
                 "families": len(used),
+                "carried": sum(1 for f in used if fams[f].get("carried_from")),
             }
         pr = info["price"]
         models.append({
@@ -2302,6 +2330,7 @@ def overall_doc(bench, cat, site, generated):
             "canonical": info["canonical"],
             "matched": info["matched"],
             "page": f"{base}/models/{mid}/" if name in cat_ids else None,
+            "replaced_by": replaced.get(name),
             "indexes": indexes,
             "price": {
                 "input_usd_per_m": pr.get("input_usd_per_m"),
@@ -2325,11 +2354,13 @@ def overall_doc(bench, cat, site, generated):
         "scope": "A cross-benchmark index for the models on this site: our security bug-fix runs plus public coding and reasoning leaderboards, turned into percentiles and averaged.",
         "method": {
             "percentile": f"Within each benchmark family and version, models are ranked by score among the models listed here; percentile = midrank / (n - 1) * 100, ties share a midrank. A version counts only with at least {MIN_GROUP} models.",
-            "row_choice": "A version is one published table: one benchmark release from one publisher. When a model has several rows in it (agents, reasoning settings), the best score counts, as on the leaderboards themselves. Vendor-reported numbers are not used: each vendor picks its own scaffold and settings.",
+            "row_choice": "A version is one published table: one benchmark release from one publisher. When a model has several rows in it (different agents or reasoning settings), the best score counts, as on the leaderboards themselves. Vendor-reported numbers are not used. Each vendor chooses its own harness and settings.",
             "version_choice": "Each model uses the first version in the family's preference order that has enough models: the official leaderboard first, then independent evaluators, newest release first. Versions are never mixed inside one percentile.",
             "secfix": f"Percentile of F1 among complete models in the model's first run with at least {MIN_GROUP} complete models. Runs used different harness revisions, so each run is its own group.",
             "indexes": {key: (f"Mean percentile over every family the model has, at least {MIN_FAMILIES}." if grp is None else f"Mean percentile over the {grp} families the model has, at least {MIN_FAMILIES}: " + ", ".join(f["id"] for f in families if f["group"] == grp) + ".") for key, _, grp in INDEXES},
             "price": f"blended_usd = input + {OUTPUT_WEIGHT} x output, OpenRouter list prices in USD per million tokens on {reg.openrouter.get('date')}.",
+            "carried": "data/models.json names the model that a newer model of the same line replaces. If the newer model scores at least as high in every benchmark table they share, the benchmarks it lacks are filled with the older model's result and marked carried_from.",
+            "replaced_by": "Set when, in addition, the newer model does not cost more: by the actual bill per solved Terminal-Bench 4.1 task when both have one, by list price otherwise. Replaced models stay in the table and leave the charts, the frontier and the presets.",
             "pareto": "Per index: sorted by blended price, a model is on the frontier when no cheaper model has a higher index.",
             "min_group": MIN_GROUP,
             "min_families": MIN_FAMILIES,
@@ -2349,13 +2380,14 @@ def overall_doc(bench, cat, site, generated):
 
 OVERALL_CSV_HEAD = ["model", "id", "vendor", "openrouter", "canonical", "overall", "overall_families", "coding", "coding_families",
                     "general", "general_families", "blended_usd", "input_usd_per_m", "output_usd_per_m", "pareto_overall"]
+OVERALL_CSV_TAIL = ["replaced_by", "carried_families"]
 
 
 def overall_csv(doc):
     fids = [f["id"] for f in doc["families"]]
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(OVERALL_CSV_HEAD + [x for fid in fids for x in (f"{fid}_value", f"{fid}_version", f"{fid}_percentile")])
+    w.writerow(OVERALL_CSV_HEAD + [x for fid in fids for x in (f"{fid}_value", f"{fid}_version", f"{fid}_percentile")] + OVERALL_CSV_TAIL)
     for m in doc["models"]:
         ix, pr = m["indexes"], m["price"]
         row = [m["model"], m["id"], m["vendor"], m["openrouter"], m["canonical"],
@@ -2365,6 +2397,7 @@ def overall_csv(doc):
         for fid in fids:
             s = m["scores"].get(fid) or {}
             row += [s.get("value"), s.get("version"), s.get("percentile")]
+        row += [m["replaced_by"], " ".join(f for f, s in m["scores"].items() if s.get("carried_from"))]
         w.writerow(["" if v is None else v for v in row])
     return buf.getvalue()
 
@@ -2376,9 +2409,9 @@ ROLES_CANDIDATES = 5
 RANKINGS = [
     ("coding", "coding", None, "desc", "Highest coding index; ties go to the lower price."),
     ("reasoning", "overall", None, "desc", "Highest overall index; ties go to the lower price."),
-    ("coding_value", "coding", ROLES_VALUE_MIN, "price", f"Coding index of at least {ROLES_VALUE_MIN}, cheapest first."),
-    ("reasoning_value", "overall", ROLES_VALUE_MIN, "price", f"Overall index of at least {ROLES_VALUE_MIN}, cheapest first."),
-    ("cheap", "coding", ROLES_CHEAP_MIN, "price", f"Coding index of at least {ROLES_CHEAP_MIN}, cheapest first."),
+    ("coding_value", "coding", ROLES_VALUE_MIN, "price", f"Coding index of at least {ROLES_VALUE_MIN}, lowest value price first."),
+    ("reasoning_value", "overall", ROLES_VALUE_MIN, "price", f"Overall index of at least {ROLES_VALUE_MIN}, lowest value price first."),
+    ("cheap", "coding", ROLES_CHEAP_MIN, "price", f"Coding index of at least {ROLES_CHEAP_MIN}, lowest value price first."),
 ]
 PROFILES = {
     "quality": ("The strongest model per lane, whatever it costs.",
@@ -2400,19 +2433,28 @@ def roles_candidate(m, base):
         "index": {k: ix[k]["score"] for k in ("overall", "coding", "general")},
         "families": {k: ix[k]["families"] for k in ("overall", "coding", "general")},
         "price_blended_usd": m["price"]["blended_usd"],
+        "usd_per_solved": usd_per_solved(m["scores"]), "value_price_usd": m["value_price"],
         "page": m["page"] or f"{base}/overall/",
     }
 
 
+def value_prices(pool):
+    ratio = {m["id"]: usd_per_solved(m["scores"]) / m["price"]["blended_usd"] for m in pool if usd_per_solved(m["scores"]) and m["price"]["blended_usd"]}
+    mid = statistics.median(ratio.values()) if ratio else 1
+    return {m["id"]: round(m["price"]["blended_usd"] * math.sqrt(ratio.get(m["id"], mid) / mid), 4) for m in pool}
+
+
 def roles_doc(ov, base, generated):
-    pool = [m for m in ov["models"] if m["openrouter"] and m["price"]["blended_usd"] is not None]
+    pool = [m for m in ov["models"] if m["openrouter"] and m["price"]["blended_usd"] is not None and not m["replaced_by"]]
+    prices = value_prices(pool)
+    pool = [dict(m, value_price=prices[m["id"]]) for m in pool]
     rankings = {}
     for rid, key, floor, order, rule in RANKINGS:
         rows = [m for m in pool if m["indexes"][key]["score"] is not None and (floor is None or m["indexes"][key]["score"] >= floor)]
         if order == "desc":
             rows.sort(key=lambda m: (-m["indexes"][key]["score"], m["price"]["blended_usd"]))
         else:
-            rows.sort(key=lambda m: (m["price"]["blended_usd"], -m["indexes"][key]["score"]))
+            rows.sort(key=lambda m: (m["value_price"], -m["indexes"][key]["score"]))
         rankings[rid] = {"index": key, "rule": rule, "candidates": [roles_candidate(m, base) for m in rows[:ROLES_CANDIDATES]]}
     return {
         "schema": ROLES_SCHEMA,
@@ -2422,6 +2464,7 @@ def roles_doc(ov, base, generated):
         "scope": "Model roles for coding agents, picked from the cross-benchmark index (coding and overall percentiles) and OpenRouter list prices. Indexes are relative to the models listed on this site.",
         "refs": "ref is openrouter/<OpenRouter slug>, the form omp and opencode use for OpenRouter; canonical is the models.dev id when known.",
         "price": ov["method"]["price"],
+        "value_price": "value_price_usd = list price x sqrt(b / median b), where b = actual bill per solved Terminal-Bench 4.1 task / list price. The list price and the actual bill count equally. Without a bill it equals the list price.",
         "roles": ROLE_LANES,
         "rankings": rankings,
         "profiles": {name: {"description": d, "roles": r} for name, (d, r) in PROFILES.items()},
@@ -2439,11 +2482,14 @@ def overall_tip(doc, m, key):
     ix = m["indexes"]
     rows = [[label, f'{ix[k]["score"]:.1f} ({ix[k]["families"]} benchmarks)' if ix[k]["score"] is not None else f'- ({ix[k]["families"]})'] for k, label, _ in INDEXES]
     rows.append(["Price, in + 3 x out", fmt_price(m["price"]["blended_usd"]) + " per M"])
+    if usd_per_solved(m["scores"]):
+        rows.append(["Bill per solved task", f'{fmt_cost(usd_per_solved(m["scores"]))} (Terminal-Bench 4.1)'])
+    rows += [[f"Estimate: {f['short']}", f'from {m["scores"][f["id"]]["carried_from"]}'] for f in doc["families"] if (m["scores"].get(f["id"]) or {}).get("carried_from")]
     return rows
 
 
 def render_overall_chart(doc, key, label):
-    pts = [m for m in doc["models"] if m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0]
+    pts = [m for m in doc["models"] if not m["replaced_by"] and m["indexes"][key]["score"] is not None and (m["price"]["blended_usd"] or 0) > 0]
     if len(pts) < 2:
         return ""
     for m in pts:
@@ -2482,7 +2528,9 @@ def render_overall_chart(doc, key, label):
     for m in sorted(pts, key=lambda m: m["id"] in front):
         x, y = pos(m)
         out.append(f'<circle class="pt {"pt-front" if m["id"] in front else "pt-dom"}" cx="{x:.1f}" cy="{y:.1f}" r="5"/>')
-    out.extend(place_labels(pts, pos, lambda m: m["id"] in front, (ml - 6, mt, W - 4, mt + ph)))
+    reach = {m["id"]: max((f["indexes"][key]["score"] for f in line if f["price"]["blended_usd"] <= m["price"]["blended_usd"]), default=0) for m in pts}
+    near = {m["id"] for m in pts if m["id"] not in front and m["indexes"][key]["score"] >= reach[m["id"]] - LABEL_REACH}
+    out.extend(place_fit_labels(pts, set(front) | near, pos, (ml - 6, mt, W - 4, mt + ph), near, [[pos(m) for m in line]]))
     for m in pts:
         x, y = pos(m)
         s = m["indexes"][key]["score"]
@@ -2516,6 +2564,7 @@ def overall_page(ctx, doc, archive):
     </figcaption>
     {chart}
   </figure>
+  <p class="fine">Names are shown for the frontier and, where there is room, for models within {LABEL_REACH} points of it. Point at any other dot to see its name. Models that a newer release replaces are only in the table.</p>
 </section>""")
     head = (
         '<th scope="col" class="text"><button type="button" class="sort" data-type="text">Model</button></th>'
@@ -2526,7 +2575,7 @@ def overall_page(ctx, doc, archive):
     body_rows = []
     for m in doc["models"]:
         name = f'<a class="mname" href="{model_url(m["id"])}">{esc(m["model"])}</a>' if m["page"] else f'<span class="mname">{esc(m["model"])}</span>'
-        tag = '<span class="tag tag-front">Pareto</span>' if m["pareto"]["overall"] else ""
+        tag = '<span class="tag tag-front">Pareto</span>' if m["pareto"]["overall"] else f'<span class="tag">Replaced by {esc(m["replaced_by"])}</span>' if m["replaced_by"] else ""
         cells = [f'<th scope="row" class="text" data-v="{esc(m["model"].lower())}"><div class="model">{name}<span class="vendor">{esc(vlabel(m["vendor"]))}</span></div><div class="tags">{tag}</div></th>']
         for key, _, _ in INDEXES:
             ix = m["indexes"][key]
@@ -2543,6 +2592,9 @@ def overall_page(ctx, doc, archive):
                 continue
             val = f'{s["value"]:.3f}' if s["unit"] == "f1" else f'{s["value"]:.0f}' if s["unit"] == "elo" else f'{s["value"]:.1f}'
             tip = f'{f["name"]} {s["version"] or ""}: {val}{"%" if s["unit"] == "percent" else ""}, percentile {s["percentile"]:.0f} of {s["group_n"]} models'
+            if s.get("carried_from"):
+                cells.append(f'<td class="num" data-v="{s["percentile"]:.1f}" title="{esc(tip)}, result of {esc(s["carried_from"])}"><span class="of">~{val} p{s["percentile"]:.0f}</span></td>')
+                continue
             cells.append(f'<td class="num" data-v="{s["percentile"]:.1f}" title="{esc(tip)}"><a href="{esc(s["source_url"])}" rel="noopener">{val}</a><span class="of"> p{s["percentile"]:.0f}</span></td>')
         body_rows.append(f'<tr>{"".join(cells)}</tr>')
     fam_rows = []
@@ -2578,7 +2630,7 @@ def overall_page(ctx, doc, archive):
   <p class="crumbs"><a href="/">llm-benches</a> / Overall</p>
   <p class="eyebrow">Overall &middot; {len(fams)} benchmark families{f" &middot; as of {esc(doc['version'])}" if doc["version"] else ""}</p>
   <h1>One index across benchmarks</h1>
-  <p class="lead">Our security bug-fix runs plus public coding and reasoning leaderboards. Each score becomes a percentile among the models listed here, and the index is the mean of those percentiles. {len(scored)} of {len(doc["models"])} models have at least {MIN_FAMILIES} benchmark families.</p>
+  <p class="lead">The index combines our security bug-fix runs with public coding and reasoning leaderboards. Each published score becomes a percentile among the models listed here. A percentile of 80 means the model scored higher than about 80% of the models in that table. Benchmarks are grouped into families. A family is one benchmark in its different published versions. The index is the mean of the percentiles for the benchmark families the model has. {len(scored)} of {len(doc["models"])} models have scores in at least {MIN_FAMILIES} benchmark families.</p>
   <p class="fine">Data: <a href="/api/v1/overall.json">overall.json</a>, <a href="/api/v1/overall.csv">overall.csv</a>.{arch}</p>
 </section>
 {chart_block}
@@ -2586,12 +2638,12 @@ def overall_page(ctx, doc, archive):
   <h2>All models</h2>
   <div class="table-wrap"><table class="results overall"><caption class="sr-only">Index and per-benchmark scores per model</caption>
   <thead><tr>{head}</tr></thead><tbody>{"".join(body_rows)}</tbody></table></div>
-  <p class="fine">Index cells: mean percentile, then the number of benchmark families behind it. Benchmark cells: the published score, linked to its source, then its percentile. Sorting a benchmark column sorts by percentile. Click a header to sort.</p>
+  <p class="fine">Index cells show the mean percentile and the number of benchmark families used in the mean. Benchmark cells show the published score, linked to its source, and the percentile of that score. A grey value with ~ is the result of the older model that this one replaces, used as an estimate. Sorting a benchmark column sorts by percentile. Short names in the benchmark columns: {", ".join(f"{esc(f['short'])} = {esc(f['name'])}" for f in fams)}. Click a header to sort.</p>
 </section>
 <section class="wrap block">
   <h2>How it is computed</h2>
-  <ul class="fine">{"".join(f"<li>{esc(doc['method'][k])}</li>" for k in ("percentile", "row_choice", "version_choice", "secfix", "price", "pareto"))}</ul>
-  <h3>Read with care</h3>
+  <ul class="fine">{"".join(f"<li>{esc(doc['method'][k])}</li>" for k in ("percentile", "row_choice", "version_choice", "carried", "replaced_by", "secfix", "price", "pareto"))}</ul>
+  <h3>Limits of the index</h3>
   <ul class="fine">{caveats}</ul>
   <h3>Benchmark families</h3>
   <div class="table-wrap"><table class="mini"><caption class="sr-only">Benchmark families in the index</caption>
@@ -2601,7 +2653,7 @@ def overall_page(ctx, doc, archive):
   <ul class="fine">{not_used}</ul>
 </section>"""
     by_id = {m["id"]: m for m in doc["models"]}
-    when = datetime.fromisoformat(doc["version"]).strftime("%b %Y") if doc["version"] else ""
+    when = datetime.fromisoformat(doc["version"][:10]).strftime("%b %Y") if doc["version"] else ""
     title = f"LLM index across benchmarks, with price: {len(scored)} models" + (f", {when}" if when else "")
     desc = f"A cross-benchmark percentile index for {len(doc['models'])} LLMs: security bug fixing, coding and reasoning leaderboards, OpenRouter prices and a Pareto frontier."
     if scored:
@@ -2616,7 +2668,7 @@ def overall_page(ctx, doc, archive):
     ds = dataset_ld(
         ctx, "Overall LLM index across benchmarks, with price",
         f'{doc["scope"]} {doc["method"]["percentile"]} Covers {len(doc["models"])} models, {len(scored)} with an index. {doc["license"]}',
-        "/overall/", doc["version"], files,
+        "/overall/", doc["version"][:10] if doc["version"] else None, files,
         ["overall index (mean percentile)", "coding index", "general index", "blended price, USD per million tokens", "Pareto frontier"],
         ["LLM leaderboard", "LLM benchmark index", "price performance", "Pareto frontier", "coding benchmarks", "model comparison"],
         "Each benchmark score is converted to a percentile among the listed models within one published table; the index is the mean percentile over at least two benchmark families.",
@@ -2655,10 +2707,19 @@ def fit_model_name(ctx, mid, name):
     return f'<span class="mname">{esc(name)}</span>'
 
 
-def place_fit_labels(pts, label_ids, pos, bounds):
+def place_fit_labels(pts, label_ids, pos, bounds, muted=(), lines=(), reserved=(), muted_cls="pt-label pt-label-dom"):
     x_min, y_min, x_max, y_max = bounds
     dots = {m["id"]: pos(m) for m in pts}
-    taken = []
+    taken = list(reserved)
+    on_line = [
+        (ax + (bx - ax) * k / 60, ay + (by - ay) * k / 60)
+        for line in lines
+        for (ax, ay), (bx, by) in zip(line, line[1:])
+        for k in range(61)
+    ]
+
+    def crosses(box):
+        return any(box[0] < x < box[2] and box[1] < y < box[3] for x, y in on_line)
 
     def hits(box, own):
         for i, (cx, cy) in dots.items():
@@ -2666,37 +2727,92 @@ def place_fit_labels(pts, label_ids, pos, bounds):
                 return True
         return any(box[0] < o[2] and box[2] > o[0] and box[1] < o[3] and box[3] > o[1] for o in taken)
 
+    def nearest(box):
+        return min(dots, key=lambda i: math.hypot(max(box[0] - dots[i][0], 0, dots[i][0] - box[2]), max(box[1] - dots[i][1], 0, dots[i][1] - box[3])))
+
     out = []
     labelled = [m for m in pts if m["id"] in label_ids]
-    for m in sorted(labelled, key=lambda m: dots[m["id"]][1]):
+    for m in sorted(labelled, key=lambda m: (m["id"] in muted, dots[m["id"]][1])):
         cx, cy = dots[m["id"]]
-        w = len(m["name"]) * 7.0
+        w = len(m["name"]) * (6.0 if m["id"] in muted else 7.0)
         h = 12
-        for tx, ty, anchor in (
-            (cx + 9, cy - 7, "start"),
-            (cx + 9, cy + 15, "start"),
-            (cx - 9, cy - 7, "end"),
-            (cx - 9, cy + 15, "end"),
-            (cx, cy - 11, "middle"),
-            (cx, cy + 20, "middle"),
-            (cx + 9, cy - 21, "start"),
-            (cx + 9, cy + 29, "start"),
-            (cx - 9, cy - 21, "end"),
-            (cx - 9, cy + 29, "end"),
-        ):
+        spots = [
+            (cx + dx, cy + dy, anchor)
+            for up, down in ((-7, 15), (-21, 29), (-35, 43))
+            for dx, anchor in ((9, "start"), (-9, "end"), (0, "middle"))
+            for dy in ((up, down) if dx else (up - 4, down + 5))
+        ]
+        free = []
+        for i, (tx, ty, anchor) in enumerate(spots[:12] if m["id"] in muted else spots):
             x0 = tx if anchor == "start" else tx - w if anchor == "end" else tx - w / 2
             box = (x0, ty - h + 2, x0 + w, ty + 3)
-            if box[0] < x_min or box[2] > x_max or box[1] < y_min - 8 or box[3] > y_max:
+            if box[0] < x_min or box[2] > x_max or box[1] < y_min - 8 or box[3] > y_max or hits(box, m["id"]):
                 continue
-            if hits(box, m["id"]):
+            stray = nearest(box) != m["id"]
+            if m["id"] in muted and (stray or crosses(box)):
                 continue
+            free.append((i // 6 * 2 + 3 * crosses(box) + 4 * stray, tx, ty, anchor, box))
+        if free:
+            _, tx, ty, anchor, box = min(free, key=lambda f: f[0])
             taken.append(box)
-            out.append(f'<text class="pt-label" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{esc(m["name"])}</text>')
-            break
+            cls = muted_cls if m["id"] in muted else "pt-label"
+            out.append(f'<text class="{cls}" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{esc(m["name"])}</text>')
     return out
 
 
-def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None):
+def line_tag(line, text, below, cls):
+    if len(line) < 2:
+        return [], []
+    (ax, ay), (bx, by) = max(zip(line, line[1:]), key=lambda s: math.dist(*s))
+    w, cx, cy = len(text) * 6.4 + 14, (ax + bx) / 2, (ay + by) / 2 + (20 if below else -20)
+    box = (cx - w / 2, cy - 9, cx + w / 2, cy + 9)
+    return [
+        f'<rect class="line-tag {cls}" x="{box[0]:.1f}" y="{box[1]:.1f}" width="{w:.1f}" height="18" rx="9"/>'
+        f'<text class="line-tag-text" x="{cx:.1f}" y="{cy + 4:.1f}" text-anchor="middle">{esc(text)}</text>'
+    ], [(box[0] - 6, box[1] - 2, box[2] + 6, box[3] + 2)]
+
+
+def short_day(d):
+    return datetime.fromisoformat(d[:10]).strftime("%-d %b")
+
+
+def fit_previous(ctx, fit, role=None):
+    prev = ctx.get("fit_previous")
+    if not prev or not fit.get("aa_index_version") or prev.get("aa_index_version") == fit["aa_index_version"]:
+        return None
+    chart = prev["roles"].get(role) if role else prev["chart"]
+    if not chart:
+        return None
+    by_id = {p["id"]: p for p in chart["points"]}
+    front = [by_id[i] for i in chart["frontier"] if i in by_id and by_id[i].get("cost_per_task_usd")]
+    if len(front) < 2:
+        return None
+    return {"version": prev["aa_index_version"], "date": prev["catalog_generated_at"][:10], "current": fit["aa_index_version"], "current_date": fit["catalog_generated_at"][:10], "points": front}
+
+
+def fit_legend(prev):
+    line = '<svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>'
+    old = '<svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line-prev"/><circle cx="11" cy="5" r="3.5" class="key-prev"/></svg>'
+    items = [f"{line}Frontier"]
+    items.append('<svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Other models')
+    items.append('<svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick')
+    now = " ".join(f'<span class="legend-item">{i}</span>' for i in items)
+    if not prev:
+        return f'<span class="legend">{now}</span>'
+    return (
+        f'<span class="legend legend-split"><span class="legend-group"><b>New: AA v{esc(prev["current"])}, {short_day(prev["current_date"])}</b> {now}</span>'
+        f'<label class="legend-group legend-prev"><input type="checkbox" class="prev-toggle" checked><b>Old: AA v{esc(prev["version"])}, {short_day(prev["date"])}</b> <span class="legend-item">{old}Frontier</span></label></span>'
+    )
+
+
+def fit_previous_note(prev):
+    if not prev:
+        return ""
+    return (f'<p class="fine">Two versions of the AA Intelligence Index are on the chart. Blue solid line and filled points: v{esc(prev["current"])}, {esc(prev["current_date"])}. Orange dashed line and hollow points: v{esc(prev["version"])}, {esc(prev["date"])}, with the prices of that day. Untick "Old" to hide the old version. '
+            f'AA changed the tests between the versions, so compare a model only with models on the line of the same version. AA has not published v{esc(prev["current"])} scores for some older models; they appear only on the orange line.</p>')
+
+
+def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None, prev=None):
     pts = [
         p for p in points
         if p.get("intelligence") is not None
@@ -2710,9 +2826,10 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None)
     W, H = 820, 420
     ml, mr, mt, mb = 58, 30, 24, 56
     pw, ph = W - ml - mr, H - mt - mb
-    xs = [p["cost_per_task_usd"] for p in pts]
-    lo, hi = min(xs) / 1.6, max(xs) * 1.6
-    ymax = min(100, max(40, math.ceil((max(p["intelligence"] for p in pts) + 4) / 10) * 10))
+    old = [dict(p, id="prev:" + p["id"]) for p in prev["points"]] if prev else []
+    xs = [p["cost_per_task_usd"] for p in pts + old]
+    lo, hi = min(xs) / 4, max(xs) * 1.6
+    ymax = min(100, max(40, math.ceil((max(p["intelligence"] for p in pts + old) + 4) / 10) * 10))
 
     def X(v):
         return ml + (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * pw
@@ -2752,6 +2869,12 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None)
         )
         out.append(f'<polygon class="frontier-area" points="{area}" fill="url(#{cid}-grad)"/>')
         out.append(f'<polyline class="frontier" points="{poly}"/>')
+    if old:
+        old.sort(key=lambda p: p["cost_per_task_usd"])
+        out.append('<g class="prev-layer">')
+        out.append('<polyline class="frontier frontier-prev" points="' + " ".join(f"{pos(p)[0]:.1f},{pos(p)[1]:.1f}" for p in old) + '"/>')
+        out.extend(f'<circle class="pt pt-prev" cx="{pos(p)[0]:.1f}" cy="{pos(p)[1]:.1f}" r="4"/>' for p in old)
+        out.append("</g>")
 
     def order(p):
         if p["id"] in picks:
@@ -2773,7 +2896,19 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None)
         out.append(f'<circle class="{cls}" cx="{x:.1f}" cy="{y:.1f}" r="{r}"/>')
 
     label_ids = front | picks
-    out.extend(place_fit_labels(pts, label_ids, pos, (ml - 6, mt, W - 4, mt + ph)))
+    prev_ids = {p["id"] for p in old}
+    front_line, old_line = [pos(p) for p in front_pts], [pos(p) for p in old]
+    tag, box = line_tag(front_line, f'AA v{prev["current"]}', True, "line-tag-now") if old else ([], [])
+    old_tag, old_box = line_tag(old_line, f'AA v{prev["version"]}', False, "line-tag-prev") if old else ([], [])
+    labels = place_fit_labels(pts + old, label_ids | prev_ids, pos, (ml - 6, mt, W - 4, mt + ph), prev_ids, [front_line, old_line], box + old_box, "pt-label pt-label-prev")
+    out.extend(tag + [x for x in labels if "pt-label-prev" not in x])
+    out.append('<g class="prev-layer">' + "".join(old_tag + [x for x in labels if "pt-label-prev" in x]) + "</g>")
+
+    for p in old:
+        x, y = pos(p)
+        rows = [["Intelligence", f'{p["intelligence"]:.1f} (AA index v{prev["version"]})'], ["Cost per task", f'{fmt_cost(p["cost_per_task_usd"])}  ({COST_SOURCE_LABELS.get(p.get("cost_source"), "-")})'], ["Snapshot", prev["date"]], ["Effort", p.get("effort") or "default"]]
+        aria = f'{p["name"]}, AA index v{prev["version"]}: intelligence {p["intelligence"]:.1f}, cost {fmt_cost(p["cost_per_task_usd"])} per task'
+        out.append(f'<circle class="hit prev-layer" cx="{x:.1f}" cy="{y:.1f}" r="9" tabindex="0" aria-label="{esc(aria)}" {tip_attr(p["name"] + "  ·  v" + prev["version"], rows)}/>')
 
     for p in pts:
         x, y = pos(p)
@@ -2844,29 +2979,34 @@ def fit_role_meta(role):
     return "".join(f"<li>{esc(b)}</li>" for b in bits)
 
 
-def render_fit_role_panel(ctx, role):
+def render_fit_role_panel(ctx, fit, role):
     name = role["name"]
     pick = role.get("pick")
     points = role["chart"]["points"]
     frontier = role["chart"]["frontier"]
     pick_ids = [pick["id"]] if pick else []
+    prev = fit_previous(ctx, fit, name)
     chart = render_fit_chart(
         f"fit-{name}", points, frontier, pick_ids,
-        f'AA Intelligence Index against cost per task, {name} role', role_name=name,
+        f'AA Intelligence Index against cost per task, {name} role', role_name=name, prev=prev,
     )
     blurb = (
-        f'{role["description"]}. Eligible models with an AA Intelligence Index; the line is the '
-        "intelligence-cost frontier among them, and the ring marks the role pick."
+        f'{role["description"]}. The chart plots eligible models that have an AA Intelligence Index. The line connects the models on the '
+        "intelligence-cost frontier. The ring marks the role pick."
     )
     pick_html = ""
     if pick:
         note = ""
         if not pick.get("on_pareto"):
             note = (
-                '<p class="fine">This pick sits outside the role task-cost Pareto set: modelfit\'s value rule '
-                "compares blended price per million tokens, not the AA cost per task.</p>"
+                '<p class="fine">This pick is not in the role Pareto set for cost per task. '
+                "The modelfit value rule compares blended price per million tokens. It does not compare AA cost per task.</p>"
             )
         intel = f'{pick["intelligence"]:.1f}' if pick.get("intelligence") is not None else "-"
+        endpoint_bit = (
+            f'<span>endpoint <b>{esc(pick.get("endpoint_provider"))}</b></span>'
+            if pick.get("endpoint_provider") else ""
+        )
         pick_html = f"""
 <div class="pick-card fit-pick-card">
   <p class="pick-role">role pick · {esc(name)}</p>
@@ -2878,6 +3018,7 @@ def render_fit_role_panel(ctx, role):
     <span>intelligence <b>{esc(intel)}</b></span>
     <span>effort <b>{esc(pick.get("effort") or "default")}</b></span>
     <span>blended <b>{esc(fmt_price(pick["price_blended_usd"]))}/M</b></span>
+    {endpoint_bit}
   </div>
   {note}
 </div>"""
@@ -2891,9 +3032,13 @@ def render_fit_role_panel(ctx, role):
         if not c:
             continue
         tag = ' <span class="tag tag-front">pick</span>' if pick and pid == pick["id"] else ""
+        endpoint_of = (
+            f'<span class="of">via {esc(c.get("endpoint_provider"))}</span>'
+            if c.get("endpoint_provider") else ""
+        )
         intel = f'{c["intelligence"]:.1f}' if c.get("intelligence") is not None else "-"
         pareto_rows.append(
-            f'<tr><th scope="row" class="text">{fit_model_name(ctx, c["id"], c["name"])}{tag}</th>'
+            f'<tr><th scope="row" class="text">{fit_model_name(ctx, c["id"], c["name"])}{tag}{endpoint_of}</th>'
             f'<td class="num">{c["score"]:.1f}</td>'
             f'<td class="num">{esc(fmt_cost(c["task_cost_usd"]))}</td>'
             f'<td class="num">{esc(intel)}</td>'
@@ -2915,10 +3060,11 @@ def render_fit_role_panel(ctx, role):
   <figure class="chart fit-chart-wrap">
     <figcaption>
       <span class="chart-title">Intelligence vs cost per task · {esc(name)}</span>
-      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated <svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick</span>
+      {fit_legend(prev)}
     </figcaption>
     {chart}
   </figure>
+  {fit_previous_note(prev)}
   <div class="fit-role-grid">
     {pick_html}
     {pareto_table}
@@ -2931,9 +3077,10 @@ def render_fit_global_panel(ctx, fit):
     points = chart_doc["points"]
     frontier = chart_doc["frontier"]
     pick_ids = [p["id"] for p in points if p.get("roles_pick")]
+    prev = fit_previous(ctx, fit)
     chart = render_fit_chart(
         "fit-all", points, frontier, pick_ids,
-        "AA Intelligence Index against cost per task, all models",
+        "AA Intelligence Index against cost per task, all models", prev=prev,
     )
     by_id = {p["id"]: p for p in points}
     rows = []
@@ -2942,8 +3089,12 @@ def render_fit_global_panel(ctx, fit):
         if not p:
             continue
         roles = ", ".join(p.get("roles_pick") or []) or "—"
+        endpoint_of = (
+            f'<span class="of">via {esc(p.get("endpoint_provider"))}</span>'
+            if p.get("endpoint_provider") else ""
+        )
         rows.append(
-            f'<tr><th scope="row" class="text">{fit_model_name(ctx, p["id"], p["name"])}</th>'
+            f'<tr><th scope="row" class="text">{fit_model_name(ctx, p["id"], p["name"])}{endpoint_of}</th>'
             f'<td class="num">{p["intelligence"]:.1f}</td>'
             f'<td class="num">{esc(fmt_cost(p["cost_per_task_usd"]))}</td>'
             f'<td class="num">{esc(fmt_price(p.get("price_blended_usd")))}</td>'
@@ -2955,21 +3106,22 @@ def render_fit_global_panel(ctx, fit):
     if rows:
         table = f"""
 <div class="fit-pareto-wrap">
-  <h3 class="fit-h3">Intelligence–cost frontier <span class="of">{len(rows)} models</span></h3>
+  <h3 class="fit-h3">Intelligence-cost frontier <span class="of">{len(rows)} models{f", AA v{esc(fit['aa_index_version'])}" if fit.get("aa_index_version") else ""}</span></h3>
   <div class="table-wrap"><table class="mini fit-pareto"><caption class="sr-only">Models on the intelligence-cost frontier</caption>
   <thead><tr><th scope="col">Model</th><th scope="col" class="num">Intelligence</th><th scope="col" class="num">Cost/task</th><th scope="col" class="num">Blended $/M</th><th scope="col">Effort</th><th scope="col">Cost source</th><th scope="col">Picked for</th></tr></thead>
   <tbody>{"".join(rows)}</tbody></table></div>
 </div>"""
     return f"""
 <section class="run" role="tabpanel" id="run-all" aria-labelledby="tab-all" data-run="all">
-  <p class="run-blurb">Every model in the modelfit catalog with an AA Intelligence Index and a positive cost per task. The line is the intelligence-cost frontier; ringed points are picked for at least one role.</p>
+  <p class="run-blurb">The chart plots every model in the modelfit catalog that has an AA Intelligence Index and a positive cost per task. The line connects the models on the intelligence-cost frontier. Ringed points are role picks for at least one role.</p>
   <figure class="chart fit-chart-wrap">
     <figcaption>
       <span class="chart-title">Intelligence vs cost per task · all models</span>
-      <span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Frontier <svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Dominated <svg class="key" width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="key-pick"/></svg>Role pick</span>
+      {fit_legend(prev)}
     </figcaption>
     {chart}
   </figure>
+  {fit_previous_note(prev)}
   {table}
 </section>"""
 
@@ -3050,7 +3202,7 @@ def render_uncensored_section(ctx, fit):
 </article>""")
     role_grid = f'<div class="prov-roles">{"".join(cards)}</div>' if cards else ""
     relaxed_note = (
-        f'<p class="fine">Constraints were relaxed for {esc(", ".join(relaxed_roles))} because no variant passed every floor.</p>'
+        f'<p class="fine">For {esc(", ".join(relaxed_roles))}, no variant met every requirement. The requirements were relaxed for these roles.</p>' 
         if relaxed_roles else ""
     )
     note_items = [n for n in (unc.get("notes") or []) if "relaxed constraints" not in str(n)]
@@ -3068,6 +3220,8 @@ def render_uncensored_section(ctx, fit):
 
 
 def roles_page(ctx, fit):
+    prev_path = DATA / "fit-previous.json"
+    ctx["fit_previous"] = json.loads(prev_path.read_text()) if prev_path.exists() else None
     roles = fit.get("roles", [])
     chart_doc = fit.get("chart", {})
     points = chart_doc.get("points", [])
@@ -3083,7 +3237,7 @@ def roles_page(ctx, fit):
             f'<button type="button" role="tab" id="tab-{esc(name)}" aria-controls="run-{esc(name)}" '
             f'aria-selected="false" data-run="{esc(name)}">{esc(name)}<span class="tab-n">{n}</span></button>'
         )
-        panels.append(render_fit_role_panel(ctx, role))
+        panels.append(render_fit_role_panel(ctx, fit, role))
 
     method = fit.get("method", {})
     unc = fit.get("uncensored") or {}
@@ -3095,6 +3249,7 @@ def roles_page(ctx, fit):
             ("Profile and roles", "roles"),
             ("Role score", "score"),
             ("Role pick", "pick"),
+            ("Endpoint prices", "endpoint_pricing"),
             ("Intelligence", "intelligence"),
             ("Cost per task", "cost_per_task"),
             ("Role Pareto set", "role_pareto"),
@@ -3113,7 +3268,7 @@ def roles_page(ctx, fit):
             continue
         tp = b["tokens_per_task"]
         cal_bits.append(
-            f'{bucket}: {tp.get("p50", 0):,.0f} tokens/task p50 ({tp.get("p90", 0):,.0f} p90)'
+            f'{bucket}: {tp.get("p50", 0):,.0f} tokens per task (median), {tp.get("p90", 0):,.0f} tokens per task (90th percentile)'
         )
     cal_text = (
         f'Calibrated on {cal.get("window_days") or "?"} days of local omp and opencode sessions'
@@ -3149,7 +3304,7 @@ def roles_page(ctx, fit):
   <p class="crumbs"><a href="/">llm-benches</a> / Roles</p>
   <p class="eyebrow">Model fit &middot; modelfit catalog{f" &middot; as of {esc(catalog_date)}" if catalog_date else ""}</p>
   <h1>Models by role, with Pareto sets and cost per task</h1>
-  <p class="lead">Roles follow omp and opencode: default, impl, smol, slow, plan, advisor, task and memory. Each role is scored from public benchmarks with the modelfit profile <code>{esc(fit.get("profile") or "openrouter-parreto")}</code>; the chart plots the AA Intelligence Index against cost per task with the Pareto frontier drawn on top.{' <a href="#uncensored">Uncensored models</a> are listed separately below.' if uncensored_html else ""}</p>
+  <p class="lead">The role names are the omp and opencode roles: default, impl, smol, slow, plan, advisor, task and memory. Modelfit scores each model for each role from public benchmark data. The profile is <code>{esc(fit.get("profile") or "openrouter-parreto")}</code>. The chart plots the AA (Artificial Analysis) Intelligence Index against cost per task. The line connects the models on the Pareto frontier. Effort is the reasoning-effort setting requested from the model for that role.{' <a href="#uncensored">Uncensored models</a> are listed separately below.' if uncensored_html else ""}</p>
   {stats}
   <p class="fine">Data: <a href="/api/v1/fit.json">fit.json</a> &middot; profile {esc(fit.get("profile") or "")} &middot; catalog {esc(fit.get("catalog_generated_at") or "unknown")}. The frozen benchmark data is in the <a href="/overall/">overall index</a>; this page uses the modelfit catalog snapshot. See also the <a href="/subscriptions/">AI subscription value ranking and per-provider Pareto models</a>.</p>
 </section>
@@ -3476,23 +3631,23 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
     faq = [
         (
             "Are AI coding subscriptions worth it compared to paying direct API prices?",
-            f"Yes, when you use enough of the included usage. The best direct API price across OpenRouter and tracked providers turns {top.get('price_usd')}$/month ({subscription_label(top)}) into {fmt_multiple(top.get('best_direct_multiple'))} of direct usage; you only need to use {top.get('break_even_pct', 0):.1f}% of the included allowance for the subscription to beat paying per token. Values differ sharply by plan: the full ranking compares {len(subs)} plans from {len({s.get('provider') for s in subs})} providers.",
+            f"A subscription costs less than direct payment when the share of the included usage that you use exceeds the break-even share. {subscription_label(top)} has a best direct multiple of {fmt_multiple(top.get('best_direct_multiple'))} at a price of ${top.get('price_usd'):g} per month. You must use {top.get('break_even_pct', 0):.1f}% of the included allowance for this plan to cost less than direct payment. The ranking compares {len(subs)} plans from {len({s.get('provider') for s in subs})} providers.",
         ),
         (
             "Which AI coding subscription gives the best value right now?",
-            f"{subscription_label(top)} ranks first in this snapshot at {fmt_multiple(top.get('best_direct_multiple'))} versus the cheapest direct API price (list value {fmt_multiple(top.get('list_multiple'))}), based on its included allowance and the best direct price for its models. Ranking uses live plan credits, per-model allowances and provider prices collected on {(subs_doc.get('generated_at') or '')[:10]}.",
+            f"In this snapshot, {subscription_label(top)} has the highest best direct multiple: {fmt_multiple(top.get('best_direct_multiple'))} against the cheapest direct API price. Its list multiple is {fmt_multiple(top.get('list_multiple'))}. The ranking uses plan credits, per-model allowances and provider prices collected on {(subs_doc.get('generated_at') or '')[:10]}.",
         ),
         (
             "How does OpenCode Go compare with direct OpenRouter prices?",
-            "OpenCode Go gives per-model monthly allowances in USD at list prices. The Go plan costs $10 per month and the Go Plus plan costs $40; the value depends on which model you use because each model's allowance and the direct OpenRouter price differ. The table shows both the best model and the median across models, so you can see the upside and the typical case.",
+            "OpenCode Go gives per-model monthly allowances in USD at list prices. The Go plan costs $10 per month and the Go Plus plan costs $40. The value depends on the model because each model has a different allowance and a different direct price. The table shows the best model and the median model in the plan.",
         ),
         (
             "How do Command Code credits compare with paying per token?",
-            "Command Code plans include a monthly credit pool spent at model API rates, plus per-model allowances and automatic deals. On the GOAT and Pro plans the pool can be 100 to 110 dollars of usage for 10 to 20 dollars; the multiple against direct API pricing is lower when OpenRouter has a cheaper price for the same model. Free promo models are excluded from the multiple.",
+            "Command Code plans include a monthly credit pool spent at model API rates, plus per-model allowances and automatic deals. On the GOAT and Pro plans the pool provides 100 to 110 dollars of usage for a price of 10 to 20 dollars per month. The multiple against direct API prices is lower when OpenRouter lists the same model at a lower price. Free promo models are excluded from the multiple.",
         ),
         (
             "Is the Z.ai GLM Coding Plan cheaper than direct GLM API pricing?",
-            "Yes. The Lite, Pro and Max plans give weekly credit allowances of 10,000, 60,000 and 140,000 credits. Valued on GLM-5.4 at standard rates the multiplier is several times the monthly fee; off-peak hours (outside Monday to Friday 14:00-18:00 UTC+8) halve the credit rate and double the allowance. The table shows the standard-rate multiple and the off-peak ceiling.",
+            "Yes. The Lite, Pro and Max plans give weekly credit allowances of 10,000, 60,000 and 140,000 credits. The table shows the multiple at standard rates and the off-peak ceiling multiple. Off-peak hours (outside Monday to Friday 14:00-18:00 UTC+8) halve the credit rate and double the allowance.",
         ),
         (
             "What are the cheapest direct API prices for the same models?",
@@ -3504,7 +3659,7 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
         ),
         (
             "What is not included in the subscription value multiple?",
-            "Monthly prices are list prices; annual and quarterly discounts are excluded. Free promo models and one-off promos are excluded from the multiples. Rolling 5-hour and weekly limits can stop usage before the monthly allowance is spent, and peak-hour pricing can reduce the effective allowance. The break-even column tells you the minimum share of the allowance you must use.",
+            "Monthly prices are list prices; annual and quarterly discounts are excluded. Free promo models and one-off promos are excluded from the multiples. Rolling 5-hour and weekly limits can prevent you from using the full monthly allowance. Peak-hour pricing can reduce the effective allowance. The break-even column shows the minimum share of the allowance you must use.",
         ),
     ]
     faq_html = "".join(f'<details class="faq"><summary>{esc(q)}</summary><p>{a}</p></details>' for q, a in faq)
@@ -3547,33 +3702,33 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
       <div><dt>Best direct multiple</dt><dd>{esc(fmt_multiple(top.get("best_direct_multiple")))}</dd></div>
       <div><dt>Providers tracked</dt><dd>{len(all_provider_ids)}</dd></div>
     </dl>"""
-    title = "Are AI subscriptions worth it? LLM subscription value ranking 2026"
+    title = "LLM subscription value ranking: value multiples against direct API prices (2026)"
     description = (
-        f"Compare AI coding subscriptions by value multiple: {subscription_label(top)} leads at "
-        f"{fmt_multiple(top.get('best_direct_multiple'))} vs direct API and OpenRouter prices. Ranking of {len(subs)} plans, "
+        f"AI coding subscriptions ranked by value multiple against direct API and OpenRouter prices. {subscription_label(top)} leads at {fmt_multiple(top.get('best_direct_multiple'))}.",
+        f"The page lists {len(subs)} plans with credits, quotas and promos, plus Pareto model sets for every provider.",
         "credits, quotas, promos, and Pareto model sets for every provider."
     )
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Subscriptions</p>
   <p class="eyebrow">AI subscription value &middot; LLM plans &middot; live credits &amp; quotas{f" &middot; as of {esc((subs_doc.get('generated_at') or '')[:10])}" if subs_doc.get('generated_at') else ""}</p>
-  <h1>Are your AI coding subscriptions actually worth it?</h1>
-  <p class="lead">We compare <strong>AI coding and LLM subscriptions</strong> against paying directly at <strong>OpenRouter</strong> and provider API prices. See how many times (x) each monthly fee buys in included credits, model allowances and weekly quotas — and which subscription plans give the most profit for the money.</p>
+  <h1>AI coding subscription value compared with direct API prices</h1>
+  <p class="lead">Each plan is compared with direct payment at OpenRouter prices and at provider API prices. The value multiple is the included usage, valued at direct prices, divided by the monthly plan price. A multiple of 2 means the included usage has a direct-price value of twice the monthly plan price.</p>
   {stats_html}
   <p class="fine">From {len(subs)} plans across {len({s.get('provider') for s in subs})} providers: {esc(", ".join(sorted({s.get("provider_label") or s.get("provider") for s in subs})))}. Data: <a href="/api/v1/subscriptions.json">subscriptions.json</a>, <a href="/api/v1/providers.json">providers.json</a>; model fit in <a href="/roles/">Roles</a> and <a href="/overall/">Overall index</a>.</p>
 </section>
 <section class="wrap block" id="subscriptions" aria-label="Subscription value ranking">
   <div class="section-head">
-    <h2>Subscription value ranking: which plans give the most x?</h2>
-    <p class="caveat">Best direct multiple compares included usage with the cheapest direct API price on OpenRouter and tracked providers, divided by the monthly price. Break-even is the share of included usage you must actually use to beat paying directly.</p>
+    <h2>Subscription value ranking</h2>
+    <p class="caveat">The best direct multiple is the included usage valued at the cheapest direct API price, divided by the monthly price. Break-even usage is the share of the included usage you must use for the subscription to cost less than direct payment.</p>
   </div>
   {table}
-  <p class="fine">Sort any column. List value uses the subscription provider's own list prices; Best direct uses the best direct API price for the same model; Median direct is the middle model in the plan so one outlier cannot hide a weak plan. Free promos are excluded from multiples.</p>
+  <p class="fine">Click a column header to sort. List value uses the subscription provider's list prices. Best direct uses the cheapest direct API price for the same model. Median direct is the median multiple across the priced models in the plan. Free promo models are excluded from all multiples.</p>
 </section>
 <section class="wrap block" aria-label="Subscription value chart">
   <div class="section-head">
-    <h2>How many times (x) your subscription fee buys vs direct payment</h2>
-    <p class="caveat">Light bar: included usage at provider list prices. Blue bar: included usage at the cheapest direct API price.</p>
+    <h2>Value multiple compared with direct payment</h2>
+    <p class="caveat">Each plan has two bars. The first bar shows the included usage valued at provider list prices, divided by the monthly price. The second bar shows the included usage valued at the cheapest direct API price, divided by the monthly price.</p>
   </div>
   <figure class="chart sub-chart-wrap">
     <figcaption><span class="chart-title">Subscription value multiple · list vs best direct API price</span>{legend}</figcaption>
@@ -3583,7 +3738,7 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
 <section class="wrap block" aria-label="Cheapest direct API prices">
   <div class="section-head">
     <h2>Cheapest direct API prices vs subscription list prices</h2>
-    <p class="caveat">Where the best direct provider is cheaper than the subscription provider's list price, the subscription's real multiple vs direct payment is lower — this is the "best value provider on OpenRouter and elsewhere" comparison.</p>
+    <p class="caveat">Where the cheapest direct price is below the subscription provider's list price, the multiple against direct payment is lower than the list multiple. This table shows the cheapest direct source for each model.</p>
   </div>
   {direct_table}
   <p class="fine">Blended price = 4.5% uncached input + 95% cache read + 0.1% cache write + 0.4% output, matching the modelfit calibration token mix. A zero price is a free promo and is excluded from subscription multiples.</p>
@@ -3833,7 +3988,7 @@ def bbeh_scatter(cid, title, rows, x="cost_per_1k_tasks_usd", y="accuracy"):
 
 def bbeh_rows_table(cid, caption, rows, tasks):
     cols = [
-        ("Config", "text", "Width:depth:generator effort:judge effort", lambda r: r["name"].lower(),
+        ("Config (width:depth:generator effort:judge effort)", "text", "Width:depth:generator effort:judge effort", lambda r: r["name"].lower(),
          lambda r: f'<span class="model"><span class="mname">{esc(r["name"])}</span></span>'
                    + ('<div class="tags"><span class="tag tag-front" title="On the cost-accuracy Pareto frontier">Pareto</span></div>' if r.get("pareto") else "")),
         ("Accuracy", "num", "Correct answers / tasks", lambda r: f'{r["accuracy"]:.4f}',
@@ -3843,7 +3998,7 @@ def bbeh_rows_table(cid, caption, rows, tasks):
         ("Cost", "num", "Estimated cost for this stage", lambda r: f'{r["usd"]:.6f}', lambda r: esc(fmt_usd(r["usd"]))),
         ("$ / 1k tasks", "num", "Estimated cost per 1,000 tasks", lambda r: f'{r["cost_per_1k_tasks_usd"]:.2f}', lambda r: fmt_k(r["cost_per_1k_tasks_usd"])),
         ("Truncated", "num", "Generations cut by the output cap", lambda r: str(r.get("truncated", 0)), lambda r: str(r.get("truncated", 0))),
-        ("p50", "num", "Median wall time per call, milliseconds", lambda r: f'{r.get("ms") or 0:.0f}', lambda r: f'{r.get("ms") or 0:.0f} ms'),
+        ("Median", "num", "Median wall time per call, milliseconds", lambda r: f'{r.get("ms") or 0:.0f}', lambda r: f'{r.get("ms") or 0:.0f} ms'),
         ("Reasoning tok", "num", "Reported reasoning tokens", lambda r: str(r.get("reasoning", 0)), lambda r: f'{r.get("reasoning", 0):,}'),
     ]
     return bbeh_table(cid, caption, cols, rows)
@@ -3860,7 +4015,7 @@ def bbeh_search_table(cid, rows):
         ("Cost", "num", "Estimated cost for 100 tasks", lambda r: f'{r["usd"]:.6f}', lambda r: esc(fmt_usd(r["usd"]))),
         ("$ / 1k tasks", "num", "Estimated cost per 1,000 tasks", lambda r: f'{r["cost_per_1k_tasks_usd"]:.2f}', lambda r: fmt_k(r["cost_per_1k_tasks_usd"])),
         ("Truncated", "num", "Generations cut by the output cap", lambda r: str(r.get("truncated", 0)), lambda r: str(r.get("truncated", 0))),
-        ("p50", "num", "Median wall time, milliseconds", lambda r: f'{r.get("p50_ms") or 0:.0f}', lambda r: f'{r.get("p50_ms") or 0:.0f} ms'),
+        ("Median", "num", "Median wall time, milliseconds", lambda r: f'{r.get("p50_ms") or 0:.0f}', lambda r: f'{r.get("p50_ms") or 0:.0f} ms'),
         ("Wins/losses", "num", "Tasks this arm solves that baseline does not, and vice versa", lambda r: str(r.get("wins", 0)),
          lambda r: f'{r.get("wins", 0)} / {r.get("losses", 0)}'),
         ("Pruned correct", "num", "Correct drafts dropped by pruning / rounds that had a correct draft", lambda r: str(r.get("correct_drafts_dropped", 0)),
@@ -4018,38 +4173,41 @@ def bbeh_verdict(bench):
     return f"""
   <section class="wrap block" id="compare" aria-labelledby="compare-h">
     <div class="section-head">
-      <h2 id="compare-h">Is 1214 better than 1017 &mdash; and what happened with prices?</h2>
+      <h2 id="compare-h">Is DeepSeek V4.1 Flash 1214 better than DeepSeek V4.1 Flash 1017, and how do their prices compare?</h2>
+      
     </div>
-    <p class="lead">Short answer: 1214 is better when reasoning effort is on and the output cap is 4096 &mdash; it wins {b_wins} of {len(names)} matched screen cells ({a_id} wins {a_wins}, {ties} tie), and its best 100-task finalist solves {pb["best_accuracy"]["correct"]}/100 for {esc(fmt_usd(pb["best_accuracy"]["cost_usd"]))} versus {pa["best_accuracy"]["correct"]}/100 for {esc(fmt_usd(pa["best_accuracy"]["cost_usd"]))}. It is not better everywhere: {a_id} wins {f_a_wins} of {len(fnames)} matched 16384-cap follow-up cells, and {a_id}'s cheapest finalist costs {(1 - pa["cheapest"]["cost_usd"] / pb["cheapest"]["cost_usd"]) * 100:.0f}% less for one point less. Prices explain the split: 1214's input rate is {(1 - rates_b["input"] / rates_a["input"]) * 100:.0f}% lower, but output is {(rates_b["output"] / rates_a["output"] - 1) * 100:.0f}% higher and cached input {rates_b["cached_input"] / rates_a["cached_input"]:.1f}&times; higher, so the same screen costs {b_usd / a_usd:.2f}&times; more ({esc(fmt_usd(b_usd))} vs {esc(fmt_usd(a_usd))}).</p>
+    <p class="lead">Answer: DeepSeek V4.1 Flash 1214 solves more tasks than DeepSeek V4.1 Flash 1017 when reasoning effort is on and the output cap is 4096 tokens. A cell is one configuration run on the same 20 tasks by both versions. The screen is the first step of the experiment: all 84 configurations run on those 20 tasks. 1214 has more correct answers in {b_wins} of the {len(names)} matched cells. 1017 has more correct answers in {a_wins} cells. The versions tie in {ties} cells. A finalist is a configuration that reached the last step and was re-run on all 100 tasks. The best 1214 finalist solves {pb["best_accuracy"]["correct"]}/100 correct answers for {esc(fmt_usd(pb["best_accuracy"]["cost_usd"]))}. The best 1017 finalist solves {pa["best_accuracy"]["correct"]}/100 correct answers for {esc(fmt_usd(pa["best_accuracy"]["cost_usd"]))}. In the follow-up with a 16384-token output cap, 1017 has more correct answers in {f_a_wins} of {len(fnames)} matched cells. The cheapest 1017 finalist costs {(1 - pa["cheapest"]["cost_usd"] / pb["cheapest"]["cost_usd"]) * 100:.0f}% less than the cheapest 1214 finalist and solves one fewer task correctly. Prices: the 1214 input rate is {(1 - rates_b["input"] / rates_a["input"]) * 100:.0f}% lower than the 1017 input rate. The 1214 output rate is {(rates_b["output"] / rates_a["output"] - 1) * 100:.0f}% higher than the 1017 output rate. The 1214 cached input rate is {rates_b["cached_input"] / rates_a["cached_input"]:.1f}&times; the 1017 cached input rate. The same 84-configuration screen costs {b_usd / a_usd:.2f}&times; more for 1214 ({esc(fmt_usd(b_usd))} vs {esc(fmt_usd(a_usd))}).</p>
     <dl class="stats">
-      <div><dt>Screen cells: 1214&ndash;1017&ndash;ties</dt><dd>{b_wins}&ndash;{a_wins}&ndash;{ties}</dd></div>
-      <div><dt>Best 100-task finalist</dt><dd>{pb["best_accuracy"]["correct"]} vs {pa["best_accuracy"]["correct"]}</dd></div>
-      <div><dt>1214 screen cost vs 1017</dt><dd>{b_usd / a_usd:.2f}&times;</dd></div>
-      <div><dt>16k follow-up: 1017&ndash;1214&ndash;ties</dt><dd>{f_a_wins}&ndash;{f_b_wins}&ndash;{f_ties}</dd></div>
+      <div><dt>Screen cells where 1214 has more correct answers</dt><dd>{b_wins} of {len(names)}</dd></div>
+      <div><dt>Screen cells where 1017 has more correct answers</dt><dd>{a_wins} of {len(names)}</dd></div>
+      <div><dt>Screen cells where the versions tie</dt><dd>{ties} of {len(names)}</dd></div>
+      <div><dt>Best finalist correct answers: 1214 vs 1017</dt><dd>{pb["best_accuracy"]["correct"]} vs {pa["best_accuracy"]["correct"]}</dd></div>
+      <div><dt>Screen cost: 1214 divided by 1017</dt><dd>{b_usd / a_usd:.2f}&times;</dd></div>
+      <div><dt>16384-token follow-up cells where 1017 has more correct answers</dt><dd>{f_a_wins} of {len(fnames)}</dd></div>
     </dl>
 
-    <h3 class="sub-h">Where 1214 wins: the 84-configuration screen (20 tasks per cell)</h3>
+    <h3 class="sub-h">1214 wins on the 84-configuration screen (20 tasks per cell)</h3>
     <div class="table-wrap"><table class="mini">
       <thead><tr><th scope="col">Generator / judge effort</th><th scope="col" class="num">Cells</th><th scope="col" class="num">1214 wins</th><th scope="col" class="num">1017 wins</th><th scope="col" class="num">Ties</th><th scope="col" class="num">&Delta; correct</th><th scope="col" class="num">1214/1017 cost</th></tr></thead>
       <tbody>{effort_rows}</tbody>
     </table></div>
-    <p class="fine">A cell is one configuration on the same 20 tasks; a win means more correct answers. Across the {len(names)} matched cells 1214 answers {b_correct} vs {a_correct} correct (+{(b_correct / a_correct - 1) * 100:.1f}%), truncates {b_trunc:,} vs {a_trunc:,} generations ({change(a_trunc, b_trunc)}), and costs {esc(fmt_usd(b_usd))} vs {esc(fmt_usd(a_usd))} ({b_usd / a_usd:.2f}&times;). The 1214 edge is concentrated at higher effort; <code>off/off</code> is nearly tied and two effort pairs slightly favor 1017. Paired counts on 20 tasks are noisy, not a significance test.</p>
+    <p class="fine">A cell is one configuration run on the same 20 tasks for both model versions. A win means more correct answers in that cell. Across the {len(names)} matched cells, 1214 has {b_correct} correct answers and 1017 has {a_correct} correct answers (+{(b_correct / a_correct - 1) * 100:.1f}%). 1214 has {b_trunc:,} truncated generations (answers stopped by the 4096-token output cap) and 1017 has {a_trunc:,} truncated generations ({change(a_trunc, b_trunc)}). 1214 costs {esc(fmt_usd(b_usd))} and 1017 costs {esc(fmt_usd(a_usd))} for these cells ({b_usd / a_usd:.2f}&times;). 1214 has more correct answers at higher effort levels. The <code>off/off</code> effort pair is nearly tied. Two effort pairs have slightly more correct answers for 1017. Paired counts on 20 tasks are noisy. They are not a significance test.</p>
 
     <h3 class="sub-h">On 100-task finalists</h3>
     <div class="table-wrap"><table class="mini">
       <thead><tr><th scope="col">Pick</th><th scope="col">DeepSeek V4.1 Flash 1017</th><th scope="col">DeepSeek V4.1 Flash 1214</th></tr></thead>
       <tbody>{final_rows}</tbody>
     </table></div>
-    <p class="fine">1214's best finalist is {acc_delta} points higher and {best_cheaper_pct:.0f}% cheaper than 1017's best, so it also has higher accuracy per dollar at the top end ({pb["best_accuracy"]["correct"] / pb["best_accuracy"]["cost_usd"]:.0f} vs {pa["best_accuracy"]["correct"] / pa["best_accuracy"]["cost_usd"]:.0f} correct/$). The cheapest finalist is the same configuration (<code>1:1:off:off</code>) in both versions: 1214 gets one more correct answer but costs {pb["cheapest"]["cost_usd"] / pa["cheapest"]["cost_usd"]:.2f}&times; more. 1214's best uses width {best_b_width} and truncated {best_b_trunc} generations; 1017's best uses width {best_a_width} and truncated {best_a_trunc}.</p>
+    <p class="fine">1214's best finalist has {acc_delta} more correct answers than 1017's best finalist. It costs {best_cheaper_pct:.0f}% less. It also has higher accuracy per dollar: {pb["best_accuracy"]["correct"] / pb["best_accuracy"]["cost_usd"]:.0f} correct per dollar for 1214 and {pa["best_accuracy"]["correct"] / pa["best_accuracy"]["cost_usd"]:.0f} correct per dollar for 1017. The cheapest finalist is configuration <code>1:1:off:off</code> in both versions. This code means width 1, depth 1, generator effort off and judge effort off. The four fields are width, depth, generator effort and judge effort, in this order. Width is the number of candidate solutions in the run. Effort off means that no extra reasoning effort was requested. 1214 gets one more correct answer with this configuration and costs {pb["cheapest"]["cost_usd"] / pa["cheapest"]["cost_usd"]:.2f}&times; more. 1214's best finalist uses width {best_b_width} and truncates {best_b_trunc} generations. 1017's best finalist uses width {best_a_width} and truncates {best_a_trunc} generations.</p>
 
     <h3 class="sub-h">At a 16384 output cap, 1017 wins</h3>
-    <p class="fine">The follow-up reruns the 12 configurations that truncated most at 4096 on the same 20 screen tasks with a 16384 cap. {a_id} wins {f_a_wins} cells, {b_id} wins {f_b_wins}, {f_ties} tie; {a_id} is cheaper in {f_a_cheaper} of {len(fnames)} cells (total {esc(fmt_usd(f_a_usd))} vs {esc(fmt_usd(f_b_usd))}). This is a 20-task follow-up, so treat it as a cap-sensitivity check, not a full re-run.</p>
+    <p class="fine">The follow-up reruns the 12 configurations that truncated most at the 4096 output cap. It uses the same 20 screen tasks and a 16384 output cap. 1017 wins {f_a_wins} cells, 1214 wins {f_b_wins} cells, and {f_ties} cells tie. 1017 is cheaper in {f_a_cheaper} of {len(fnames)} cells. The totals are {esc(fmt_usd(f_a_usd))} for 1017 and {esc(fmt_usd(f_b_usd))} for 1214. This is a 20-task follow-up that checks sensitivity to the output cap. It is not a full re-run.</p>
     <div class="table-wrap"><table class="mini">
       <thead><tr><th scope="col">Config</th><th scope="col" class="num">1017</th><th scope="col" class="num">1214</th><th scope="col" class="num">1017 cost</th><th scope="col" class="num">1214 cost</th><th scope="col">Outcome</th></tr></thead>
       <tbody>{"".join(example_rows)}</tbody>
     </table></div>
 
-    <h3 class="sub-h">What happened with prices</h3>
+    <h3 class="sub-h">Prices and token usage</h3>
     <div class="table-wrap"><table class="mini">
       <thead><tr><th scope="col">Pinned rate per 1M tokens</th><th scope="col" class="num">1017</th><th scope="col" class="num">1214</th><th scope="col" class="num">1214 vs 1017</th></tr></thead>
       <tbody>{"".join(price_rows)}</tbody>
@@ -4058,7 +4216,7 @@ def bbeh_verdict(bench):
       <thead><tr><th scope="col">Measured cost and tokens</th><th scope="col" class="num">1017</th><th scope="col" class="num">1214</th><th scope="col" class="num">1214 vs 1017</th></tr></thead>
       <tbody>{realized_html}</tbody>
     </table></div>
-    <p class="fine">Output is the dominant token bucket, so 1214's 73% higher output rate outweighs its 31% lower input rate; cached input is 10.4&times; more expensive for 1214. The higher bill does not mean higher cost per solved task: 1214's best finalist is cheaper because it needed width 4 rather than 8 and truncated less. Screen cell costs are no-cache rates accumulated per configuration, so shared calls appear in every configuration that used them. Full-campaign totals come from the call journals and count each API call once across the effort grid, the 16k follow-up and, for 1017, the 100-task search run; the cached-input total prices cache reads at the cached rate, the no-cache total prices all input tokens at the input rate. All figures are estimates from pinned rates, not provider-billed receipts.</p>
+    <p class="fine">Output tokens are the largest token group. 1214's output rate is 73% higher than 1017's output rate. 1214's input rate is 31% lower than 1017's input rate. The higher output rate has the larger effect because output tokens dominate the count. Cached input costs 10.4&times; more per token for 1214 than for 1017. The higher total bill does not mean a higher cost per solved task. 1214's best finalist is cheaper because it uses width 4 instead of width 8 and truncates fewer generations. Screen cell costs use no-cache rates accumulated per configuration. Shared calls therefore appear in every configuration that used them. Full-campaign totals come from the call journals. They count each API call once across the effort grid, the 16k follow-up and, for 1017, the 100-task search run. The cached-input total prices cache reads at the cached-input rate. The no-cache total prices all input tokens at the input rate. All figures are estimates from pinned rates. They are not provider-billed receipts.</p>
   </section>"""
 
 
@@ -4080,7 +4238,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
   <section class="wrap block" id="search" aria-labelledby="search-h">
     <div class="section-head">
       <h2 id="search-h">Search strategies on 100 tasks</h2>
-      <p class="caveat">{esc(search_arm["name"])}, one sample per task. A single extended answer is the strong baseline; wider search and tree pruning add calls, not accuracy.</p>
+      <p class="caveat">{esc(search_arm["name"])}, one sample per task. A single extended answer is the baseline with the highest accuracy. Wider search and tree pruning add calls and do not improve accuracy.</p>
     </div>
     <figure class="chart">
       <figcaption>
@@ -4090,7 +4248,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
       {bbeh_scatter(f"search-{bid}", "Accuracy vs estimated cost on 100 BBEH Mini tasks", search_arm["search100"])}
     </figure>
     {bbeh_search_table(f"search-table-{bid}", search_arm["search100"])}
-    <p class="fine">Baseline: one answer, 1024 output tokens. <code>long</code>: one answer asked for a checked solution, 4096 output tokens. <code>sc4</code>: majority vote over four independent answers. <code>flat4/8</code>: flat answer search with full-text consensus. <code>tree2/3</code>: beam search that prunes drafts; "pruned correct" counts correct drafts dropped and rounds that had at least one correct draft.</p>
+    <p class="fine">Baseline: one answer with a 1024-token output cap. <code>long</code>: one answer with a 4096-token output cap; the prompt asks for a checked solution. <code>sc4</code>: majority vote over four independent answers. <code>flat4/8</code>: flat answer search with full-text consensus. <code>tree2/3</code>: beam search that prunes drafts. "Pruned correct" counts correct drafts dropped by pruning and rounds that had at least one correct draft.</p>
   </section>"""
 
     tabs, panels = [], []
@@ -4127,7 +4285,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
     {bbeh_rows_table(f"screen-{bid}-{a['id']}", f'{a["name"]}: 84-configuration screen on 20 tasks', a["screen"], 20)}
     <h3 class="sub-h">Follow-up: {len(a["followup"])} configurations at a 16384 output cap</h3>
     {bbeh_followup_table(f"followup-{bid}-{a['id']}", a["followup"])}
-    <p class="fine">The screen selects the highest-accuracy configuration in each family (single path, symmetric search, stronger judge, stronger generator) on the first 20 tasks, then confirms those finalists on the other 80. With 20 tasks a one-task difference is noise.</p>
+    <p class="fine">The screen selects the highest-accuracy configuration in each family (single path, symmetric search, stronger judge, stronger generator) on the first 20 tasks. It then reruns those finalists on the other 80 tasks. With 20 tasks, a one-task difference is noise.</p>
   </details>
 </section>""")
 
@@ -4135,12 +4293,12 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
   <section class="method wrap" id="method" aria-labelledby="method-h">
     <h2 id="method-h">Method</h2>
     <dl class="defs">
-      <div><dt>Dataset</dt><dd>{esc(bench["corpus"]["dataset"])}, 100 tasks: 20 each from zebra puzzles, web of lies, boardgame QA, spatial reasoning and time arithmetic. Revision <code>{esc(bench["corpus"]["revision"][:12])}</code>. This is a subset, not the full BBEH leaderboard.</dd></div>
-      <div><dt>Scoring</dt><dd>The official BBEH <code>evaluate_correctness</code> runs locally; gold labels are never sent to the model. No LLM judge.</dd></div>
-      <div><dt>Configurations</dt><dd><code>width:depth:generator effort:judge effort</code>. Width 1 revises its own solution; wider runs rank complete solutions, keep the top half and extend or challenge each. Effort is off, low, high or max; asymmetric pairs use a different effort for generator and judge. The screen covers 84 configurations on 20 tasks; four finalists per model version are confirmed on the other 80.</dd></div>
+      <div><dt>Dataset</dt><dd>{esc(bench["corpus"]["dataset"])}, 100 tasks: 20 each from zebra puzzles, web of lies, boardgame QA, spatial reasoning and time arithmetic. Revision <code>{esc(bench["corpus"]["revision"][:12])}</code>. This is a 100-task subset. It is not the full BBEH leaderboard.</dd></div>
+      <div><dt>Scoring</dt><dd>The official BBEH <code>evaluate_correctness</code> scorer runs locally and checks each final answer against the known correct answer. Gold labels are never sent to the model. No LLM judge scores the final answers.</dd></div>
+      <div><dt>Configurations</dt><dd>Each configuration is written as width:depth:generator effort:judge effort. For example, <code>8:1:off:off</code> means width 8, depth 1, generator effort off and judge effort off. Width is the number of candidate solutions in the run. Width 1 revises its own solution. Wider runs rank complete solutions, keep the top half and extend or challenge each one. The generator is the model version that produces candidate answers. DeepSeek V4.1 Flash 1017 and DeepSeek V4.1 Flash 1214 are the generator versions in this benchmark. In wider runs, judge calls are separate model calls. The judge calls rank the complete candidate answers. They decide which candidate answers continue to the next depth step. Judge effort is the reasoning effort requested for those ranking calls. The judge does not score final answers. Depth values in this benchmark are 1, 2 or 3. Effort is the requested reasoning effort: off, low, high or max. The generator effort and the judge effort can differ. The screen covers 84 configurations on 20 tasks. Four finalists per model version are re-run on the other 80 tasks and reported on all 100 tasks.</dd></div>
       <div><dt>Follow-up</dt><dd>The 12 configurations that truncated most at the 4096 output cap are re-run on the same 20 tasks with a 16384 cap.</dd></div>
-      <div><dt>Cost</dt><dd>{esc(bench.get("cost_source", ""))} 1017 rates: $0.026 input, $0.0013 cached input, $0.26 output per 1M tokens on {esc(arms[0]["endpoint"])}. 1214 rates: $0.018, $0.0135, $0.45 per 1M on {esc(arms[1]["endpoint"])}. Costs are not provider-billed receipts.</dd></div>
-      <div><dt>Limits</dt><dd>Two DeepSeek V4.1 Flash versions, one sample per configuration, 100 tasks total. Effort is a requested parameter; reasoning-token telemetry confirms it is consumed, not that every level maps to a distinct internal mode.</dd></div>
+      <div><dt>Cost</dt><dd>{esc(bench.get("cost_source", ""))} DeepSeek V4.1 Flash 1017 rates: $0.026 input, $0.0013 cached input, $0.26 output per 1M tokens on {esc(arms[0]["endpoint"])}. DeepSeek V4.1 Flash 1214 rates: $0.018 input, $0.0135 cached input, $0.45 output per 1M tokens on {esc(arms[1]["endpoint"])}. These costs are estimates. They are not provider-billed receipts.</dd></div>
+      <div><dt>Limits</dt><dd>Two DeepSeek V4.1 Flash versions (1017 and 1214), one sample per configuration, 100 tasks total. Effort is a requested parameter. Reasoning-token telemetry shows that reasoning tokens are consumed. It does not show that every effort level maps to a distinct internal mode.</dd></div>
       <div><dt>What is not published</dt><dd>Task texts, gold answers and model outputs stay private.</dd></div>
     </dl>
   </section>"""
@@ -4161,7 +4319,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
   <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#benchmarks">Benchmarks</a> / {esc(bench["title"])}</p>
   <p class="eyebrow">Benchmark &middot; {esc(bench["date"])}</p>
   <h1>{esc(bench["title"])}</h1>
-  <p class="lead">{esc(bench["summary"])}</p>
+  <p class="lead">{esc(bench["summary"]).replace("BBEH Mini", '<a href="' + esc(bench["corpus"]["dataset_url"]) + '" rel="noopener">BBEH Mini</a>', 1)} BBEH (BIG-Bench Extra Hard) Mini is a public set of 100 hard reasoning tasks with known correct answers, published by Google DeepMind.</p>
   <dl class="stats">
     <div><dt>Models</dt><dd>{stats["models"]}</dd></div>
     <div><dt>Tasks</dt><dd>{stats["tasks"]}</dd></div>
@@ -4169,10 +4327,10 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
     <div><dt>Estimated cost</dt><dd>{esc(fmt_usd(stats["spend"]))}</dd></div>
   </dl>
   <ul class="proof">
-    <li><a href="#method"><b>Official scorer.</b> Answers are checked by the local BBEH evaluator, not an LLM judge.</a></li>
+    <li><a href="#method"><b>Official scorer.</b> The official BBEH scorer checks each final answer against the known correct answer. No LLM judge scores the final answers.</a></li>
     <li><a href="#search"><b>Effort and search measured.</b> 84 configurations of width, depth and reasoning effort.</a></li>
-    <li><a href="#method"><b>Estimated cost.</b> Pinned per-token rates, not provider-billed receipts.</a></li>
-    <li><a href="#method"><b>Caveats stated.</b> Two model versions, one 100-task subset, one sample per configuration.</a></li>
+    <li><a href="#method"><b>Estimated cost.</b> Costs use pinned per-token rates. They are not provider-billed receipts.</a></li>
+    <li><a href="#method"><b>Limits stated.</b> Two model versions, one 100-task subset, one sample per configuration.</a></li>
   </ul>
   <nav class="bench-nav" aria-label="Benchmark sections">
     <a href="#compare">1214 vs 1017</a>
@@ -4189,6 +4347,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
     <div class="section-head">
       <h2 id="results-h">Results by model version</h2>
       <p class="caveat">{esc(scope)}</p>
+    <p class="fine">Config codes in the tables are written as width:depth:generator effort:judge effort. For example, <code>8:1:off:off</code> in a table means width 8, depth 1, generator effort off and judge effort off.</p>
     </div>
     <div class="tabs" role="tablist" aria-label="Model versions">{"".join(tabs)}</div>
     {"".join(panels)}
@@ -4209,11 +4368,11 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
     ds = dataset_ld(
         ctx, f'{bench["title"]} ({bid})',
         f'{bench["summary"]} {stats["models"]} model versions, {stats["configs"]} configurations, {stats["calls"]:,} calls. '
-        "Answers are checked by the official BBEH evaluator; costs are pinned-rate estimates, not provider-billed receipts.",
+        "The official BBEH evaluator checks each answer locally. Costs are pinned-rate estimates; they are not provider-billed receipts.",
         f"/benchmarks/{bid}/", bench.get("version") or bench["date"], files,
         ["accuracy", "correct answers", "estimated cost per 1,000 tasks", "reasoning tokens", "truncated generations", "search pruning loss"],
         ["LLM benchmark", "reasoning effort", "test-time search", "BBEH", "DeepSeek", "cost per task"],
-        "Each configuration answers BBEH Mini tasks; the official BBEH scorer checks answers locally, and reasoning tokens and costs are recorded per configuration.",
+        "Each configuration answers BBEH Mini tasks. The official BBEH evaluate_correctness scorer checks answers locally. Reasoning tokens and costs are recorded for each configuration.",
     )
     write_page(ctx, f"/benchmarks/{bid}/", f'{bench["title"]}: accuracy, effort and cost', bench["summary"], body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds])
 
@@ -4289,27 +4448,27 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
         edge_block = f"""
   <section class="edge wrap" id="edge" aria-labelledby="edge-h">
     <div class="section-head">
-      <h2 id="edge-h">What other leaderboards do not show</h2>
+      <h2 id="edge-h">What other leaderboards do not measure</h2>
       <p class="caveat">From the main run: 40 vulnerable cases and 40 already-fixed controls per model, two seeds each.</p>
     </div>
     <div class="edge-grid">{edge}</div>
     <h3 class="sub-h" id="compare">How it compares</h3>
     {compare}
-    <p class="fine">Checked on the linked pages on {esc(COMPARE_CHECKED)}; "not checked" means we could not confirm it. This compares what each benchmark measures, not its quality. The others are stronger on scale, real projects and open corpora: use this one next to them, not instead of them.</p>
+    <p class="fine">Checked on the linked pages on {esc(COMPARE_CHECKED)}. "Not checked" means we could not confirm the cell value. The table compares what each benchmark measures. It does not rank benchmark quality. The other benchmarks have larger scales, real projects and open corpora. Use this benchmark together with them.</p>
   </section>"""
     defs = f"""
   <section class="method wrap" id="method" aria-labelledby="method-h">
     <h2 id="method-h">Method</h2>
     <dl class="defs">
-      <div><dt>Bug-fix task</dt><dd>The model gets a file and one bug class. Positive cases contain the bug; controls are the already-fixed version. It must say whether the file is vulnerable and, if so, return a minimal fix. A fix counts only when the case's local check accepts it.</dd></div>
-      <div><dt>Detector task</dt><dd>The model writes a detector rule for a bug class. A rule counts as generalized when it fires on held-out vulnerable files and stays silent on clean ones, not only on the example it was shown.</dd></div>
-      <div><dt>Metrics</dt><dd>Precision = accepted fixes / bug claims. Recall = accepted fixes / cases with the bug. F1 combines both. Recall and false-alarm intervals are Wilson 95% intervals; the F1 interval is a bootstrap over resampled cases. With 10 cases they are wide, so read small differences as noise.</dd></div>
-      <div><dt>Ties</dt><dd>"Tied with #1" means the bootstrap difference between a model's F1 and the best model's F1 is not above zero at 95%. Seeds of the same bug class are resampled as independent cases, so the test is if anything too eager to separate models.</dd></div>
-      <div><dt>Verdict only</dt><dd>For comparison with detection-only scoring: a claim of the right bug class on a vulnerable file counts as a hit, whether or not the fix passes. Precision and recall are computed the same way otherwise.</dd></div>
-      <div><dt>Corpus</dt><dd>197 locally controlled cases across 175 bug classes, 7 of them spanning several files. Every vulnerable fixture triggers its check and every fixed one stays silent.</dd></div>
-      <div><dt>Setup</dt><dd>Harness {esc(", ".join(bench["harness"]))}, thinking off, all models through {esc(bench.get("provider") or "the provider")}. Costs are what the provider billed, not list prices. Each model had a hard budget cap per run.</dd></div>
-      <div><dt>Pareto frontier</dt><dd>A model is on the frontier when no other model in the same run is both cheaper and better on F1. Only models that completed every task with F1 above zero are eligible.</dd></div>
-      <div><dt>What is not published</dt><dd>Case files, bug-class names and model answers stay private so the corpus stays usable and unreported issues stay unreported.</dd></div>
+      <div><dt>Bug-fix task</dt><dd>The model receives a file and one bug class. Positive cases contain the bug. Controls are the already-fixed version of the file. The model must state whether the file is vulnerable. If the model states that the file is vulnerable, it returns a minimal fix. A fix counts only when the local check for the case accepts it.</dd></div>
+      <div><dt>Detector task</dt><dd>The model writes a detector rule for one bug class. A rule counts as generalized when it fires on held-out vulnerable files and stays silent on clean files. Firing only on the example file shown to the model does not count.</dd></div>
+      <div><dt>Metrics</dt><dd>Precision = accepted fixes / bug claims. Recall = accepted fixes / cases with the bug. F1 combines precision and recall. Recall and false-alarm intervals are Wilson 95% intervals. The F1 interval is a bootstrap over resampled cases. With 10 cases, the intervals are wide. Treat small differences as noise.</dd></div>
+      <div><dt>Ties</dt><dd>"Tied with #1" means the 95% bootstrap interval for the F1 difference between the model and the best model includes zero. Seeds of the same bug class are resampled as independent cases. The test can therefore separate models more easily than it should.</dd></div>
+      <div><dt>Verdict only</dt><dd>This scoring rule exists for comparison with detection-only benchmarks. A claim of the right bug class on a vulnerable file counts as correct, whether or not the fix passes the local check. Precision and recall use the same formulas as the main scoring, with verdict-only hits in place of accepted fixes.</dd></div>
+      <div><dt>Corpus</dt><dd>The corpus has 197 locally controlled cases in 175 bug classes. Seven bug classes span several files. Every vulnerable fixture triggers its local check. Every fixed fixture does not trigger its local check.</dd></div>
+      <div><dt>Setup</dt><dd>Harness: {esc(", ".join(bench["harness"]))}. Thinking is off. All models run through {esc(bench.get("provider") or "the provider")}. Costs are provider-billed amounts. They are not list prices. Each model has a fixed budget cap in each run.</dd></div>
+      <div><dt>Pareto frontier</dt><dd>A model is on the frontier when no other model in the same run is both cheaper per 1,000 tasks and has a higher F1. Only models that completed every task with F1 above zero can be on the frontier.</dd></div>
+      <div><dt>What is not published</dt><dd>Case files, bug-class names and model answers are not published. Publishing them would let future models train on the test cases. It would also disclose unreported security issues.</dd></div>
     </dl>
   </section>"""
     api_rows = [
@@ -4340,10 +4499,11 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
   </dl>
   <ul class="proof">
     <li><a href="#edge-claims"><b>No LLM judge.</b> A local check accepts or rejects every fix.</a></li>
-    <li><a href="#results"><b>False alarms counted.</b> Every bug case has an already-fixed twin.</a></li>
-    <li><a href="#edge-cost"><b>Billed cost.</b> What the provider charged, down to the price of one fix.</a></li>
-    <li><a href="#results"><b>Intervals, not bare ranks.</b> Ties are marked when the data cannot separate models.</a></li>
+    <li><a href="#results"><b>False alarms counted.</b> Every bug case has an already-fixed control file.</a></li>
+    <li><a href="#edge-cost"><b>Billed cost.</b> Costs are the amounts the provider billed. The cost per accepted fix is shown for each model.</a></li>
+    <li><a href="#results"><b>Intervals shown.</b> Ranks are shown with 95% intervals. Models whose F1 is not significantly below the best model are marked "Tied with #1".</a></li>
   </ul>
+  <p class="fine">Terms used on this page. F1 is a number from 0 to 1 that combines precision and recall. Precision is accepted fixes divided by bug claims. Recall is accepted fixes divided by cases that contain the bug. Higher F1 is better. A seed is a random number that changes the random choices inside a run. The same case with a different seed can receive a different answer. The main run tab is labelled Oracle because the model receives the local check for each case. The blind run tab is labelled Blind, no oracle because the model does not receive the local check. A model is on the Pareto frontier when no other model in the same run is cheaper per 1,000 tasks and has a higher F1.</p>
   <nav class="bench-nav" aria-label="Benchmark sections">
     <a href="#results">Results</a>
     <a href="#pick">Pick a model</a>
@@ -4361,10 +4521,10 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
     </div>
     <div class="tabs" role="tablist" aria-label="Runs">{tabs}</div>
     {panels}
-    <p class="fine">Hover a point or a column header for details. Click a header to sort. Picks follow fixed rules, listed in the <a href="#api">API</a> section.</p>
+    <p class="fine">Hover a point or a column header to see details. Click a column header to sort the table. Picks follow the rules in the <a href="#api">API</a> section.</p>
     <div class="endpoints more-links">
       <a class="endpoint" href="/models/"><code>All models</code><span>A page per model: every run, intervals, head-to-head tests and a badge</span></a>
-      <a class="endpoint" href="/compare/"><code>Head to head</code><span>{sum(len(v) for v in pairs.values())} pairwise F1 tests: which gaps are real and which are noise</span></a>
+      <a class="endpoint" href="/compare/"><code>Head to head</code><span>{sum(len(v) for v in pairs.values())} pairwise bootstrap tests of F1 differences within each run</span></a>
     </div>
   </section>
   <section class="pick wrap" id="pick" aria-labelledby="pick-h">
@@ -4372,7 +4532,7 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
       <h2 id="pick-h">Pick a model for your budget</h2>
       <p class="caveat">Picks within one run only. Your workload may rank models differently.</p>
     </div>
-    <p>Set a cost ceiling per 1,000 tasks and the share of false alarms you can tolerate on already-fixed code. The picker takes the best F1 that fits, then looks for a cheaper model whose F1 is not significantly lower.</p>
+    <p>Set a maximum cost per 1,000 tasks. Set the maximum share of false alarms on already-fixed code that you accept. The picker selects the model with the highest F1 that meets both limits. It then checks whether a cheaper model meets both limits and has an F1 that is not significantly lower.</p>
     {render_picker(bench, f"{API}/benchmarks/{bid}/models.json", f"{API}/benchmarks/{bid}/pairs.json")}
   </section>
   <section class="api wrap" id="api" aria-labelledby="api-h">
@@ -4391,7 +4551,7 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
     ds = dataset_ld(
         ctx, f'{bench["title"]} ({bid})',
         f'{bench["summary"]} {stats["models"]} models across {stats["runs"]} runs, {stats["calls"]:,} graded calls. '
-        "Every fix is accepted or rejected by a deterministic local check, not an LLM judge; costs are provider-billed.",
+        "A deterministic local check accepts or rejects every fix. No LLM judge is used. Costs are provider-billed.",
         f"/benchmarks/{bid}/", bench.get("version") or bench["date"], files,
         ["F1", "confirmed fixes", "false alarms on patched controls", "provider-billed cost per accepted fix", "latency", "detector rule generalization"],
         ["LLM benchmark", "security bug fixing", "vulnerability repair", "AI code review", "cost per accepted fix", "false positives"],
@@ -4416,9 +4576,9 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
             cheap = min((r for a in bench["arms"] for r in a["final"]), key=lambda r: (r["usd"], -r["correct"]))
             cheap_arm = next(a for a in bench["arms"] if any(r is cheap for r in a["final"]))
             lead_html = (
-                f'<p class="bench-result">Best on 100 tasks: <b>{esc(best_arm["label"])}</b> <code>{esc(best["name"])}</code> &mdash; '
-                f'{best["correct"]}/100 at {esc(fmt_usd(best["usd"]))} estimated; cheapest {esc(cheap_arm["id"])} '
-                f'<code>{esc(cheap["name"])}</code> {cheap["correct"]}/100 at {esc(fmt_usd(cheap["usd"]))}.</p>'
+                f'<p class="bench-result">{esc(best_arm["label"])} configuration <code>{esc(best["name"])}</code> has the most correct answers on 100 tasks: '
+                f'{best["correct"]}/100 at an estimated {esc(fmt_usd(best["usd"]))}. The cheapest finalist is {esc(cheap_arm["id"])} '
+                f'<code>{esc(cheap["name"])}</code> with {cheap["correct"]}/100 at {esc(fmt_usd(cheap["usd"]))}.</p>'
             )
             tag = f'{st["models"]} versions'
             stat_html = f"""
@@ -4433,7 +4593,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
             if lead:
                 lead_name = f'<a href="/models/{esc(lead["id"])}/"><b>{esc(lead["name"])}</b></a>' if lead["id"] in ctx["catalog"] else f'<b>{esc(lead["name"])}</b>'
                 lead_html = (
-                    f'<p class="bench-result">Top result in {esc(arm0["label"])}: {lead_name} &mdash; '
+                    f'<p class="bench-result">{lead_name} has the highest F1 in {esc(arm0["label"])}: '
                     f'F1 {fmt_f(f1(lead))}, {esc(fmt_usd(lead["derived"]["cost_per_accepted_fix_usd"]))} per accepted fix.</p>'
                 )
             run_word = "run" if st["runs"] == 1 else "runs"
@@ -4469,7 +4629,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
         ("/roles/", "Roles and Pareto", "Model roles for omp and opencode from the modelfit catalog, with Pareto sets and intelligence vs cost per task.", f'{len(fit.get("roles", []))} roles' if fit else ""),
         ("/subscriptions/", "Subscriptions", "AI coding subscription value ranking and per-provider Pareto models, with live credits, quotas and promos.", f'{len(subs_doc.get("subscriptions", []))} plans' if subs_doc else ""),
         ("/models/", "All models", "Every model on this site: runs, intervals, head-to-head tests and README badges.", f"{len(ctx['catalog'])} models"),
-        ("/compare/", "Head to head", "Pairwise F1 tests: which gaps are real and which are noise.", f"{pairs_count} pairs"),
+        ("/compare/", "Head to head", "Pairwise bootstrap tests of F1 differences.", f"{pairs_count} pairs"),
     ]
     tool_cards = "".join(
         f'<a class="tool-card" href="{href}"><div class="tool-card-head"><h3>{esc(name)}</h3>{f"<span class=tag>{esc(meta)}</span>" if meta else ""}</div><p>{esc(desc)}</p></a>'
@@ -4515,7 +4675,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
 <section class="hero wrap home-hero">
   <p class="eyebrow">Benchmark catalog &middot; {len(benches)} benchmark{"s" if len(benches) != 1 else ""}</p>
   <h1>Independent LLM benchmarks</h1>
-  <p class="lead">Each benchmark asks models to do real work and grades it with a local check, not an LLM judge. Costs are provider-billed where collected, estimated costs are marked as such, false alarms are counted where they apply, and every benchmark has its own page with runs, charts and data.</p>
+  <p class="lead">Each benchmark gives models tasks and grades the answers with a local check. No LLM judge is used. Costs are provider-billed where the provider billed them. Estimated costs are marked as estimated. False alarms are counted in benchmarks that include already-fixed controls. Each benchmark has its own page with runs, charts and data.</p>
   <dl class="stats">
     <div><dt>Benchmarks</dt><dd>{len(benches)}</dd></div>
     <div><dt>Models tested</dt><dd>{models_total}</dd></div>
@@ -4524,16 +4684,16 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
   </dl>
   <ul class="proof">
     <li><a href="#benchmarks"><b>No LLM judge.</b> Every answer is checked by deterministic local code.</a></li>
-    <li><a href="#benchmarks"><b>False alarms counted.</b> Already-fixed controls expose over-eager models where the benchmark has them.</a></li>
-    <li><a href="#benchmarks"><b>Billed and estimated cost.</b> Provider-billed where collected; pinned-rate estimates are marked.</a></li>
-    <li><a href="#benchmarks"><b>Intervals, not bare ranks.</b> Ties are marked when the data cannot separate models.</a></li>
+    <li><a href="#benchmarks"><b>False alarms counted.</b> Benchmarks with already-fixed controls report false alarms on those controls.</a></li>
+    <li><a href="#benchmarks"><b>Billed and estimated costs.</b> Costs are provider-billed where billed amounts were collected. Pinned-rate estimates are marked as estimated.</a></li>
+    <li><a href="#benchmarks"><b>Intervals shown.</b> Ranks are shown with 95% intervals. Models whose F1 is not significantly below the best model are marked "Tied with #1".</a></li>
   </ul>
 </section>
 <section class="wrap block" id="benchmarks" aria-labelledby="benchmarks-h">
   <span id="results" class="sr-only">Benchmark results</span>
   <div class="section-head">
     <h2 id="benchmarks-h">Benchmarks</h2>
-    <p class="caveat">One page per benchmark. Runs inside one benchmark used different harness revisions: compare models within a run only.</p>
+    <p class="caveat">Each benchmark has its own page. Runs within one benchmark use different harness revisions. Compare models within one run.</p>
   </div>
   <div class="bench-list">{"".join(cards)}</div>
 </section>
@@ -4543,7 +4703,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
 </section>
 <section class="api wrap" id="api" aria-labelledby="api-h">
   <h2 id="api-h">Machine-readable API</h2>
-  <p>Static JSON, CORS open, no key. Use it to pick a model for a role automatically or to plot your own frontier. Global models, pareto, recommend and pairs endpoints follow the first benchmark for compatibility; each benchmark has its own files below.</p>
+  <p>The API is static JSON with CORS open and no key. You can use it to select a model for a role or to plot your own Pareto frontier. The global models, pareto, recommend and pairs endpoints contain the first benchmark. Each benchmark also has its own files below.</p>
   <div class="endpoints">{"".join(api_rows)}</div>
   <div class="code-grid">
     <div class="code-card">
@@ -4563,7 +4723,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
 <pre id="snip-oc"><code>{opencode_json}</code></pre>
     </div>
   </div>
-  <p class="fine">{esc(SCOPE)} The presets fill default / impl / smol from the main run and slow / plan from the premium run; check them against your own workload before switching.</p>
+  <p class="fine">{esc(SCOPE)} The presets take default, impl and smol from the main run and slow and plan from the premium run. Test the picks on your own workload before you use them.</p>
 </section>
 <section class="support wrap" id="support" aria-labelledby="support-h">
   <h2 id="support-h">Support the benchmarks</h2>

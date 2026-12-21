@@ -20,7 +20,7 @@ OUT = ROOT / "data" / "benchmarks" / "bbeh-search-effort.json"
 ID = "bbeh-search-effort"
 TITLE = "DeepSeek search and effort on BBEH Mini"
 DATE = "2026-12-15"
-VERSION = "2026-12-15b"
+VERSION = "2026-12-16"
 
 RATES = {
     "1017": {"input": 0.026, "cached_input": 0.0013, "output": 0.26, "endpoint": "OpenRouter"},
@@ -242,19 +242,19 @@ def main():
     base = next(r for r in search if r["name"] == "baseline")
 
     findings = [
-        f"On the 84 matched screen configurations (20 tasks each), 1214 beats 1017 in {cmp['b_wins']} cells, "
-        f"loses in {cmp['a_wins']} and ties in {cmp['ties']}.",
-        f"On 100 tasks, 1214's best finalist `{final_1214['name']}` solves {final_1214['correct']}/100 for "
-        f"${final_1214['usd']:.3f} estimated; 1017's best `{final_1017['name']}` solves {final_1017['correct']}/100 "
-        f"for ${final_1017['usd']:.3f}.",
-        f"The cheapest finalist `1:1:off:off` solves {cheap_1017['correct']}/100 (1017) and "
-        f"{cheap_1214['correct']}/100 (1214) for ${cheap_1017['usd']:.3f} and ${cheap_1214['usd']:.3f}.",
-        f"On the 100-task search comparison with 1017, a single extended answer (`long`, 4096 cap) solves "
-        f"{long_arm['correct']}/100 for ${long_arm['usd']:.3f}; flat4 43, tree3 {tree3['correct']}, flat8 36, "
-        f"tree2 36, sc4 35, baseline {base['correct']}. Tree pruning dropped correct drafts "
-        f"{tree3['correct_drafts_dropped']} times across {tree3['prunable_rounds']} rounds with a correct draft.",
-        "With a 16384-token output cap on the 20-task screen, truncated arms recover: 1017 `1:1:max:max` "
-        "5->13/20, 1214 `4:1:high:high` 10->14/20, 1017 `4:1:low:low` 11->16/20; the `off` arms stay cheapest.",
+        f"On the 84 matched screen configurations (20 tasks each), 1214 has more correct answers than 1017 in {cmp['b_wins']} cells. "
+        f"1017 has more correct answers in {cmp['a_wins']} cells. The two versions tie in {cmp['ties']} cells.",
+        f"On 100 tasks, the best 1214 finalist (`{final_1214['name']}`) solves {final_1214['correct']}/100 correct answers at an estimated cost of "
+        f"${final_1214['usd']:.3f}. The best 1017 finalist (`{final_1017['name']}`) solves {final_1017['correct']}/100 correct answers at an estimated cost of "
+        f"${final_1017['usd']:.3f}.",
+        f"The cheapest finalist in both versions is configuration `1:1:off:off`. It solves "
+        f"{cheap_1017['correct']}/100 correct answers for 1017 at an estimated cost of ${cheap_1017['usd']:.3f} and {cheap_1214['correct']}/100 correct answers for 1214 at an estimated cost of ${cheap_1214['usd']:.3f}.",
+        f"On the 100-task search comparison with version 1017, a single extended answer (`long`, 4096-token output cap) solves "
+        f"{long_arm['correct']}/100 correct answers at an estimated cost of ${long_arm['usd']:.3f}. The other search arms solve fewer tasks: flat4 solves 43, tree3 solves {tree3['correct']}, flat8 solves 36, "
+        f"tree2 solves 36, sc4 solves 35 and baseline solves {base['correct']}. Tree pruning dropped correct drafts "
+        f"{tree3['correct_drafts_dropped']} times in {tree3['prunable_rounds']} rounds that had a correct draft.",
+        "With a 16384-token output cap on the 20-task screen, the configurations that truncated at 4096 solve more tasks. Three examples follow. "
+        "1017 `1:1:max:max` goes from 5/20 to 13/20 correct answers. 1214 `4:1:high:high` goes from 10/20 to 14/20. 1017 `4:1:low:low` goes from 11/20 to 16/20. The `off` effort arms remain the cheapest.",
     ]
 
     doc = {
@@ -265,15 +265,15 @@ def main():
         "date": DATE,
         "version": VERSION,
         "summary": (
-            "How much accuracy does a DeepSeek V4.1 Flash answer gain from reasoning effort, wider search and "
-            "tree pruning on BBEH Mini, and what does it cost? 100 tasks from five BBEH categories, the official "
-            "BBEH scorer, 84 configurations per model version, 1017 vs 1214, plus a 16k output-cap follow-up."
+            "This benchmark measures how the accuracy of DeepSeek V4.1 Flash on BBEH Mini changes with reasoning effort, "
+            "wider search and tree pruning, and what each configuration costs. It uses 100 tasks from five BBEH categories and the official "
+            "BBEH scorer. It covers 84 configurations for each of the two model versions, 1017 and 1214, plus a 16k output-cap follow-up."
         ),
         "provider": "OpenRouter (1017) and Inferact (1214)",
-        "cost_source": "Estimated from pinned per-token rates, not provider-billed receipts.",
+        "cost_source": "Costs are estimates from pinned per-token rates. They are not provider-billed receipts.",
         "comparability": (
-            "Two DeepSeek V4.1 Flash versions and one 100-task BBEH Mini subset. Configurations within a model "
-            "are comparable; the 20-task screen is noisy. This is not a cross-model or cross-vendor ranking."
+            "The benchmark has two DeepSeek V4.1 Flash versions and one 100-task BBEH Mini subset. Configurations within one model version "
+            "are comparable. The 20-task screen is noisy. This benchmark does not rank different models or vendors."
         ),
         "corpus": {
             "dataset": "BBEH Mini",
@@ -287,12 +287,12 @@ def main():
             "scorer": "official BBEH evaluate_correctness run locally; gold labels are never sent to the model",
         },
         "caveats": [
-            "BBEH Mini subset: 100 tasks, 20 per category, one sample per configuration; not the full BBEH leaderboard.",
-            "Only two DeepSeek V4.1 Flash versions are measured: no other models or vendors.",
-            "Costs are estimates from pinned per-token rates (1017: $0.026 in / $0.0013 cached / $0.26 out; 1214: $0.018 / $0.0135 / $0.45), not provider-billed receipts.",
-            "Screen, holdout and finalist row costs use no-cache rates and are cumulative per configuration; shared calls across configurations are counted once in the full-campaign totals from the call journals (effort grid, 16k follow-up, and the 100-task search run for 1017).",
-            "The 84-configuration grid is screened on 20 tasks; finalists are re-run on the other 80 and reported on all 100.",
-            "Thinking effort is a requested parameter; the probe records reasoning tokens, not whether the endpoint implements four distinct levels.",
+            "BBEH Mini subset: 100 tasks, 20 per category, one sample per configuration. This is not the full BBEH leaderboard.",
+            "Only two DeepSeek V4.1 Flash versions are measured. No other models or vendors are measured.",
+            "Costs are estimates from pinned per-token rates. The 1017 rates are $0.026 input, $0.0013 cached input and $0.26 output per 1M tokens. The 1214 rates are $0.018 input, $0.0135 cached input and $0.45 output per 1M tokens. These costs are not provider-billed receipts.",
+            "Screen, holdout and finalist row costs use no-cache rates. They are cumulative per configuration. Shared calls therefore appear in more than one configuration. The full-campaign totals from the call journals count each call once. They cover the effort grid, the 16k follow-up and, for 1017, the 100-task search run.",
+            "The 84-configuration grid is screened on 20 tasks. Finalists are re-run on the other 80 tasks and reported on all 100 tasks.",
+            "Thinking effort is a requested parameter. The probe records reasoning tokens. It does not record whether the endpoint implements four distinct effort levels.",
             "Task texts, gold answers and model outputs are not published.",
         ],
         "findings": findings,
