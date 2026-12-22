@@ -15,7 +15,7 @@ All data is static JSON. No key.
 - [Rankings]($url/overall.md): all models by the overall, coding and general index, with prices
 - [Agent roles]($url/roles.md): models for omp and opencode roles by intelligence and cost per task
 - [Decision models]($url/decisions.md): models that pick from given options. In code: [presets]($url/api/v1/presets/decisions.json), `tasks.<task>.pick.refs.<gateway>.id`
-- [Subscriptions]($url/subscriptions.md): AI coding plans ranked by included usage at API prices
+- [Subscriptions]($url/subscriptions.md): Claude, ChatGPT (Codex), Copilot, OpenCode Go, Command Code and Z.ai plans by usage for the price
 - [OpenCode Go limits]($url/subscriptions/opencode-go.md): limits per model for a month, a week and 5 hours
 
 ## Our own benchmarks

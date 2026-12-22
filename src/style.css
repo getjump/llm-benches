@@ -515,18 +515,18 @@ table.fit-pareto th.text { min-width: 150px; }
 }
 
 /* Subscriptions and provider Pareto */
-.sub-chart .bar-list { fill: var(--line-2); }
-.sub-chart .bar-best { fill: var(--accent); }
-.sub-chart .sub-plan { fill: var(--ink); font: 500 12.5px var(--sans); }
-.sub-chart .sub-val { fill: var(--ink-2); font: 500 12px var(--num); font-variant-numeric: tabular-nums; }
-.sub-chart .sub-val-list { fill: var(--muted); }
-.key-list { fill: var(--line-2); }
-.key-best { fill: var(--accent); }
-.sub-chart-wrap { margin-bottom: 18px; }
+.plan-value { min-width: 210px; }
+.plan-value b { font: 600 14px var(--num); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  table.sub-ranking th.text:first-child { min-width: 165px; max-width: 165px; white-space: normal; }
+  .plan-value { min-width: 150px; }
+}
+.plan-bar { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.plan-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.plan-bar i.measured { background: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 6px); }
 .sub-ranking .sub-name { font-weight: 600; }
 .sub-ranking .sub-sub { display: block; margin-top: 2px; font: 12px var(--num); color: var(--muted); }
 .sub-ranking td.num .of { display: block; font-size: 11px; line-height: 1.25; }
-.sub-direct .of { display: block; font-size: 11px; }
 .prov-panel { margin-top: 8px; }
 .prov-head { margin-bottom: 12px; }
 .prov-head h3 { margin: 0 0 6px; font-size: 1.05rem; }
@@ -549,9 +549,6 @@ table.fit-pareto th.text { min-width: 150px; }
 .faq p { margin: 0 0 12px; color: var(--ink-2); max-width: 88ch; }
 @media (max-width: 860px) {
   .prov-roles { grid-template-columns: 1fr; }
-}
-@media (max-width: 760px) {
-  .sub-chart-wrap { overflow-x: auto; }
 }
 
 /* Benchmark catalog and per-benchmark pages */

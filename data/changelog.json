@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-coding-plans",
+      "date": "2026-12-22",
+      "title": "Claude, ChatGPT and Copilot in the plan comparison",
+      "body": "The Subscriptions page now has Claude, ChatGPT (Codex) and GitHub Copilot plans. We also changed the main number. Before, it was for the one model with the highest limit, so OpenCode Go had 20x. Now it is for the strongest coding model of the plan, and OpenCode Go has 6x. Picks for each provider are no longer on this page. They stay in the API.",
+      "url": "/subscriptions/"
+    },
+    {
       "id": "2026-12-22-plain-text",
       "date": "2026-12-22",
       "title": "Simpler text on every page",

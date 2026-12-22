@@ -1326,21 +1326,6 @@ FIT_METHOD = {
     "calibration": "The median number of tokens per task comes from our own omp and opencode sessions, counted separately for main, subagent, advisor and memory work.",
     "uncensored": "Models from Venice AI get the benchmark scores of the original models they were made from. Uncensored models on OpenRouter have no benchmark results, so they are listed without a score.",
 }
-SUBSCRIPTION_METHOD = {
-    "list_multiple": "What the included monthly usage costs at the prices of the plan's own provider, divided by the price of the plan.",
-    "best_direct_multiple": "What the same usage costs at the lowest API price we found on OpenRouter or at another provider, divided by the price of the plan. If the result depends on the model, we show the best model.",
-    "median_direct_multiple": "The same number for the median model in the plan.",
-    "break_even": "The share of the included usage you have to use before the plan becomes cheaper than the API.",
-    "direct_price": "The average price of 1 million tokens in a typical agent session: 4.5% new input, 95% input from cache, 0.1% cache writes and 0.4% output.",
-    "off_peak": "Usage at off-peak hours takes half the credits. The main number assumes normal hours, and the off-peak number is the maximum.",
-    "limits": "Z.ai gives credits per week, so a month is 52/12 weeks. OpenCode Go and Command Code have a limit for each model, and we assume that you use one model only. Free promotions are not counted.",
-}
-PROVIDER_METHOD = {
-    "pricing": "API providers charge in USD per 1 million tokens. For OpenCode Go and Command Code we show the share of the monthly limit that 1 million tokens takes. For Z.ai we show credits. Prices that depend on the time of day are the ones at the time of our update.",
-    "profiles": "The roles are the same as on the Agent roles page. If no model of a provider meets the requirements of a role, we lower them.",
-    "pareto": "Under each pick are the models that no cheaper model of the same provider beats.",
-    "pick": "For most roles we take the cheapest model close to the best score. For roles where quality matters more, we take the best score.",
-}
 
 
 def plain_notes(notes):
@@ -3456,7 +3441,7 @@ def render_uncensored_section(ctx, fit):
   {role_grid}
   {relaxed_note}
   {f'<ul class="fine">{notes}</ul>' if notes else ""}
-  <p class="fine">Provider data: <a href="/api/v1/providers/venice.json">/api/v1/providers/venice.json</a> &middot; <a href="/subscriptions/">subscriptions and picks by provider</a>. The same results are in <a href="/api/v1/fit.json">fit.json</a>.</p>
+  <p class="fine">Provider data: <a href="/api/v1/providers/venice.json">/api/v1/providers/venice.json</a> &middot; <a href="/subscriptions/">coding plans</a>. The same results are in <a href="/api/v1/fit.json">fit.json</a>.</p>
 </section>"""
 
 
@@ -3587,26 +3572,6 @@ def roles_page(ctx, fit):
     write_page(ctx, "/roles/", title, desc, body, og, crumbs=[("Agent roles", "/roles/")], jsonld=[ds], lastmod=fit.get("catalog_generated_at"))
 
 
-PROVIDER_LABELS = {
-    "openrouter": "OpenRouter",
-    "openai-codex": "OpenAI Codex (ChatGPT plan)",
-    "anthropic": "Anthropic",
-    "zai": "Z.ai GLM Coding Plan",
-    "commandcode": "Command Code",
-    "opencode-go": "OpenCode Go",
-    "venice": "Venice AI",
-    "succ": "Succ",
-    "tachyon": "Tachyon",
-    "subq": "SubQ",
-}
-
-PRICING_UNIT_LABELS = {
-    "usd_per_m": "USD per 1M tokens",
-    "allowance_fraction_per_m": "share of the monthly limit per 1M tokens",
-    "credits_per_m": "credits per 1M tokens",
-}
-
-
 def fmt_multiple(value):
     if value is None:
         return "—"
@@ -3639,279 +3604,137 @@ def subscription_label(sub):
     return f"{provider} {plan}".strip()
 
 
-def subscription_included_text(sub):
-    inc = sub.get("included") or {}
-    kind = inc.get("kind")
-    if kind == "credit_pool":
-        bits = [f"${inc.get('monthly_credit_usd', 0):g} credits/mo"]
-        if inc.get("five_hour_credit_usd") is not None:
-            bits.append(f"5h ${inc['five_hour_credit_usd']:g}")
-        if inc.get("weekly_credit_usd") is not None:
-            bits.append(f"wk ${inc['weekly_credit_usd']:g}")
-        return ", ".join(bits)
-    if kind == "per_model_allowance":
-        bits = [f"${inc.get('monthly_allowance_usd', 0):g} max/model"]
-        if inc.get("free_models"):
-            bits.append(f"+{inc['free_models']} free")
-        return ", ".join(bits)
-    if kind == "weekly_credits":
-        return f"{inc.get('weekly_credits', 0):,} credits/wk (~{inc.get('monthly_credits_equiv', 0):,}/mo)"
-    return "—"
+def times(value):
+    return f"{value:.0f}x" if value >= 10 else f"{value:.1f}".removesuffix(".0") + "x"
 
 
-def render_subscription_chart(subs):
-    rows = sorted(subs, key=lambda s: (-(s.get("best_direct_multiple") or 0), -(s.get("list_multiple") or 0), s.get("id", "")))
-    if not rows:
-        return ""
-    W, left, right = 940, 260, 74
-    plot = W - left - right
-    row_h, top = 42, 46
-    max_val = max(max((s.get("list_multiple") or 0), (s.get("best_direct_multiple") or 0)) for s in rows) or 1
-    H = top + len(rows) * row_h + 34
-    scale = lambda v: max(0.0, plot * float(v or 0) / max_val)
-    step = 1
-    for cand in (1, 2, 5, 10, 20, 25, 50, 100):
-        if max_val / cand <= 8:
-            step = cand
-            break
-    ticks = []
-    v = 0
-    while v <= max_val + step * 0.5:
-        ticks.append(v)
-        v += step
-    out = [
-        f'<svg class="chart-svg sub-chart" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="sub-chart-title sub-chart-desc">',
-        '<title id="sub-chart-title">Included usage of each plan divided by its price</title>',
-        '<desc id="sub-chart-desc">Horizontal bars compare each subscription plan: included usage at provider list prices versus included usage at the cheapest direct API price, both divided by the monthly plan price.</desc>',
-    ]
-    for tick in ticks:
-        x = left + scale(tick)
-        out.append(f'<line class="grid" x1="{x:.1f}" y1="{top - 8}" x2="{x:.1f}" y2="{top + len(rows) * row_h - 4}"/>')
-        out.append(f'<text class="tick" x="{x:.1f}" y="{top - 16}" text-anchor="middle">{tick:g}x</text>')
-    out.append(f'<line class="axis" x1="{left}" y1="{top - 8}" x2="{left}" y2="{top + len(rows) * row_h - 4}"/>')
-    for i, sub in enumerate(rows):
-        y = top + i * row_h
-        name = subscription_label(sub)
-        list_v = sub.get("list_multiple") or 0
-        best_v = sub.get("best_direct_multiple") or 0
-        w_list, w_best = scale(list_v), scale(best_v)
-        tip = (
-            f"{name}: list {list_v:.2f}x, best direct {best_v:.2f}x, "
-            f"${sub.get('price_usd')}/{sub.get('period', 'month')}, break-even {sub.get('break_even_pct', 0):.1f}%"
-        )
-        out.append(f'<g class="sub-row"><title>{esc(tip)}</title>')
-        out.append(f'<text class="sub-plan" x="{left - 10}" y="{y + 17}" text-anchor="end">{esc(name)}</text>')
-        out.append(f'<rect class="bar-list" x="{left}" y="{y + 3}" width="{max(w_list, 1):.1f}" height="10" rx="3"/>')
-        out.append(f'<rect class="bar-best" x="{left}" y="{y + 17}" width="{max(w_best, 1):.1f}" height="10" rx="3"/>')
-        out.append(f'<text class="sub-val" x="{left + w_best + 7:.1f}" y="{y + 26}">{best_v:.1f}x</text>')
-        out.append(f'<text class="sub-val sub-val-list" x="{left + w_list + 7:.1f}" y="{y + 12}">{list_v:.1f}x</text>')
-        out.append('</g>')
-    out.append('</svg>')
-    return "\n".join(out)
+def plan_rows(subs_doc, plans_doc, ov):
+    """All plans on one scale: monthly usage at list prices divided by the price.
 
-
-def render_subscription_table(subs):
+    When the limit depends on the model, the strongest coding model of the plan sets the number.
+    """
+    coding = {
+        m["canonical"]: m["indexes"]["coding"]["score"]
+        for m in ov["models"]
+        if m.get("canonical") and m["indexes"]["coding"]["score"] is not None
+    }
     rows = []
-    for sub in subs:
-        rank = sub.get("rank", 0)
-        best = sub.get("best_direct_multiple") or 0
-        med = sub.get("median_direct_multiple") or 0
-        lst = sub.get("list_multiple") or 0
-        be = sub.get("break_even_pct")
-        bm = sub.get("best_model") or {}
-        label = subscription_label(sub)
-        badge = ' <span class="tag tag-front">Best value</span>' if rank == 1 else ""
-        src = bm.get("direct_source") or ""
-        rows.append(
-            f'<tr>'
-            f'<td class="num" data-v="{rank}">{rank}</td>'
-            f'<th scope="row" class="text"><span class="sub-name">{esc(label)}</span>{badge}'
-            f'<span class="sub-sub">{esc(subscription_included_text(sub))}</span></th>'
-            f'<td class="num" data-v="{sub.get("price_usd", 0)}">${sub.get("price_usd", 0):g}<span class="of">/{"member" if sub.get("period") == "member_month" else "mo"}</span></td>'
-            f'<td class="num" data-v="{lst:.2f}">{fmt_multiple(lst)}</td>'
-            f'<td class="num" data-v="{best:.2f}" title="Included usage at the lowest API price we found, for the best model in this plan, divided by the monthly price">{fmt_multiple(best)}<span class="of">{esc(src)}</span></td>'
-            f'<td class="num" data-v="{med:.2f}">{fmt_multiple(med)}</td>'
-            f'<td class="num" data-v="{be if be is not None else 0}">{f"{be:.1f}%" if be is not None else "—"}</td>'
-            f'<td class="text">{esc(bm.get("name") or "—")}</td>'
-            f'</tr>'
+    for p in (plans_doc or {}).get("plans", []):
+        rows.append({**p, "multiple": round(p["monthly_usage_usd"] / p["price_usd"], 2)})
+    for s in (subs_doc or {}).get("subscriptions", []):
+        models = [m for m in s.get("models") or [] if m.get("list_multiple") and not m["model"].endswith("-fast")]
+        if not models:
+            continue
+        best = max(models, key=lambda m: (coding.get(m.get("canonical"), -1), m["list_multiple"]))
+        most = max(models, key=lambda m: m["list_multiple"])
+        value = best["list_multiple"]
+        row = {
+            "id": s["id"], "label": subscription_label(s), "vendor": s.get("provider_label") or s["provider"],
+            "price_usd": s["price_usd"], "period": s["period"], "monthly_usage_usd": round(value * s["price_usd"], 2),
+            "multiple": value, "basis": "published", "strongest_model": best["name"],
+            "models": f'{len(s["models"])} models of several vendors' if len(models) > 1 else f'{best["name"]} and other GLM models',
+            "source_url": s.get("source_url"),
+        }
+        if most["list_multiple"] > value * 1.2:
+            row.update(highest_multiple=most["list_multiple"], highest_model=most["name"])
+        if s.get("off_peak_multiple") and s.get("best_direct_multiple"):
+            row["off_peak_multiple"] = round(value * s["off_peak_multiple"] / s["best_direct_multiple"], 2)
+        rows.append(row)
+    rows.sort(key=lambda r: (-r["multiple"], r["price_usd"], r["id"]))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1
+    return rows
+
+
+def render_plan_table(rows):
+    peak = max(r["multiple"] for r in rows)
+    out = []
+    for r in rows:
+        if r["basis"] == "measured":
+            basis = f'<a href="{esc(r["measure_url"])}" rel="noopener">Measured</a><span class="sub-sub">{r["accounts"]} accounts, week to {esc(r["measured_to"])}</span>'
+        else:
+            basis = f'<a href="{esc(r["source_url"])}" rel="noopener">Published limit</a>'
+        note = ""
+        if r.get("highest_model"):
+            note = f'With {r["strongest_model"]}. {times(r["highest_multiple"])} with {r["highest_model"]}'
+        elif r.get("off_peak_multiple"):
+            note = f'{times(r["off_peak_multiple"])} at off-peak hours'
+        elif r.get("weekly_low_usd"):
+            weekly = [r[k] * 52 / 12 / r["price_usd"] for k in ("weekly_low_usd", "weekly_high_usd")]
+            note = f"From {times(weekly[0])} to {times(weekly[1])} since October"
+        out.append(
+            f'<tr><th scope="row" class="text" data-v="{esc(r["label"].lower())}"><span class="sub-name">{esc(r["label"])}</span><span class="sub-sub">{esc(r["models"])}</span></th>'
+            f'<td class="text plan-value" data-v="{r["multiple"]}"><b>{times(r["multiple"])}</b><span class="plan-bar" aria-hidden="true"><i class="{r["basis"]}" style="width:{max(r["multiple"] / peak * 100, 1):.1f}%"></i></span>'
+            f'{f"""<span class="sub-sub">{esc(note)}</span>""" if note else ""}</td>'
+            f'<td class="num" data-v="{r["price_usd"]}">${r["price_usd"]:g}{"<span class=of>per member</span>" if r["period"] == "member_month" else ""}</td>'
+            f'<td class="num" data-v="{r["monthly_usage_usd"]}">${r["monthly_usage_usd"]:,.0f}</td>'
+            f'<td class="text">{basis}</td></tr>'
         )
     return f"""
-<div class="table-wrap"><table class="results sub-ranking" aria-label="AI subscription value ranking">
-<caption class="sr-only">AI coding plans ranked by included usage at the best API price, divided by the monthly price.</caption>
+<div class="table-wrap"><table class="results sub-ranking" aria-label="AI coding plans">
+<caption class="sr-only">AI coding plans by monthly usage at API prices, divided by the price of the plan.</caption>
 <thead><tr>
-<th scope="col" class="num"><button type="button" class="sort" data-type="num">Rank</button></th>
-<th scope="col" class="text"><button type="button" class="sort" data-type="text">Subscription</button></th>
-<th scope="col" class="num"><button type="button" class="sort" data-type="num">Price</button></th>
-<th scope="col" class="num" title="Included usage at the subscription provider's list prices divided by the monthly price"><button type="button" class="sort" data-type="num">At plan prices</button></th>
-<th scope="col" class="num" title="Included usage at the cheapest direct API price on OpenRouter and tracked providers, divided by the monthly price"><button type="button" class="sort" data-type="num">At best API price</button></th>
-<th scope="col" class="num" title="Included usage at the best API price for the median model of the plan, divided by the monthly price"><button type="button" class="sort" data-type="num">Median model</button></th>
-<th scope="col" class="num" title="Share of the limit you must use before the plan is cheaper than the API"><button type="button" class="sort" data-type="num">Break-even</button></th>
-<th scope="col" class="text">Best model</th>
+<th scope="col" class="text"><button type="button" class="sort" data-type="text">Plan</button></th>
+<th scope="col" class="text"><button type="button" class="sort" data-type="num">Usage / price</button></th>
+<th scope="col" class="num"><button type="button" class="sort" data-type="num">Price a month</button></th>
+<th scope="col" class="num"><button type="button" class="sort" data-type="num">Usage a month at API prices</button></th>
+<th scope="col" class="text">Source</th>
 </tr></thead>
-<tbody>{"".join(rows)}</tbody></table></div>"""
+<tbody>{"".join(out)}</tbody></table></div>"""
 
 
-def render_direct_prices_table(direct_prices):
-    rows = []
-    for row in direct_prices[:30]:
-        pct = row.get("direct_vs_list_pct")
-        free = row.get("direct_usd_per_m") == 0
-        pct_txt = "free" if free else (f"{pct:.0f}% cheaper" if pct is not None and pct > 0 else "same")
-        rows.append(
-            f'<tr><th scope="row" class="text">{esc(row.get("model") or row.get("name"))}<span class="of">{esc(row.get("name") or "")}</span></th>'
-            f'<td class="text">{esc(row.get("direct_source") or "OpenRouter")}</td>'
-            f'<td class="num" data-v="{row.get("direct_usd_per_m", 0)}">{esc(fmt_cost(row.get("direct_usd_per_m")))}</td>'
-            f'<td class="num" data-v="{row.get("list_usd_per_m", 0)}">{esc(fmt_cost(row.get("list_usd_per_m")))}</td>'
-            f'<td class="num" data-v="{pct if pct is not None else 0}">{esc(pct_txt)}<span class="of">than the plan provider</span></td></tr>'
-        )
+def plan_advice(rows):
+    by = {r["id"]: r for r in rows}
+    money = lambda i: f'${by[i]["monthly_usage_usd"]:,.0f}'
+    out = []
+    if {"claude-pro", "claude-max", "claude-ultra"} <= set(by):
+        out.append(("You want Claude", f'Claude Pro for $20. A full month of it is worth about {money("claude-pro")} at API prices. Claude Max and Ultra give more usage, but not more for each dollar. Take them if you keep running into the limits of Pro.'))
+    if {"chatgpt-plus", "chatgpt-pro-100"} <= set(by):
+        out.append(("You want GPT models", f'ChatGPT Plus for $20 gives about {money("chatgpt-plus")} of usage. If you use Codex every day, Pro for $100 gives {times(by["chatgpt-pro-100"]["multiple"])} its price, and Plus gives {times(by["chatgpt-plus"]["multiple"])}.'))
+    if "commandcode-goat" in by:
+        out.append(("You want models of several vendors", f'Command Code GOAT for $10. It includes Claude, GPT and Gemini models and gives {money("commandcode-goat")} of usage at their API prices.'))
+    go = by.get("opencode-go-go")
+    if go and go.get("highest_model"):
+        out.append(("Open models are enough for you", f'OpenCode Go for $10. The limit depends on the model: {times(go["highest_multiple"])} the price with {go["highest_model"]}, {times(go["multiple"])} with {go["strongest_model"]}. See <a href="/subscriptions/opencode-go/">the limit of each model</a>.'))
+    low = [r["label"] for r in rows if r["multiple"] <= 2]
+    if low:
+        out.append(("You already pay for one of these", f'{", ".join(esc(x) for x in low[:-1])} and {esc(low[-1])} give at most twice their price. They make sense if you like the tool. To get a lot of usage, choose another plan.'))
+    return "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in out)
+
+
+def subscriptions_page(ctx, subs_doc, plans_doc, rows):
     if not rows:
-        return ""
-    return f"""
-<div class="table-wrap"><table class="results sub-direct" aria-label="Cheapest direct API prices versus subscription provider list prices">
-<caption class="sr-only">Cheapest direct API price found for models used in subscriptions and how much it saves against paying the subscription provider's list price.</caption>
-<thead><tr><th scope="col" class="text">Model</th><th scope="col" class="text">Cheapest API</th><th scope="col" class="num">Its price, $/1M</th><th scope="col" class="num">Plan provider, $/1M</th><th scope="col" class="num">Saving</th></tr></thead>
-<tbody>{"".join(rows)}</tbody></table></div>"""
-
-
-def render_provider_pareto_panels(providers_doc):
-    providers = providers_doc.get("providers", {})
-    usable = [(pid, p) for pid, p in providers.items() if p.get("roles") and p.get("models")]
-    if not usable:
-        return "", []
-    tabs = []
-    panels = []
-    for i, (pid, entry) in enumerate(usable):
-        label = PROVIDER_LABELS.get(pid, pid)
-        selected = i == 0
-        tabs.append(
-            f'<button type="button" role="tab" id="tab-prov-{esc(pid)}" aria-controls="run-prov-{esc(pid)}" '
-            f'aria-selected="{"true" if selected else "false"}" data-run="prov-{esc(pid)}">{esc(label)}<span class="tab-n">{len(entry.get("models") or [])}</span></button>'
-        )
-        roles = entry.get("roles") or {}
-        cards = []
-        for role in ("default", "impl", "smol", "slow", "plan", "advisor", "task", "memory"):
-            r = roles.get(role)
-            if not r:
-                continue
-            pick = r.get("pick") or {}
-            pareto = r.get("pareto") or []
-            unit = pick.get("unit") or entry.get("pricing_unit")
-            p_list = []
-            for item in pareto[:8]:
-                p_unit = item.get("unit") or unit
-                p_list.append(
-                    f'<li><code>{esc(item.get("selector") or item.get("id"))}</code>'
-                    f'<span class="prov-score">{item.get("score", 0):.1f}</span>'
-                    f'<span class="prov-price">{esc(fmt_effective_price(p_unit, item.get("price_blended") if item.get("price_blended") is not None else item.get("price")))}</span></li>'
-                )
-            more = f'<li class="prov-more">+{len(pareto) - 8} more</li>' if len(pareto) > 8 else ""
-            cards.append(f"""
-<article class="prov-role">
-  <h3>{esc(role)}</h3>
-  <p class="prov-pick"><code>{esc(pick.get("selector") or "no suitable model")}</code></p>
-  <p class="prov-meta">score {pick.get("score", 0):.1f} &middot; {esc(fmt_effective_price(unit, pick.get("price_blended") if pick.get("price_blended") is not None else pick.get("price")))} &middot; {r.get("eligible", 0)} suitable</p>
-  <ul class="prov-pareto">{"".join(p_list)}{more}</ul>
-</article>""")
-        sources = "".join(
-            (f'<a href="{esc(src.get("url"))}" rel="noopener">{esc(src.get("kind") or "source")}</a> '
-             if src.get("url") else f'<span>{esc(src.get("kind") or "source")}</span> ')
-            for src in (entry.get("sources") or [])
-        )
-        notes = "".join(f"<li>{esc(note)}</li>" for note in plain_notes(entry.get("notes"))[:4])
-        promos = "".join(
-            f'<li>{esc(p.get("id") or p.get("model") or "promo")}'
-            + (f' · {p.get("percent")}% off' if p.get("percent") else "")
-            + (f' · until {esc(p.get("expires_at"))}' if p.get("expires_at") else "")
-            + '</li>'
-            for p in (entry.get("promos") or [])[:4]
-        )
-        panels.append(f"""
-<section class="run prov-panel" role="tabpanel" id="run-prov-{esc(pid)}" data-run="prov-{esc(pid)}" aria-labelledby="tab-prov-{esc(pid)}"{" hidden" if not selected else ""}>
-  <div class="prov-head">
-    <h3>{esc(label)} <span class="of">picks by role</span></h3>
-    <ul class="run-meta">
-      <li>Price in {esc(PRICING_UNIT_LABELS.get(entry.get("pricing_unit"), entry.get("pricing_unit") or "—"))}</li>
-      <li>{len(entry.get("models") or [])} models with a price</li>
-      {f"<li>Source: {sources}</li>" if sources and "modelfit-catalog" not in sources else ""}
-    </ul>
-    {f'<ul class="prov-notes">{notes}</ul>' if notes else ""}
-    {f'<ul class="prov-notes">{promos}</ul>' if promos else ""}
-    <p class="fine">API: <a href="/api/v1/providers/{esc(pid)}.json"><code>GET /api/v1/providers/{esc(pid)}.json</code></a></p>
-  </div>
-  <div class="prov-roles">{"".join(cards)}</div>
-</section>""")
-    return f'<div class="tabs" role="tablist" aria-label="Providers">{"".join(tabs)}</div>{"".join(panels)}', [pid for pid, _ in usable]
-
-
-def subscriptions_page(ctx, subs_doc, providers_doc):
-    subs = subs_doc.get("subscriptions", [])
-    if not subs:
         return
     base = ctx["base"].rstrip("/")
-    top = subs[0]
-    all_provider_ids = sorted((providers_doc or {}).get("providers", {}).keys())
-    provider_panels, provider_ids = render_provider_pareto_panels(providers_doc or {})
-    chart = render_subscription_chart(subs)
-    table = render_subscription_table(subs)
-    direct_table = render_direct_prices_table(subs_doc.get("direct_prices", []))
-    legend = '<span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="2" class="key-list"/></svg>At plan prices <svg class="key" width="22" height="10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="2" class="key-best"/></svg>At best API price</span>'
-    method = subs_doc.get("method", {})
-    defs = "".join(
-        f'<div><dt>{esc(label)}</dt><dd>{esc(SUBSCRIPTION_METHOD.get(key, method[key]))}</dd></div>'
-        for label, key in (
-            ("Value at plan prices", "list_multiple"),
-            ("Value at the best API price", "best_direct_multiple"),
-            ("Value for the median model", "median_direct_multiple"),
-            ("Break-even", "break_even"),
-            ("Average price", "direct_price"),
-            ("Z.ai off-peak", "off_peak"),
-            ("Monthly limits", "limits"),
-        )
-        if method.get(key)
-    )
-    provider_method = (providers_doc or {}).get("method", {})
-    provider_defs = "".join(
-        f'<div><dt>{esc(label)}</dt><dd>{esc(PROVIDER_METHOD.get(key, provider_method[key]))}</dd></div>'
-        for label, key in (
-            ("Units of price", "pricing"),
-            ("Roles", "profiles"),
-            ("Models under each pick", "pareto"),
-            ("Picks", "pick"),
-        )
-        if provider_method.get(key)
-    )
+    day = max((subs_doc.get("generated_at") or "")[:10], (plans_doc or {}).get("checked") or "")
+    top = rows[0]
+    by = {r["id"]: r for r in rows}
+    measured = [r for r in rows if r["basis"] == "measured"]
+    vendors = sorted({r["vendor"] for r in rows})
     faq = [
         (
-            "Is an AI coding subscription cheaper than the API?",
-            f"Yes, if you use enough of it. {subscription_label(top)} costs ${top.get('price_usd'):g} a month, and the usage it includes would cost {fmt_multiple(top.get('best_direct_multiple'))} as much through the API. It becomes cheaper than the API once you use {top.get('break_even_pct', 0):.1f}% of the limit. We compare {len(subs)} plans from {len({s.get('provider') for s in subs})} providers.",
+            "Is an AI coding plan cheaper than the API?",
+            f'Yes, if your API bill would be higher than the price of the plan. {top["label"]} costs ${top["price_usd"]:g} a month, so it saves money as soon as you would spend more than ${top["price_usd"]:g} on the API. If you use an agent a few times a month, pay per token.',
         ),
         (
-            "Which AI coding subscription gives the best value right now?",
-            f"{subscription_label(top)}, by prices from {(subs_doc.get('generated_at') or '')[:10]}. The included usage costs {fmt_multiple(top.get('best_direct_multiple'))} the price of the plan at the lowest API prices, and {fmt_multiple(top.get('list_multiple'))} at the prices of the plan's own provider.",
+            "Why do Claude and ChatGPT have measured numbers?",
+            'Anthropic and OpenAI do not say how many tokens or dollars a plan includes. Wokey measures it every week: it takes the requests of real accounts and checks how much of the weekly limit they used. Wokey sells API access, so it has an interest in the subject, and we did not repeat its measurements. SemiAnalysis got numbers of the same size for Claude in October. For ChatGPT plans its numbers are about half as large. It tested only GPT-6 Astra.',
         ),
         (
-            "How does OpenCode Go compare with direct OpenRouter prices?",
-            "Go costs $10 a month and Go Plus costs $40. The limit is in dollars of usage and is different for each model, so the value depends on the model you use. The table shows the best and the median model of each plan.",
+            "Can I use these plans in OpenCode and other tools?",
+            'ChatGPT Plus and Pro: yes, OpenCode has <a href="https://opencode.ai/docs/providers/" rel="noopener">a sign-in with ChatGPT</a>. Claude: OpenCode can run the Claude Code program that is installed on your computer. Other apps may not <a href="https://code.claude.com/docs/en/legal-and-compliance" rel="noopener">use a Claude login directly</a>. GitHub Copilot also works in OpenCode. Z.ai allows only <a href="https://docs.z.ai/devpack/overview" rel="noopener">the tools on its list</a>.',
         ),
         (
-            "How do Command Code credits compare with paying per token?",
-            "A Command Code plan includes monthly credits, spent at the API prices of the models, and separate limits for some models. With GOAT and Pro you pay 10 to 20 dollars a month and get 100 to 110 dollars of usage. The gain is smaller for models that OpenRouter sells for less. We do not count free promotions.",
+            "Where are Cursor and Grok?",
+            'Cursor plans are now part of the Grok subscription, for $8 to $200 a month. It has a weekly limit for Grok models, and <a href="https://docs.grok.com/build/agents-window/models-and-pricing" rel="noopener">its size is not published</a>. Claude and Gemini models are billed separately at API prices. We found no measurements, so these plans are not in the table. The same is true for ChatGPT Go and ChatGPT Pro for $500.',
         ),
         (
-            "Is the Z.ai GLM Coding Plan cheaper than direct GLM API pricing?",
-            "Yes. The Lite, Pro and Max plans give 10,000, 60,000 and 140,000 credits a week. The table shows the value at normal hours and at off-peak hours. Off-peak is any time except Monday to Friday, 14:00-18:00 UTC+8. Usage then takes half the credits, so the limit lasts twice as long.",
+            "Does the same amount of usage mean the same amount of work?",
+            'No. Usage is counted at the API prices of each vendor. A task on an expensive model takes more dollars than the same task on a cheap one. Compare plans with similar models, and see <a href="/cost-per-task/">what one solved task costs</a> with each model.',
         ),
         (
-            "What are the cheapest direct API prices for the same models?",
-            "The table of API prices lists the cheapest provider we found for each model, on OpenRouter or elsewhere, and how much less it costs than the price of the plan's own provider.",
-        ),
-        (
-            "Is there an API with picks for each provider?",
-            f"Every provider has an API file: <a href=\"/api/v1/providers.json\">/api/v1/providers.json</a> lists all providers, and /api/v1/providers/{'{provider}'}.json returns one. For each agent role you get our pick and the models of this provider that no cheaper one beats.",
-        ),
-        (
-            "What do these numbers leave out?",
-            "Discounts for paying by the quarter or year, free models and one-time promotions. Limits per 5 hours or per week can also stop you from using the whole monthly limit, and some providers charge more at peak hours.",
+            "What is not counted?",
+            "Discounts for paying by the year, free models, temporary offers and taxes. The numbers assume that you use the whole limit. Limits for 5 hours or a week can stop you earlier. Until 3 January 2027 usage on Claude plans counts half towards the limits, and the table does not include this.",
         ),
     ]
     faq_html = "".join(f'<details class="faq"><summary>{esc(q)}</summary><p>{a}</p></details>' for q, a in faq)
@@ -3923,115 +3746,63 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
     item_list_ld = {
         "@context": "https://schema.org",
         "@type": "ItemList",
-        "name": "AI coding plans ranked by included usage",
+        "name": "AI coding plans by usage compared with the price",
         "itemListOrder": "https://schema.org/ItemListOrderDescending",
-        "numberOfItems": len(subs),
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": sub.get("rank", i + 1),
-                "name": subscription_label(sub),
-                "url": f"{base}/subscriptions/#subscriptions",
-            }
-            for i, sub in enumerate(subs)
-        ],
+        "numberOfItems": len(rows),
+        "itemListElement": [{"@type": "ListItem", "position": r["rank"], "name": r["label"], "url": f"{base}/subscriptions/#subscriptions"} for r in rows],
     }
-    provider_section = ""
-    if provider_panels:
-        provider_section = f"""
-<section class="wrap block" id="providers" aria-labelledby="providers-h">
-  <div class="section-head">
-    <h2 id="providers-h">Best models of each provider</h2>
-    <p class="caveat">Our pick for each agent role if you have only this provider, and the models that no cheaper one beats. Prices are in the units of the provider: USD per 1M tokens, share of the monthly limit, or Z.ai credits.</p>
-  </div>
-  {provider_panels}
-  <p class="fine">API: <a href="{esc(base)}/api/v1/providers.json"><code>GET /api/v1/providers.json</code></a> &middot; per provider: <code>GET /api/v1/providers/{{provider}}.json</code> &middot; {esc(len(all_provider_ids))} provider files.</p>
-</section>"""
-    stats_html = f"""
-    <dl class="stats">
-      <div><dt>Plans ranked</dt><dd>{len(subs)}</dd></div>
-      <div><dt>Most usage for the price</dt><dd>{esc(subscription_label(top))}</dd></div>
-      <div><dt>Its usage at API prices</dt><dd>{esc(fmt_multiple(top.get("best_direct_multiple")))} the price</dd></div>
-      <div><dt>Providers tracked</dt><dd>{len(all_provider_ids)}</dd></div>
-    </dl>"""
-    title = "AI coding subscriptions ranked by value against API prices"
+    title = "AI coding plans compared: Claude, ChatGPT, Copilot, OpenCode"
     description = (
-        f"{len(subs)} AI coding plans ranked by included usage at API prices. {subscription_label(top)} leads: "
-        f"{fmt_multiple(top.get('best_direct_multiple'))} its ${top.get('price_usd', 0):g} price. With limits, credits and how much you must use to save money."
+        f'{len(rows)} AI coding plans by how much usage they give for the price. {top["label"]} gives about ${top["monthly_usage_usd"]:,.0f} '
+        f'of API usage for ${top["price_usd"]:g} a month. With Codex, Copilot, OpenCode Go, Command Code and Z.ai.'
     )
+    picks = [by[i] for i in ("claude-pro", "chatgpt-plus", "opencode-go-go") if i in by] or rows[:3]
     og = og_card(
-        "og/subscriptions.png", f'Subscriptions, {(subs_doc.get("generated_at") or "")[:10]}', ["Which AI coding plan", "gives the most usage"],
-        f"{len(subs)} plans: included usage at API prices, divided by the plan price",
-        [(f"#{i + 1}", clip_name(subscription_label(x)), f'{fmt_multiple(x.get("best_direct_multiple"))} for ${x.get("price_usd", 0):g}') for i, x in enumerate(subs[:3])],
+        "og/subscriptions.png", f"Coding plans, {day}", ["Which AI coding plan", "gives the most usage"],
+        f"{len(rows)} plans: monthly usage at API prices, compared with the price",
+        [(clip_name(r["label"]), times(r["multiple"]), f'its price, ${r["price_usd"]:g} a month') for r in picks],
         f'{ctx["host"]}/subscriptions/',
     )
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Subscriptions</p>
-  <p class="eyebrow">Updated {esc((subs_doc.get('generated_at') or '')[:10])}</p>
-  <h1>AI coding subscriptions compared with API prices</h1>
-  <p class="lead">How much usage does a coding plan give for its price? We calculate what the same usage costs through the cheapest API and divide it by the price of the plan. A value of 2x means that you get twice what you pay for, if you use the whole limit.</p>
-  <p><a href="/subscriptions/opencode-go/">OpenCode Go limits for each model</a></p>
-  {stats_html}
-  <p class="fine">Providers: {esc(", ".join(sorted({s.get("provider_label") or s.get("provider") for s in subs})))}. Data: <a href="/api/v1/subscriptions.json">subscriptions.json</a>, <a href="/api/v1/providers.json">providers.json</a>. To choose a model, see <a href="/roles/">Agent roles</a> and the <a href="/overall/">overall index</a>.</p>
+  <p class="eyebrow">Updated {esc(day)}</p>
+  <h1>Which AI coding plan gives the most usage for its price</h1>
+  <p class="lead">We take the usage you can get in a month, count what it would cost through the API, and compare that with the price of the plan. 10x means that a $20 plan gives $200 of usage, if you use the whole limit.</p>
 </section>
-<section class="wrap block" id="subscriptions" aria-label="Subscription value ranking">
+<section class="wrap block" id="choose" aria-labelledby="choose-h">
+  <h2 id="choose-h">Which plan to take</h2>
+  <dl class="defs">{plan_advice(rows)}</dl>
+</section>
+<section class="wrap block" id="subscriptions" aria-labelledby="plans-h">
   <div class="section-head">
-    <h2>All plans</h2>
-    <p class="caveat">The order is by value at the best API price. Break-even is the share of the limit you must use before the plan becomes cheaper than the API.</p>
+    <h2 id="plans-h">All plans</h2>
+    <p class="caveat">{len(measured)} plans do not publish their limits. Their numbers were <b>measured by Wokey</b> on real accounts and can change from week to week. The other {len(rows) - len(measured)} plans publish their limits.</p>
   </div>
-  {table}
-  <p class="fine">Click a column header to sort. At plan prices: the included usage at the prices of the plan's own provider. At best API price: the same usage at the lowest price we found, for the best model in the plan. Median model: the same for the median model. Free promotions are not counted.</p>
-</section>
-<section class="wrap block" aria-label="Subscription value chart">
-  <div class="section-head">
-    <h2>Value of each plan</h2>
-    <p class="caveat">How many times the price of the plan the included usage would cost, at the prices of the plan's own provider and at the lowest API price.</p>
-  </div>
-  <figure class="chart sub-chart-wrap">
-    <figcaption><span class="chart-title">Included usage divided by the plan price</span>{legend}</figcaption>
-    {chart}
-  </figure>
-</section>
-<section class="wrap block" aria-label="Cheapest direct API prices">
-  <div class="section-head">
-    <h2>Where each model is cheapest through an API</h2>
-    <p class="caveat">Other providers often sell the same model for less than the provider of the plan. This table shows the cheapest one for each model.</p>
-  </div>
-  {direct_table}
-  <p class="fine">Prices are averages for a typical agent session: 4.5% new input, 95% input from cache, 0.1% cache writes and 0.4% output. A zero price is a temporary free offer. We do not count it in the value of a plan.</p>
-</section>
-{provider_section}
-<section class="wrap block" id="method" aria-labelledby="method-h">
-  <h2 id="method-h">How we calculate the value</h2>
-  <dl class="defs">{defs}</dl>
-  <h3 class="fit-h3">Picks for each provider</h3>
-  <dl class="defs">{provider_defs}</dl>
-  <h3>Sources</h3>
-  <ul class="fine">
-    <li><a href="https://opencode.ai/go" rel="noopener">OpenCode Go plans</a> and <a href="https://opencode.ai/inference/go/v1/models" rel="noopener">models API</a>: plan prices and per-model monthly usage allowances.</li>
-    <li><a href="https://commandcode.ai/docs/resources/pricing-limits" rel="noopener">Command Code pricing and deals</a>: plan credits, per-model allowances, free promos and time-of-day prices.</li>
-    <li><a href="https://docs.z.ai/devpack/overview" rel="noopener">Z.ai GLM Coding Plan credits and multipliers</a> and <a href="https://z.ai/subscribe" rel="noopener">plan prices</a>: weekly credits, off-peak half rate and limited-time promo.</li>
-    <li><a href="https://openrouter.ai/api/v1/models" rel="noopener">OpenRouter model list</a> for API prices.</li>
-  </ul>
+  {render_plan_table(rows)}
+  <p class="fine">Click a header to sort. If the limit depends on the model, the number is for the strongest coding model of the plan in our <a href="/overall/">rankings</a>. Data: <a href="/api/v1/subscriptions.json">subscriptions.json</a>.</p>
 </section>
 <section class="wrap block" id="faq" aria-labelledby="faq-h">
-  <h2 id="faq-h">Questions about AI coding subscriptions</h2>
+  <h2 id="faq-h">Questions about coding plans</h2>
   {faq_html}
+</section>
+<section class="wrap block" id="method" aria-labelledby="method-h">
+  <h2 id="method-h">How we count</h2>
+  <p>Usage is counted at the prices for which the vendor or the plan sells the same models through an API. A month is 52/12 weeks. For OpenCode Go and Command Code we take the published limit for one model and assume that you use only this model. For Z.ai we convert its credits into tokens at normal hours. For GitHub Copilot one credit is $0.01.</p>
+  <p class="fine">Sources: Wokey measurements for <a href="https://wokey.ai/claude-usage-limits" rel="noopener">Claude</a> and <a href="https://wokey.ai/codex-usage-limits" rel="noopener">Codex</a>, prices of <a href="https://claude.com/pricing" rel="noopener">Claude</a>, <a href="https://learn.chatgpt.com/docs/pricing" rel="noopener">ChatGPT</a>, <a href="https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-individuals" rel="noopener">GitHub Copilot</a>, <a href="https://opencode.ai/go" rel="noopener">OpenCode Go</a>, <a href="https://commandcode.ai/docs/resources/pricing-limits" rel="noopener">Command Code</a> and <a href="https://z.ai/subscribe" rel="noopener">Z.ai</a>. Claude, ChatGPT and Copilot were checked on {esc((plans_doc or {}).get("checked") or day)}, the others on {esc((subs_doc.get("generated_at") or "")[:10])}. This site is not connected with any of these companies.</p>
 </section>"""
-    files = [(f"{API}/subscriptions.json", "application/json"), (f"{API}/providers.json", "application/json"), (f"{API}/fit.json", "application/json")]
     ds = dataset_ld(
         ctx,
-        "AI coding plans ranked by included usage",
+        "AI coding plans by usage compared with the price",
         description,
         "/subscriptions/",
-        (subs_doc.get("generated_at") or "")[:10] or None,
-        files,
-        ["subscription value multiple", "monthly subscription price USD", "included credits and allowances", "cheapest direct API price", "break-even usage percent", "Pareto models per provider"],
-        ["AI subscription value", "LLM subscription ranking", "OpenCode Go", "Command Code", "GLM Coding Plan", "OpenRouter", "AI coding plan", "Pareto frontier"],
-        "Included usage of each plan at current API prices, divided by the monthly price of the plan.",
+        day or None,
+        [(f"{API}/subscriptions.json", "application/json")],
+        ["monthly price USD", "monthly usage at API prices USD", "usage divided by price", "measured or published limit"],
+        vendors + ["AI coding plan", "Claude Pro limits", "Codex limits"],
+        "Monthly usage of each plan at API prices, divided by the monthly price of the plan.",
     )
-    write_page(ctx, "/subscriptions/", title, description, body, og, crumbs=[("Subscriptions", "/subscriptions/")], jsonld=[ds, faq_ld, item_list_ld], lastmod=subs_doc.get("generated_at"))
+    write_page(ctx, "/subscriptions/", title, description, body, og, crumbs=[("Subscriptions", "/subscriptions/")], jsonld=[ds, faq_ld, item_list_ld], lastmod=day)
 
 
 BBEH_STAGES = [
@@ -6174,7 +5945,7 @@ def catalog_pages(ctx, benches, primary_payload, archives):
         endpoint_row(f"{api_base}/overall.csv", "GET /api/v1/overall.csv", "The same index as CSV"),
         endpoint_row(f"{api_base}/presets/roles.json", "GET /api/v1/presets/roles.json", "Models for coding agent roles from the overall index: the strongest and the cheapest good ones"),
         endpoint_row(f"{api_base}/fit.json", "GET /api/v1/fit.json", "Models for omp and opencode roles, with intelligence and cost per task"),
-        endpoint_row(f"{api_base}/subscriptions.json", "GET /api/v1/subscriptions.json", "Coding plans ranked by included usage at API prices"),
+        endpoint_row(f"{api_base}/subscriptions.json", "GET /api/v1/subscriptions.json", "Coding plans by usage compared with the price. Claude, ChatGPT and Copilot are in the plans list"),
         endpoint_row(f"{api_base}/decisions.json", "GET /api/v1/decisions.json", "Decision models: benchmark scores, API prices and picks per task and price limit"),
         endpoint_row(f"{api_base}/decisions.csv", "GET /api/v1/decisions.csv", "The same models as CSV, one row per model"),
         endpoint_row(f"{api_base}/presets/decisions.json", "GET /api/v1/presets/decisions.json", "Which decision model to call for a task, need or price limit, with its id on each gateway"),
@@ -6356,18 +6127,17 @@ def job_table(rows):
     )
 
 
-def plan_note(subs_doc):
-    plans = (subs_doc or {}).get("subscriptions") or []
-    if not plans:
+def plan_note(rows):
+    if not rows:
         return ""
-    top = plans[0]
+    top = rows[0]
     return (
-        f'<p class="mat-note"><b>Prefer a fixed monthly price?</b> {esc(subscription_label(top))} gives the most usage for its price: ${top.get("price_usd", 0):g} a month '
-        f'for up to {fmt_multiple(top.get("best_direct_multiple"))} that amount in API usage. <a href="/subscriptions/">Compare {len(plans)} coding plans</a>.</p>'
+        f'<p class="mat-note"><b>Prefer a fixed monthly price?</b> {esc(top["label"])} gives the most usage for its price: about ${top["monthly_usage_usd"]:,.0f} a month at API prices for ${top["price_usd"]:g}. '
+        f'<a href="/subscriptions/">Compare {len(rows)} coding plans</a>.</p>'
     )
 
 
-def home_page(ctx, benches, roles, ov, subs_doc, dec):
+def home_page(ctx, benches, roles, ov, plans, dec):
     base = ctx["base"]
     version = ov["version"] or ctx["data_version"]
     day = datetime.strptime(version[:10], "%Y-%m-%d")
@@ -6390,7 +6160,7 @@ def home_page(ctx, benches, roles, ov, subs_doc, dec):
     <h1>Which model should I use?</h1>
     <p class="lead">Find your job in the table. Scores and prices are from {day.day} {month}.</p>
     {job_table(rows)}
-    {plan_note(subs_doc)}
+    {plan_note(plans)}
     <p class="mat-note">The index runs from 0 to 100. An index of 70 means that, on average, the model scores better than 70% of the other models in a benchmark. "Best for the money" is the cheapest model with an index of at least 70, or at least 50 for cheap steps. Writing code and cheap steps use the coding index, which covers {scored_coding} models{missing}. Hard thinking uses the overall index, which covers {scored}.</p>
     <p class="mat-note">A gap of a few points means little: try both models on your own work. <a href="/overall/#method">How the index is built</a>. <a href="/pick/">Ties</a> lists the models whose scores are too close to call.</p>
   </div>
@@ -6583,6 +6353,9 @@ def main():
     providers_doc = json.loads(providers_path.read_text()) if providers_path.exists() else None
     subscriptions_path = DATA / "subscriptions.json"
     subs_doc = json.loads(subscriptions_path.read_text()) if subscriptions_path.exists() else None
+    plans_path = DATA / "plans.json"
+    plans_doc = json.loads(plans_path.read_text()) if plans_path.exists() else None
+    plans = plan_rows(subs_doc, plans_doc, ov)
     if providers_doc:
         payloads["providers.json"] = providers_doc
         for pid, pdoc in (providers_doc.get("providers") or {}).items():
@@ -6597,7 +6370,7 @@ def main():
             "provider": f"{base}{API}/providers/{{provider}}.json",
         })
     if subs_doc:
-        payloads["subscriptions.json"] = subs_doc
+        payloads["subscriptions.json"] = {**subs_doc, "plans": plans}
         idx["endpoints"].update({
             "subscriptions": f"{base}{API}/subscriptions.json",
             "subscriptions_page": f"{base}/subscriptions/",
@@ -6684,7 +6457,7 @@ def main():
     }
     ctx["study_archives"] = study_archives
     ctx.update(picks=picks_doc, compare_js=compare_js)
-    home_page(ctx, benches, payloads.get("presets/roles.json"), ov, subs_doc, dec)
+    home_page(ctx, benches, payloads.get("presets/roles.json"), ov, plans, dec)
     catalog_pages(ctx, benches, payloads, archives)
     for s in studies:
         ours = [sum(g["ours"][k] for g in s["gap"]["tasks"]) for k in (0, 1)]
@@ -6709,7 +6482,7 @@ def main():
     if fit:
         roles_page(ctx, fit)
     if subs_doc:
-        subscriptions_page(ctx, subs_doc, providers_doc or {})
+        subscriptions_page(ctx, subs_doc, plans_doc, plans)
         opencode_go_page(ctx, subs_doc)
     if dec:
         decisions_page(ctx, dec)
