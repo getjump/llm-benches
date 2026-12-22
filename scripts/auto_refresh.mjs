@@ -121,8 +121,14 @@ try {
       say("scores: no new models or results (LMArena drift ignored)");
       restore("data/external/scores.json");
     }
-    const untracked = sr.out.split("\n").find((l) => l.startsWith("on OpenRouter, in a Terminal-Bench table, not in data/models.json:"));
-    if (untracked && !untracked.endsWith(": -")) notes.push(untracked);
+    const prefix = "on OpenRouter, in a Terminal-Bench table, not in data/models.json:";
+    const line = sr.out.split("\n").find((l) => l.startsWith(prefix)) ?? "";
+    const seenFile = path.join(STATE, "untracked.json");
+    const seen = new Set(fs.existsSync(seenFile) ? JSON.parse(fs.readFileSync(seenFile, "utf8")) : []);
+    const current = line.slice(prefix.length).split(",").map((x) => x.trim()).filter((x) => x && x !== "-");
+    const fresh = current.filter((x) => !seen.has(x));
+    if (fresh.length && seen.size) notes.push(`new in a Terminal-Bench table and on OpenRouter, not in data/models.json (add it to track it in /overall/): ${fresh.join(", ")}`);
+    if (!has("dry-run")) fs.writeFileSync(seenFile, JSON.stringify([...new Set([...seen, ...current])].sort(), null, 1) + "\n");
   }
 
   // 2. roles, providers, subscriptions
@@ -180,7 +186,7 @@ try {
   const warnings = gate.out.split("\n").filter((l) => /^warning/i.test(l.trim()));
   if (gate.status !== 0) alarms.push(`gate failed: ${gate.out.trim().split("\n").slice(-3).join(" / ")}`);
   for (const w of warnings) alarms.push(`build: ${w.trim()}`);
-  const outside = git("status", "--porcelain").split("\n").filter((l) => l && !/^.. data\//.test(l));
+  const outside = run("git", ["status", "--porcelain"]).out.split("\n").filter((l) => l && !/^.. data\//.test(l));
   if (outside.length) alarms.push(`changes outside data/: ${outside.join(", ")}`);
   for (const n of notes) say(`note: ${n}`);
   for (const a of alarms) say(`ALARM ${a}`);
