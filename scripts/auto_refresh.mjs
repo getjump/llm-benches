@@ -184,6 +184,7 @@ try {
 
   const gate = run("scripts/gate.sh", [], { allowFail: true, timeout: 20 * 60 * 1000 });
   const warnings = gate.out.split("\n").filter((l) => /^warning/i.test(l.trim()));
+  say(`gate: ${gate.status === 0 ? "ok" : "failed"}${gate.out.match(/ℹ pass \d+/)?.[0] ? `, ${gate.out.match(/ℹ pass \d+/)[0].slice(2)} tests` : ""}`);
   if (gate.status !== 0) alarms.push(`gate failed: ${gate.out.trim().split("\n").slice(-3).join(" / ")}`);
   for (const w of warnings) alarms.push(`build: ${w.trim()}`);
   const outside = run("git", ["status", "--porcelain"]).out.split("\n").filter((l) => l && !/^.. data\//.test(l));
