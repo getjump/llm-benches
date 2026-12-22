@@ -25,7 +25,7 @@
   Cache-Control: public, max-age=3600
 
 /og/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=604800
 
 /feed.xml
   Content-Type: application/rss+xml; charset=utf-8
@@ -34,3 +34,21 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=600
   Content-Type: text/javascript; charset=utf-8
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8
+  Access-Control-Allow-Origin: *
+  X-Robots-Tag: noindex
+
+/.well-known/api-catalog
+  Content-Type: application/linkset+json
+  Access-Control-Allow-Origin: *
+
+/
+  Link: </.well-known/api-catalog>; rel="api-catalog", </llms.txt>; rel="describedby"; type="text/plain"
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

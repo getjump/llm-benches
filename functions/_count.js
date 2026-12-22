@@ -1,7 +1,7 @@
 const CLI = /^llm-benches-cli\/(\d{1,3}\.\d{1,3}\.\d{1,3})\b/;
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|pingdom|uptime|monitor|scan/i;
 const SCRIPT = /curl|wget|python|go-http|node|undici|axios|httpclient|java\/|okhttp|httpie|ruby|perl|php|deno|bun\/|libwww|reqwest|powershell/i;
-const PAGE = /^\/(?:(?:models|compare)\/(?:[a-z0-9][a-z0-9.-]{0,120}\/)?|overall\/|changelog\/)?$/;
+const PAGE = /^\/(?:(?:models|compare|benchmarks|studies)\/(?:[a-z0-9][a-z0-9.-]{0,120}\/)?|(?:overall|roles|subscriptions|decisions|data|changelog)\/)?$/;
 const HITS_CAP = 20000;
 const VIEWS_CAP = 20000;
 

@@ -4,30 +4,31 @@
 
 All data is static JSON, CORS open, no key.
 
-- [Benchmarks](https://bench.getjump.me/): catalog of every benchmark on the site, with links to each benchmark page
-- [Security fix benchmark v2](https://bench.getjump.me/benchmarks/secfix-v2/): results, charts, picker, method and data for this benchmark
-- [DeepSeek search and effort on BBEH Mini](https://bench.getjump.me/benchmarks/bbeh-search-effort/): 100-task BBEH Mini, official scorer, 84 configurations per DeepSeek V4.1 Flash version, 1017 vs 1214, 16k output-cap follow-up; costs are pinned-rate estimates
-- [BBEH search and effort data](https://bench.getjump.me/api/v1/benchmarks/bbeh-search-effort.json): full aggregate data; per-benchmark files under /api/v1/benchmarks/bbeh-search-effort/ (models.json, models.csv, pareto.json, recommend.json, pairs.json)
-- [Study: can orchestration lift a cheap model?](https://bench.getjump.me/studies/cheap-model-orchestration/): DeepSeek V4.1 Flash 1214, 44 graded attempts on 9 Terminal-Bench 4.1 and Science tasks in six orchestration strategies, early-failure prediction, blind checks and repair; [data](/api/v1/studies/cheap-model-orchestration.json), [frozen copy](/archive/cheap-model-orchestration@2026-12-22.json)
-- [Index](/api/v1/index.json): benchmarks, studies and endpoints
-- [Recommendations](/api/v1/recommend.json): model picks per run and role (quality, cheapest top tier, value, budget, precision, detector), models statistically tied with the best, selection rules, omp and opencode presets
-- [Pareto frontier](/api/v1/pareto.json): cost vs F1 frontier per run
-- [Model roles and Pareto sets](/api/v1/fit.json): omp/opencode roles from the modelfit catalog with role scores, picks, role Pareto sets and an intelligence vs cost per task chart, plus a separate uncensored/abliterated section (Venice AI prices and role picks); [page](/roles/)
-- [Overall index](/api/v1/overall.json): cross-benchmark index for every model with scores: secfix runs plus public coding and reasoning leaderboards as percentiles, overall/coding/general means, OpenRouter price and a Pareto frontier per index; [CSV](/api/v1/overall.csv), [page](/overall/)
-- [Agent roles](/api/v1/presets/roles.json): model picks for coding-agent roles (default, impl, smol, slow, plan) from the overall index and price, in two profiles (quality, value), each with ranked candidates; the [client](/cli/llm-benches.mjs) writes them into omp or opencode configs (`node llm-benches.mjs diff --agent omp`)
-- [Models](/api/v1/models.json): one flat row per run and model
-- [Models CSV](/api/v1/models.csv): the same rows as CSV, with 95% intervals, verdict-only F1, false-alarm rate, seed agreement and cost per accepted fix
-- [omp preset](/api/v1/presets/omp-model-roles.yml) and [opencode preset](/api/v1/presets/opencode.json): ready config files
-- [Security fix benchmark v2 data](/api/v1/benchmarks/secfix-v2.json): full aggregate data; per-benchmark files under /api/v1/benchmarks/secfix-v2/ (models.json, models.csv, pareto.json, recommend.json, pairs.json, presets/omp-model-roles.yml, presets/opencode.json)
-- [Frozen release](/archive/secfix-v2@2026-12-16.json): the same data as published on 2026-12-16, never edited; cite this file
-- [Pairwise tests](/api/v1/pairs.json): F1 difference and 95% interval for every pair of complete models in a run
-- Per model: /api/v1/models/{id}.json (runs, rank, head-to-head verdicts) and the page /models/{id}/
-- Per pair: /compare/{a}-vs-{b}/ with ids sorted alphabetically
-- [All models](/models/), [Overall](/overall/), [Head to head](/compare/), [Changelog](/changelog/), [RSS](/feed.xml)
-- [Source code](https://github.com/getjump/llm-benches): site generator and exporter, MIT; data CC BY 4.0
+## Choose a model
 
-Runs within one benchmark use different harness revisions. Compare models within a run.
+- [Model per job]($url/index.md): which model to use for coding, hard reasoning, cheap steps, routing and classification, and which flat-fee plan
+- [Picks as JSON]($url/api/v1/presets/roles.json): five candidates per ranking (`coding`, `reasoning`, `coding_value`, `reasoning_value`, `cheap`) with scores, prices and OpenRouter ids. Best coding model: `.rankings.coding.candidates[0].openrouter`
+- [Rankings]($url/overall.md): all models by the overall, coding and general index, with prices
+- [Agent roles]($url/roles.md): models for omp and opencode roles by intelligence and cost per task
+- [Decision models]($url/decisions.md): models that pick from given options. In code: [presets]($url/api/v1/presets/decisions.json), `tasks.<task>.pick.refs.<gateway>.id`
+- [Subscriptions]($url/subscriptions.md): AI coding plans ranked by included usage at API prices
 
-- [Subscriptions](https://bench.getjump.me/subscriptions/): AI coding subscription value ranking vs direct API and OpenRouter prices; provider Pareto models.
-- API: https://bench.getjump.me/api/v1/subscriptions.json and https://bench.getjump.me/api/v1/providers.json (per provider: /api/v1/providers/{provider}.json).
-- [Decision models](https://bench.getjump.me/decisions/): models that pick from given options; JevBench and Decision Index scores, prices per 1,000 decisions, Pareto lines, picks per task and per price limit. API: https://bench.getjump.me/api/v1/decisions.json, https://bench.getjump.me/api/v1/decisions.csv. To choose a model in code, read https://bench.getjump.me/api/v1/presets/decisions.json: `tasks.<task>.pick.refs.<gateway>.id`.
+## Our own benchmarks
+
+- [Overview]($url/benchmarks.md): every benchmark and study
+- [Security fix benchmark v2]($url/benchmarks/secfix-v2.md): bug fixes graded by local code, false alarms, billed cost
+- [Reasoning effort and search on BBEH Mini]($url/benchmarks/bbeh-search-effort.md): DeepSeek V4.1 Flash, estimated cost
+- [Can orchestration lift a cheap model]($url/studies/cheap-model-orchestration.md): study
+- [Models]($url/models.md) and [head-to-head tests]($url/compare.md)
+
+## Data
+
+- [All endpoints]($url/data.md), [OpenAPI]($url/api/v1/openapi.json), [index.json]($url/api/v1/index.json)
+- [Changelog]($url/changelog.md), [RSS]($url/feed.xml), [source code](https://github.com/getjump/llm-benches)
+
+## Notes
+
+- Any page address works as Markdown: replace the last slash with `.md`.
+- The overall and coding indexes are mean percentiles without an error interval. A gap of a few points is not proof that one model is better.
+- Runs within one benchmark use different test code versions. Compare models within a run.
+- Own data is CC BY 4.0. Third-party scores keep the terms of their publishers.

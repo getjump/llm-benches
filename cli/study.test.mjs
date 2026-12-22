@@ -82,7 +82,7 @@ test("study page has every chart, its sources and a share image", { skip }, () =
   assert.ok((html.match(/<svg[^>]*class="chart-svg/g) || []).length >= cards.length);
   assert.match(html, /href="https:\/\/www\.tbench\.ai\/leaderboard"/);
   assert.match(html, new RegExp(`/archive/${ID}@`));
-  const og = html.match(/<meta property="og:image" content="[^"]*(\/og\/study-[^"]+\.png)"/);
+  const og = html.match(/<meta property="og:image" content="[^"]*(\/og\/study-[^"?]+\.png)[^"]*"/);
   assert.ok(og, "og:image");
   assert.ok(existsSync(join(PUB, og[1])));
 });

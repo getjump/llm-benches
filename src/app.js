@@ -1,5 +1,7 @@
 (() => {
   document.documentElement.classList.add("js");
+  const here = document.querySelector(".subnav [aria-current]");
+  if (here) here.parentElement.scrollLeft = here.offsetLeft - (here.parentElement.clientWidth - here.offsetWidth) / 2;
 
   // PostHog web analytics, cookieless, through the e.getjump.me proxy (README, Analytics). Only the production
   // host loads it; events before the library arrives wait in a queue. The D1 counter at the end keeps running.
@@ -10,7 +12,12 @@
     else if (queue) queue.push([name, props]);
   };
   if (location.hostname === "bench.getjump.me") {
-    import("/assets/posthog-1.457.11.js")
+    const loaded = new Promise((resolve) => {
+      if (document.readyState === "complete") resolve();
+      else addEventListener("load", resolve, { once: true });
+    });
+    loaded
+      .then(() => import("/assets/posthog-1.457.11.js"))
       .then(({ default: posthog }) => {
         posthog.init("phc_tRUr4PfoicZzgMbvGNbivDuvyc2A2E39fxRQRiA3NFea", {
           api_host: "https://e.getjump.me",

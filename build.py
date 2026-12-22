@@ -6,6 +6,7 @@ import json
 import csv
 import io
 import math
+import os
 import random
 import re
 import shutil
@@ -16,6 +17,8 @@ from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
 from string import Template
+
+from page_markdown import md_path, page_markdown
 
 try:
     import segno
@@ -513,7 +516,7 @@ def model_tip(m, extra=()):
 
 
 def svg_open(cid, W, H, title, cls="chart-svg"):
-    return [f'<svg class="{cls}" viewBox="0 0 {W} {H}" role="img" aria-labelledby="{cid}-t">', f'<title id="{cid}-t">{esc(title)}</title>']
+    return [f'<svg class="{cls}" viewBox="0 0 {W} {H}" role="group" aria-labelledby="{cid}-t">', f'<title id="{cid}-t">{esc(title)}</title>']
 
 
 def render_chart(arm):
@@ -565,7 +568,7 @@ def render_chart(arm):
         r = m["recon"]
         title = m["name"] + ("  -  Pareto" if m.get("pareto") else "")
         label = f'{m["name"]}: F1 {fmt_f(r["f1"])}, {fmt_k(per_1k(m))} per 1,000 tasks'
-        out.append(f'<circle class="hit" cx="{X(per_1k(m)):.1f}" cy="{Y(f1(m)):.1f}" r="13" tabindex="0" aria-label="{esc(label)}" {tip_attr(title, model_tip(m))}/>')
+        out.append(f'<circle class="hit" cx="{X(per_1k(m)):.1f}" cy="{Y(f1(m)):.1f}" r="13" tabindex="0" role="img" aria-label="{esc(label)}" {tip_attr(title, model_tip(m))}/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -632,7 +635,7 @@ def render_alarm_chart(arm):
             ["F1", fmt_f(r["f1"])],
         ]
         label = f'{m["name"]}: fixed {r["confirmed"]} of {r["positives"]}, {r["false_positive"]} false alarms on {r["negatives"]} controls'
-        out.append(f'<circle class="hit" cx="{X(fa(m)):.1f}" cy="{Y(rc(m)):.1f}" r="13" tabindex="0" aria-label="{esc(label)}" {tip_attr(m["name"], rows)}/>')
+        out.append(f'<circle class="hit" cx="{X(fa(m)):.1f}" cy="{Y(rc(m)):.1f}" r="13" tabindex="0" role="img" aria-label="{esc(label)}" {tip_attr(m["name"], rows)}/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -663,7 +666,7 @@ def row_y(i):
 
 def row_hit(i, x1, label, title, rows):
     y = ROW_T + i * ROW_H
-    return f'<rect class="hit hit-row" x="0" y="{y}" width="{ROW_W}" height="{ROW_H}" tabindex="0" aria-label="{esc(label)}" {tip_attr(title, rows)}/>'
+    return f'<rect class="hit hit-row" x="0" y="{y}" width="{ROW_W}" height="{ROW_H}" tabindex="0" role="img" aria-label="{esc(label)}" {tip_attr(title, rows)}/>'
 
 
 def render_dumbbell(cid, title, rows, axis_label, right_heads=None):
@@ -1230,11 +1233,14 @@ def render_presets(rec):
     return esc(omp), esc(opencode)
 
 
-def asset(name):
+def asset(name, fill=None):
     data = (SRC / name).read_bytes()
+    for key, value in (fill or {}).items():
+        data = data.replace(key.encode(), value.encode())
     h = hashlib.sha256(data).hexdigest()[:10]
-    (OUT / "assets").mkdir(parents=True, exist_ok=True)
-    (OUT / "assets" / name).write_bytes(data)
+    dest = OUT / "assets" / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
     return f"/assets/{name}?v={h}"
 
 
@@ -1432,7 +1438,7 @@ def model_page(ctx, e):
         r = m0["recon"]
         desc = (
             f'{e["name"]} on the security bug-fix benchmark: F1 {fmt_f(r["f1"])}, #{rank} of {n} in the {arm0["id"]} run, '
-            f'{r["false_positive"]}/{r["negatives"]} false alarms, {fmt_usd(cost(m0))} for the run. Intervals, head-to-head tests and billed cost.'
+            f'{r["false_positive"]}/{r["negatives"]} false alarms, {fmt_usd(cost(m0))} billed.'
         )
     else:
         desc = f'{e["name"]} on the security bug-fix benchmark: partial run, {m0["tasks"]} of {m0["planned_tasks"]} tasks.'
@@ -1480,7 +1486,7 @@ def model_page(ctx, e):
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / <a href="/models/">Models</a></p>
-  <p class="eyebrow">{esc(vlabel(e["vendor"]))} &middot; {esc(e["openrouter"] or "")}</p>
+  <p class="eyebrow">{esc(vlabel(e["vendor"]))}{", <code>" + esc(e["openrouter"]) + "</code>" if e["openrouter"] else ""}</p>
   <h1>{esc(e["name"])}</h1>
   <p class="lead">{esc(lead)}</p>
   <p class="fine">Each run uses a different harness revision and task set. Compare models within one run. Data as of {esc(bench["date"])}.</p>
@@ -1491,22 +1497,27 @@ def model_page(ctx, e):
   <h2 id="h-data">Data</h2>
   <p>Every number on this page: <a href="{API}/models/{e["id"]}.json"><code>GET {API}/models/{e["id"]}.json</code></a>. All models: <a href="{API}/models.json">models.json</a>, <a href="{API}/models.csv">models.csv</a>.</p>
 </section>"""
-    og = None
+    og = og_card(
+        f'og/models/{e["id"]}.png', f'{bench["id"]}, {arm0["id"]} run', [e["name"]],
+        f'{vlabel(e["vendor"])}: security bug fixing, partial run',
+        [("Tasks done", f'{m0["tasks"]} of {m0["planned_tasks"]}'), ("Rank", "none, partial run")], f'{ctx["host"]}{model_url(e["id"])}',
+    ) if not m0["complete"] else None
     if m0["complete"]:
         rank, n = run_rank(arm0, m0)
         r = m0["recon"]
-        og = render_og(og_svg(
-            f'{bench["id"].upper()} / {arm0["id"].upper()} RUN', [e["name"]], f'{vlabel(e["vendor"])}: security bug fixing, graded by a local check',
+        og = og_card(
+            f'og/models/{e["id"]}.png',
+            f'{bench["id"]}, {arm0["id"]} run', [e["name"]], f'{vlabel(e["vendor"])}: security bug fixing, graded by a local check',
             [("F1", fmt_f(r["f1"])), ("Rank", f"#{rank} of {n}"), ("False alarms", f'{r["false_positive"]}/{r["negatives"]}'), ("Run cost", fmt_usd(cost(m0)))],
             f'{ctx["host"]}{model_url(e["id"])}',
-        ), f'og/models/{e["id"]}.png')
+        )
     if m0["complete"]:
         rank, n = run_rank(arm0, m0)
         title = f'{e["name"]} security bug-fix results: F1 {fmt_f(m0["recon"]["f1"])}, #{rank} of {n}'
     else:
         title = f'{e["name"]}: security bug-fix benchmark results'
     crumbs = [("Models", "/models/"), (e["name"], model_url(e["id"]))]
-    write_page(ctx, model_url(e["id"]), title, desc, body, og or ctx["og_home"], crumbs=crumbs, robots=None if m0["complete"] else "noindex,follow")
+    write_page(ctx, model_url(e["id"]), title, desc, body, og, crumbs=crumbs, robots=None if m0["complete"] else "noindex,follow", lastmod=bench_day(bench))
 
 
 def diff_chart(cid, t, a, b):
@@ -1526,7 +1537,7 @@ def diff_chart(cid, t, a, b):
     out.append(f'<text class="corner" x="{x0}" y="10">&#8592; {esc(b["name"])} better</text>')
     out.append(f'<text class="corner" x="{x1}" y="10" text-anchor="end">{esc(a["name"])} better &#8594;</text>')
     rows = [["Difference", f"{d:+.3f}"], ["95% interval", f"{lo:+.3f} to {hi:+.3f}"]]
-    out.append(f'<rect class="hit" x="{X(lo) - 8:.1f}" y="{y - 12}" width="{X(hi) - X(lo) + 16:.1f}" height="24" tabindex="0" aria-label="{esc(f"Difference {d:+.3f}, 95% interval {lo:+.3f} to {hi:+.3f}")}" {tip_attr("F1 difference", rows)}/>')
+    out.append(f'<rect class="hit" x="{X(lo) - 8:.1f}" y="{y - 12}" width="{X(hi) - X(lo) + 16:.1f}" height="24" tabindex="0" role="img" aria-label="{esc(f"Difference {d:+.3f}, 95% interval {lo:+.3f} to {hi:+.3f}")}" {tip_attr("F1 difference", rows)}/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -1637,7 +1648,6 @@ def vs_page(ctx, key, entries):
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / <a href="/compare/">Head to head</a></p>
-  <p class="eyebrow">Head to head &middot; {esc(ctx["bench"]["id"])}</p>
   <h1><a class="h-link" href="{model_url(A["id"])}">{esc(A["name"])}</a> <span class="vs">vs</span> <a class="h-link" href="{model_url(B["id"])}">{esc(B["name"])}</a></h1>
   <p class="lead">{esc(desc)}</p>
 </section>
@@ -1652,15 +1662,16 @@ def vs_page(ctx, key, entries):
         sub = f'{(a if t["verdict"] == "a" else b)["name"]} ahead on F1'
     else:
         sub = "F1 not tested"
-    og = render_og(og_svg(
-        f'HEAD TO HEAD / {first["arm"]["id"].upper()} RUN', [a["name"], f'vs {b["name"]}'], sub,
+    og = og_card(
+            f'og/compare/{key[0]}-vs-{key[1]}.png',
+            f'Head to head, {first["arm"]["id"]} run', [a["name"], f'vs {b["name"]}'], sub,
         [("F1", f"{f1(a):.2f} / {f1(b):.2f}"), ("Fixed", f'{a["recon"]["confirmed"]} / {b["recon"]["confirmed"]}'),
          ("False alarms", f'{a["recon"]["false_positive"]} / {b["recon"]["false_positive"]}'), ("Per 1k tasks", f"{fmt_k(per_1k(a))} / {fmt_k(per_1k(b))}")],
         f'{ctx["host"]}{vs_url(a["id"], b["id"])}',
-    ), f'og/compare/{key[0]}-vs-{key[1]}.png')
+        )
     crumbs = [("Head to head", "/compare/"), (f'{A["name"]} vs {B["name"]}', vs_url(*key))]
     robots = None if key in ctx["indexable"] else "noindex,follow"
-    write_page(ctx, vs_url(*key), title, desc, body, og or ctx["og_home"], crumbs=crumbs, robots=robots)
+    write_page(ctx, vs_url(*key), title, desc, body, og, crumbs=crumbs, robots=robots, lastmod=bench_day(ctx["bench"]))
 
 
 def matrix(arm, pairs):
@@ -1705,13 +1716,16 @@ def compare_index(ctx):
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Head to head</p>
-  <p class="eyebrow">Head to head &middot; {esc(bench["id"])}</p>
   <h1>Pairwise F1 tests within each run</h1>
   <p class="lead">Every pair of complete models in the same run has a bootstrap test of the F1 difference. The tables on this page have {n} tests in all. In a row, '+' means the row model has a higher F1 at 95% confidence. '&minus;' means the row model has a lower F1 at 95% confidence. '=' means the 95% interval of the F1 difference includes zero. Click a cell to open the comparison page for that pair.</p>
   <ul class="mx-legend"><li><span class="mx-key v-ahead">+</span>Ahead at 95%</li><li><span class="mx-key v-behind">&minus;</span>Behind at 95%</li><li><span class="mx-key v-tie">=</span>Within noise</li></ul>
 </section>
 {"".join(blocks)}"""
-    write_page(ctx, "/compare/", "Pairwise F1 tests for every pair of models in a run", f"Pairwise bootstrap tests of F1 for every pair of models in the same run of the {bench['title']}.", body, ctx["og_home"], crumbs=[("Head to head", "/compare/")])
+    og = og_card(
+        "og/compare.png", "Head to head", ["Which difference is real,", "and which is noise"], "Pairwise F1 tests for models in the same run",
+        [("Pairs tested", str(n)), ("Models", str(len(ctx["catalog"]))), ("Interval", "95%")], f'{ctx["host"]}/compare/',
+    )
+    write_page(ctx, "/compare/", "Compare LLMs head to head on security bug fixing", f"Which model is really better at fixing security bugs? {n} pairwise tests with 95% intervals show which differences are real and which are noise.", body, og, crumbs=[("Head to head", "/compare/")], lastmod=bench_day(bench))
 
 
 def models_index(ctx):
@@ -1742,7 +1756,6 @@ def models_index(ctx):
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Models</p>
-  <p class="eyebrow">Models &middot; {esc(bench["id"])}</p>
   <h1>All {len(cat)} models</h1>
   <p class="lead">The table shows F1 and rank for each run the model took part in. Each run uses a different harness revision and task set. Read each column on its own. A value in one column does not describe performance in another column.</p>
 </section>
@@ -1751,7 +1764,13 @@ def models_index(ctx):
   <thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
   <p class="fine">Click a header to sort. Head-to-head tests within each run: <a href="/compare/">every pair</a>.</p>
 </section>"""
-    write_page(ctx, "/models/", f"All models on the {bench['title']}", f"F1, rank and cost for {len(cat)} LLMs on the {bench['title']}, run by run.", body, ctx["og_home"], crumbs=[("Models", "/models/")])
+    lead_arm = arms[0]
+    podium = [m for m in lead_arm["models"] if m["complete"]][:3]
+    og = og_card(
+        "og/models.png", "Models", [f"{len(cat)} models tested", "on security bug fixing"], f'Top of the {lead_arm["id"]} run by F1',
+        [(f"#{i + 1}", m["name"], f"F1 {fmt_f(f1(m))}") for i, m in enumerate(podium)], f'{ctx["host"]}/models/',
+    )
+    write_page(ctx, "/models/", f"{len(cat)} LLMs tested on fixing security bugs: F1 and rank", f"F1 and rank for {len(cat)} LLMs on the security bug-fix benchmark, run by run. Each model has a page with intervals, false alarms, billed cost and head-to-head tests.", body, og, crumbs=[("Models", "/models/")], lastmod=bench_day(bench))
 
 
 def load_changelog():
@@ -1776,7 +1795,12 @@ def changelog_page(ctx, entries):
   <p class="lead">What changed in the data and on the site. Subscribe with <a href="/feed.xml">RSS</a>. Each data release is also kept as a frozen file, listed under <code>versions</code> in the <a href="{API}/index.json">API index</a>.</p>
 </section>
 <section class="wrap block"><ol class="changes">{items}</ol></section>"""
-    write_page(ctx, "/changelog/", "Changelog: LLM Benches", "New benchmarks, runs and site changes, newest first.", body, ctx["og_home"], crumbs=[("Changelog", "/changelog/")])
+    latest = entries[0]
+    og = og_card(
+        "og/changelog.png", "Changelog", ["What changed", "in the data and on the site"], clip_text(latest["title"], 80),
+        [("Latest entry", latest["date"]), ("Entries", str(len(entries)))], f'{ctx["host"]}/changelog/',
+    )
+    write_page(ctx, "/changelog/", "Changelog: LLM Benches", clip_text(f"New benchmarks, runs, data refreshes and site changes, newest first. Latest: {latest['title']}, {latest['date']}."), body, og, crumbs=[("Changelog", "/changelog/")], lastmod=latest["date"])
 
 
 def rss(ctx, entries, site):
@@ -1800,75 +1824,104 @@ def rss(ctx, entries, site):
     )
 
 
-def sitemap(ctx, lastmod):
-    paths = ["/"] + [p for p in ctx["sitemap"] if p != "/"]
-    urls = "".join(f"<url><loc>{esc(ctx['base'] + p)}</loc><lastmod>{lastmod}</lastmod></url>\n" for p in paths)
+def sitemap(ctx):
+    pages = sorted(ctx["sitemap"], key=lambda p: p[0] != "/")
+    urls = "".join(f"<url><loc>{esc(ctx['base'] + path)}</loc>{f'<lastmod>{lastmod}</lastmod>' if lastmod else ''}</url>\n" for path, lastmod in pages)
     return f'<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
 
-def og_text(x, y, text, size, fill, weight=400, mono=False, anchor="start"):
-    fam = "Menlo, monospace" if mono else "Helvetica Neue, Helvetica, Arial, sans-serif"
-    return f'<text x="{x}" y="{y}" font-family="{fam}" font-size="{size}" font-weight="{weight}" fill="{fill}" text-anchor="{anchor}">{esc(text)}</text>'
+def bench_day(bench):
+    return bench.get("version") or bench["date"]
+
+
+def clip_name(name, limit=26):
+    return name if len(name) <= limit else name[: limit - 3].rstrip() + "..."
+
+
+def og_text(x, y, text, size, fill, wide=False, anchor="start"):
+    fam = "Archivo Bench Wide, Archivo, Helvetica, sans-serif" if wide else "Archivo Bench, Archivo, Helvetica, sans-serif"
+    return f'<text x="{x}" y="{y}" font-family="{fam}" font-size="{size}" fill="{fill}" text-anchor="{anchor}">{esc(text)}</text>'
+
+
+def og_fit(text, size, width, wide=False):
+    return min(size, int(width / max(1, len(text) * (0.68 if wide else 0.53))))
 
 
 def og_svg(kicker, lines, sub, stats, foot):
     W, H = 1200, 630
-    ink, ink2, muted, line, accent = "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#2a78d6"
-    out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
-        f'<rect width="{W}" height="{H}" fill="#fcfcfb"/>',
-        f'<rect width="{W}" height="10" fill="{accent}"/>',
-        f'<rect x="72" y="62" width="24" height="24" rx="6" fill="{accent}"/>',
-        og_text(110, 83, "llm-benches", 26, ink, 600, True),
-        og_text(1128, 83, kicker, 21, muted, 500, True, "end"),
+    mat, grid, tape, ink, white, soft = "#0c4a3e", "#175a4c", "#ffc929", "#13201c", "#ffffff", "#c9ddd6"
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">', f'<rect width="{W}" height="{H}" fill="{mat}"/>']
+    out += [f'<path d="M{x} 0V{H}" stroke="{grid}" stroke-width="1.5"/>' for x in range(60, W, 60)]
+    out += [f'<path d="M0 {y}H{W}" stroke="{grid}" stroke-width="1.5"/>' for y in range(45, H, 60)]
+    out += [
+        f'<path d="M60 58V90M120 58V90M60 74H120" stroke="{white}" stroke-width="5" stroke-linecap="round"/><circle cx="90" cy="74" r="11" fill="{tape}"/>',
+        og_text(140, 84, "llm-benches", 28, white, True),
+        og_text(1140, 83, kicker, 24, soft, anchor="end"),
     ]
-    longest = max(len(s) for s in lines)
-    size = min(84 if len(lines) == 1 else 64, int(1056 / max(1, longest * 0.56)))
+    size = min(80 if len(lines) == 1 else 62, min(og_fit(t, 80, 1080, True) for t in lines))
     y = 150 + size
-    for i, s in enumerate(lines):
+    for i, t in enumerate(lines):
         if i:
-            y += int(size * 1.12)
-        out.append(og_text(72, y, s, size, ink, 700))
+            y += int(size * 1.14)
+        out.append(og_text(60, y, t, size, white, True))
     if sub:
-        out.append(og_text(72, y + 54, sub, 28, ink2))
+        out.append(og_text(60, y + 52, sub, og_fit(sub, 30, 1080), soft))
     if stats:
-        n, gap, top, h = len(stats), 14, 420, 124
-        w = (1056 - gap * (n - 1)) / n
-        vs = min([46] + [int((w - 44) / max(1, len(v) * 0.62)) for _, v in stats])
-        for i, (label, value) in enumerate(stats):
-            x = 72 + i * (w + gap)
-            out.append(f'<rect x="{x:.1f}" y="{top}" width="{w:.1f}" height="{h}" rx="14" fill="#ffffff" stroke="{line}" stroke-width="2"/>')
-            out.append(og_text(f"{x + 22:.1f}", top + 40, label, 22, muted))
-            out.append(og_text(f"{x + 22:.1f}", top + 96, value, vs, ink, 700, True))
-    out.append(og_text(72, 596, foot, 22, muted, 400, True))
+        notes = [st[2] if len(st) > 2 else "" for st in stats]
+        top, h = 408, 162
+        out.append(f'<rect x="60" y="{top}" width="1080" height="{h}" fill="{tape}"/>')
+        out += [f'<path d="M{x} {top}v{16 if (x - 60) % 90 == 0 else 9}" stroke="{ink}" stroke-width="2"/>' for x in range(78, 1140, 18)]
+        w = 1080 / len(stats)
+        wide = max(len(st[1]) for st in stats) <= 17
+        vs = min(og_fit(st[1], 44, w - 40, wide) for st in stats)
+        for i, (st, note) in enumerate(zip(stats, notes)):
+            x = 60 + i * w + 24
+            out.append(og_text(f"{x:.1f}", top + 48, st[0], 23, ink))
+            out.append(og_text(f"{x:.1f}", top + (96 if any(notes) else 112), st[1], vs, ink, wide))
+            if note:
+                out.append(og_text(f"{x:.1f}", top + 134, note, og_fit(note, 23, w - 40), ink))
+    out.append(og_text(60, 607, foot, 23, soft))
     out.append("</svg>")
     return "\n".join(out)
 
 
-def render_og(svg, rel):
+def og_env():
+    conf = OG_CACHE / "fonts.conf"
+    conf.write_text(
+        '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>'
+        f"<dir>{esc(SRC / 'fonts')}</dir><cachedir>{esc(OG_CACHE / 'fc')}</cachedir></fontconfig>"
+    )
+    return {**os.environ, "FONTCONFIG_FILE": str(conf), "PANGOCAIRO_BACKEND": "fc"}
+
+
+def og_card(rel, kicker, lines, sub, stats, foot):
+    """Draws a 1200x630 preview card. The URL carries the image hash, so link previews refetch it when it changes."""
     if not RSVG:
         return None
+    svg = og_svg(kicker, lines, sub, stats, foot)
     key = hashlib.sha256(svg.encode()).hexdigest()[:20]
     OG_CACHE.mkdir(parents=True, exist_ok=True)
     cached = OG_CACHE / f"{key}.png"
     if not cached.exists():
         tmp = OG_CACHE / f"{key}.tmp"
-        subprocess.run([RSVG, "-w", "1200", "-h", "630", "-o", str(tmp)], input=svg.encode(), check=True)
+        subprocess.run([RSVG, "-w", "1200", "-h", "630", "-o", str(tmp)], input=svg.encode(), check=True, env=og_env())
         tmp.replace(cached)
     dest = OUT / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(cached, dest)
-    return "/" + rel
+    alt = f'{" ".join(lines)}. {sub}. ' + ", ".join(f"{st[0]}: {st[1]}" for st in stats)
+    return {"url": f"/{rel}?v={hashlib.sha256(cached.read_bytes()).hexdigest()[:10]}", "alt": alt}
 
 
 def og_meta(base, og):
     if not og:
         return '<meta name="twitter:card" content="summary">'
-    url = esc(base + og)
+    url, alt = esc(base + og["url"]), esc(og["alt"])
     return (
-        f'<meta property="og:image" content="{url}">\n<meta property="og:image:width" content="1200">\n'
-        f'<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n'
-        f'<meta name="twitter:image" content="{url}">'
+        f'<meta property="og:image" content="{url}">\n<meta property="og:image:type" content="image/png">\n'
+        f'<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+        f'<meta property="og:image:alt" content="{alt}">\n<meta name="twitter:card" content="summary_large_image">\n'
+        f'<meta name="twitter:image" content="{url}">\n<meta name="twitter:image:alt" content="{alt}">'
     )
 
 
@@ -1913,12 +1966,59 @@ def indexable_pairs(bench):
     return keep
 
 
+BENCH_SHORT = {"secfix-v2": "Security fixes", "bbeh-search-effort": "Reasoning effort", "cheap-model-orchestration": "Orchestration"}
+
+
+def nav_groups(ctx):
+    own = [(f'/benchmarks/{b["id"]}/', BENCH_SHORT.get(b["id"], b["title"])) for b in ctx["benches"]]
+    own += [(f'/studies/{s["id"]}/', BENCH_SHORT.get(s["id"], s["title"])) for s in ctx["studies"]]
+    return [
+        ("Choose a model", [("/", "By job"), ("/overall/", "Rankings"), ("/roles/", "Agent roles"), ("/decisions/", "Decision models"), ("/subscriptions/", "Subscriptions")]),
+        ("Our benchmarks", [("/benchmarks/", "Overview"), *own, ("/models/", "Models"), ("/compare/", "Head to head")]),
+        ("Data", [("/data/", "API and files"), ("/changelog/", "Changelog")]),
+    ]
+
+
+def nav_link(href, label, state):
+    mark = f' aria-current="{state}"' if state else ""
+    return f'<a href="{href}"{mark}>{esc(label)}</a>'
+
+
+def nav_html(ctx, path):
+    groups = nav_groups(ctx)
+
+    def state(href):
+        if path == href:
+            return "page"
+        return "true" if href not in ("/", "/benchmarks/") and path.startswith(href) else ""
+
+    active = next((i for i, (_, pages) in enumerate(groups) if any(state(href) for href, _ in pages)), None)
+    top = "".join(
+        nav_link(pages[0][0], label, ("page" if path == pages[0][0] else "true") if i == active else "") for i, (label, pages) in enumerate(groups)
+    )
+    label, pages = groups[active or 0]
+    sub = "".join(nav_link(href, name, state(href)) for href, name in pages)
+    return top, f'<nav class="subnav" aria-label="{esc(label)}"><div class="wrap">{sub}</div></nav>'
+
+
+def clip_text(text, limit=160):
+    """Whole sentences up to the limit, or whole words when the first sentence is longer."""
+    kept = ""
+    for sentence in re.split(r"(?<=[.?!])\s+", text.strip()):
+        if len(kept) + len(sentence) + 1 > limit:
+            break
+        kept = f"{kept} {sentence}".strip()
+    return kept or text[: limit - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+
+
 def head_extra(robots, blocks):
     out = [f'<meta name="robots" content="{robots}">'] if robots else []
     return "\n".join(out + [ld_script(b) for b in blocks])
 
 
-def write_page(ctx, path, title, description, body, og=None, crumbs=None, jsonld=(), robots=None):
+def write_page(ctx, path, title, description, body, og=None, crumbs=None, jsonld=(), robots=None, lastmod=None):
+    if not isinstance(description, str):
+        raise TypeError(f"{path}: the description must be a string")
     base = ctx["base"]
     rel = path.strip("/")
     standalone = rel.endswith(".html")
@@ -1927,30 +2027,36 @@ def write_page(ctx, path, title, description, body, og=None, crumbs=None, jsonld
         blocks.append(crumbs_ld(base, [("llm-benches", "/")] + crumbs))
     page = ctx["page_tpl"].substitute(
         page_title=esc(title),
-        page_description=esc(description),
+        page_description=esc(clip_text(description)),
         canonical=esc(base + path),
         canonical_link="" if standalone else f'<link rel="canonical" href="{esc(base + path)}">',
         og_tags=og_meta(base, og),
         head_extra=head_extra(robots, blocks),
+        md_link="" if standalone else f'<link rel="alternate" type="text/markdown" href="{esc(base + md_path(path))}" title="This page as Markdown">',
+        nav=nav_html(ctx, path)[0],
+        subnav=nav_html(ctx, path)[1],
         body=body,
         **ctx["common"],
     )
     dest = OUT / rel if standalone else OUT / rel / "index.html"
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(page)
+    if not standalone:
+        md = OUT / md_path(path).lstrip("/")
+        md.parent.mkdir(parents=True, exist_ok=True)
+        md.write_text(page_markdown(title, description, base + path, lastmod, body, base))
     if not robots and not standalone:
-        ctx["sitemap"].append(path)
+        ctx["sitemap"].append((path, (lastmod or "")[:10]))
 
 
 def not_found_page(ctx):
     body = """
 <section class="hero wrap page-hero">
-  <p class="eyebrow">404</p>
   <h1>Page not found</h1>
-  <p class="lead">Nothing lives at this address. Benchmarks are listed on the <a href="/">home page</a>; model pages are under <a href="/models/">/models/</a>, pairwise comparisons under <a href="/compare/">/compare/</a>.</p>
-  <p class="fine"><a href="/">All benchmarks</a> &middot; <a href="/models/">All models</a> &middot; <a href="/overall/">Overall index</a> &middot; <a href="/compare/">Head to head</a></p>
+  <p class="lead">Nothing lives at this address. Benchmarks are listed on the <a href="/benchmarks/">benchmarks page</a>; model pages are under <a href="/models/">/models/</a>, pairwise comparisons under <a href="/compare/">/compare/</a>.</p>
+  <p class="fine"><a href="/">Which model to use</a>, <a href="/benchmarks/">all benchmarks</a>, <a href="/overall/">rankings</a></p>
 </section>"""
-    write_page(ctx, "/404.html", "Page not found - LLM Benches", "This page does not exist on LLM Benches.", body, ctx["og_home"], robots="noindex")
+    write_page(ctx, "/404.html", "Page not found - LLM Benches", "This page does not exist on LLM Benches.", body, robots="noindex")
 
 
 def badge_text(arm, m):
@@ -2475,7 +2581,7 @@ def roles_doc(ov, base, generated):
 def fmt_price(x):
     if x is None:
         return "-"
-    return f"${x:,.0f}" if x >= 100 else f"${x:,.1f}" if x >= 10 else f"${x:,.2f}"
+    return f"${x:,.0f}" if x >= 100 else f"${x:,.1f}" if x >= 10 else f"${x:,.2f}" if x >= 0.1 or x == 0 else f"${x:.4f}"
 
 
 def overall_tip(doc, m, key):
@@ -2536,7 +2642,7 @@ def render_overall_chart(doc, key, label):
         s = m["indexes"][key]["score"]
         title = m["model"] + ("  -  Pareto" if m["id"] in front else "")
         aria = f'{m["model"]}: {label.lower()} index {s:.1f}, price {fmt_price(m["price"]["blended_usd"])}'
-        out.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="13" tabindex="0" aria-label="{esc(aria)}" {tip_attr(title, overall_tip(doc, m, key))}/>')
+        out.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="13" tabindex="0" role="img" aria-label="{esc(aria)}" {tip_attr(title, overall_tip(doc, m, key))}/>')
     out.append("</svg>")
     for m in pts:
         m.pop("name", None)
@@ -2620,15 +2726,16 @@ def overall_page(ctx, doc, archive):
     chart_block = ""
     if tabs:
         chart_block = f"""
-<section class="wrap block results" aria-label="Index against price">
+<section class="wrap block results" aria-labelledby="index-h">
+  <h2 id="index-h">Index vs price</h2>
   <div class="tabs" role="tablist" aria-label="Indexes">{"".join(tabs)}</div>
   {"".join(panels)}
 </section>"""
     arch = f' Cite the frozen copy: <a href="{esc(archive)}">{esc(archive.rsplit("/", 1)[-1])}</a>.' if archive else ""
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / Overall</p>
-  <p class="eyebrow">Overall &middot; {len(fams)} benchmark families{f" &middot; as of {esc(doc['version'])}" if doc["version"] else ""}</p>
+  <p class="crumbs"><a href="/">llm-benches</a> / Rankings</p>
+  <p class="eyebrow">{len(fams)} benchmark families{f", updated {esc(doc['version'])}" if doc["version"] else ""}</p>
   <h1>One index across benchmarks</h1>
   <p class="lead">The index combines our security bug-fix runs with public coding and reasoning leaderboards. Each published score becomes a percentile among the models listed here. A percentile of 80 means the model scored higher than about 80% of the models in that table. Benchmarks are grouped into families. A family is one benchmark in its different published versions. The index is the mean of the percentiles for the benchmark families the model has. {len(scored)} of {len(doc["models"])} models have scores in at least {MIN_FAMILIES} benchmark families.</p>
   <p class="fine">Data: <a href="/api/v1/overall.json">overall.json</a>, <a href="/api/v1/overall.csv">overall.csv</a>.{arch}</p>
@@ -2656,13 +2763,19 @@ def overall_page(ctx, doc, archive):
     when = datetime.fromisoformat(doc["version"][:10]).strftime("%b %Y") if doc["version"] else ""
     title = f"LLM index across benchmarks, with price: {len(scored)} models" + (f", {when}" if when else "")
     desc = f"A cross-benchmark percentile index for {len(doc['models'])} LLMs: security bug fixing, coding and reasoning leaderboards, OpenRouter prices and a Pareto frontier."
+    og = None
     if scored:
         top = max(scored, key=lambda m: m["indexes"]["overall"]["score"])
         front = [by_id[i]["model"] for i in doc["pareto"]["overall"] if i in by_id]
         desc = (
-            f'{top["model"]} leads at {top["indexes"]["overall"]["score"]:.1f} of 100. {len(front)} models are on the price-performance frontier, '
-            f'from {front[0]} up. Percentiles from security bug fixing, coding and reasoning leaderboards, OpenRouter prices'
-            + (f', as of {doc["version"]}.' if doc["version"] else ".")
+            f'{top["model"]} leads at {top["indexes"]["overall"]["score"]:.1f} of 100. {len(scored)} LLMs ranked across security, coding and reasoning '
+            f'benchmarks, with prices and {len(front)} best-value models.'
+        )
+        ranked = sorted(scored, key=lambda m: -m["indexes"]["overall"]["score"])[:3]
+        og = og_card(
+            "og/overall.png", f'Rankings, {doc["version"]}', [f"{len(scored)} LLMs ranked", "across benchmarks"],
+            "Mean percentile over security, coding and reasoning tables, with prices",
+            [(f"#{i + 1}", m["model"], f'{m["indexes"]["overall"]["score"]:.1f} of 100') for i, m in enumerate(ranked)], f'{ctx["host"]}/overall/',
         )
     files = [(f"{API}/overall.json", "application/json"), (f"{API}/overall.csv", "text/csv")] + ([(archive, "application/json")] if archive else [])
     ds = dataset_ld(
@@ -2673,7 +2786,7 @@ def overall_page(ctx, doc, archive):
         ["LLM leaderboard", "LLM benchmark index", "price performance", "Pareto frontier", "coding benchmarks", "model comparison"],
         "Each benchmark score is converted to a percentile among the listed models within one published table; the index is the mean percentile over at least two benchmark families.",
     )
-    write_page(ctx, "/overall/", title, desc, body, ctx["og_home"], crumbs=[("Overall", "/overall/")], jsonld=[ds])
+    write_page(ctx, "/overall/", title, desc, body, og, crumbs=[("Rankings", "/overall/")], jsonld=[ds], lastmod=doc["version"])
 
 
 def fmt_cost(x):
@@ -2827,7 +2940,7 @@ def fit_legend(prev):
 def fit_previous_note(prev):
     if not prev:
         return ""
-    return (f'<p class="fine">Two versions of the AA Intelligence Index are on the chart. Blue solid line and filled points: v{esc(prev["current"])}, {esc(prev["current_date"])}. Orange dashed line and hollow points: v{esc(prev["version"])}, {esc(prev["date"])}, with the prices of that day. Untick "Old" to hide the old version. '
+    return (f'<p class="fine">Two versions of the AA Intelligence Index are on the chart. Green solid line and filled points: v{esc(prev["current"])}, {esc(prev["current_date"])}. Orange dashed line and hollow points: v{esc(prev["version"])}, {esc(prev["date"])}, with the prices of that day. Untick "Old" to hide the old version. '
             f'AA changed the tests between the versions, so compare a model only with models on the line of the same version. AA has not published v{esc(prev["current"])} scores for some older models; they appear only on the orange line.</p>')
 
 
@@ -2927,7 +3040,7 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None,
         x, y = pos(p)
         rows = [["Intelligence", f'{p["intelligence"]:.1f} (AA index v{prev["version"]})'], ["Cost per task", f'{fmt_cost(p["cost_per_task_usd"])}  ({COST_SOURCE_LABELS.get(p.get("cost_source"), "-")})'], ["Snapshot", prev["date"]], ["Effort", p.get("effort") or "default"]]
         aria = f'{p["name"]}, AA index v{prev["version"]}: intelligence {p["intelligence"]:.1f}, cost {fmt_cost(p["cost_per_task_usd"])} per task'
-        out.append(f'<circle class="hit prev-layer" cx="{x:.1f}" cy="{y:.1f}" r="9" tabindex="0" aria-label="{esc(aria)}" {tip_attr(p["name"] + "  ·  v" + prev["version"], rows)}/>')
+        out.append(f'<circle class="hit prev-layer" cx="{x:.1f}" cy="{y:.1f}" r="9" tabindex="0" role="img" aria-label="{esc(aria)}" {tip_attr(p["name"] + "  ·  v" + prev["version"], rows)}/>')
 
     for p in pts:
         x, y = pos(p)
@@ -2954,7 +3067,7 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None,
             aria += f', {role_name} pick' if role_name else ", role pick"
         out.append(
             f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="13" tabindex="0" '
-            f'aria-label="{esc(aria)}" {tip_attr(title_text, rows)}/>'
+            f'role="img" aria-label="{esc(aria)}" {tip_attr(title_text, rows)}/>'
         )
     out.append("</svg>")
     return "\n".join(out)
@@ -3054,7 +3167,7 @@ def render_fit_role_panel(ctx, fit, role):
             continue
         tag = ' <span class="tag tag-front">pick</span>' if pick and pid == pick["id"] else ""
         endpoint_of = (
-            f'<span class="of">via {esc(c.get("endpoint_provider"))}</span>'
+            f' <span class="of">via {esc(c.get("endpoint_provider"))}</span>'
             if c.get("endpoint_provider") else ""
         )
         intel = f'{c["intelligence"]:.1f}' if c.get("intelligence") is not None else "-"
@@ -3111,7 +3224,7 @@ def render_fit_global_panel(ctx, fit):
             continue
         roles = ", ".join(p.get("roles_pick") or []) or "—"
         endpoint_of = (
-            f'<span class="of">via {esc(p.get("endpoint_provider"))}</span>'
+            f' <span class="of">via {esc(p.get("endpoint_provider"))}</span>'
             if p.get("endpoint_provider") else ""
         )
         rows.append(
@@ -3157,7 +3270,7 @@ def render_uncensored_section(ctx, fit):
     for m in models:
         price = m.get("price") or {}
         ctx_v = m.get("context")
-        ctx_txt = f"{ctx_v / 1000:g}k" if isinstance(ctx_v, (int, float)) else "—"
+        ctx_txt = (f"{ctx_v / 1e6:.0f}M" if ctx_v >= 1e6 else f"{ctx_v / 1000:.0f}K") if isinstance(ctx_v, (int, float)) else "—"
         picked = m.get("picks_roles") or []
         pareto_extra = [r for r in (m.get("pareto_roles") or []) if r not in picked]
         bits = []
@@ -3216,7 +3329,7 @@ def render_uncensored_section(ctx, fit):
         effort = f' &middot; effort {esc(pick.get("effort"))}' if pick.get("effort") else ""
         cards.append(f"""
 <article class="prov-role">
-  <h4>{esc(role)}</h4>
+  <h3>{esc(role)}</h3>
   <p class="prov-pick"><code>{esc(pick.get("selector") or "no eligible model")}</code></p>
   <p class="prov-meta">score {pick.get("score", 0):.1f} &middot; {esc(fmt_effective_price(unit, pick.get("price_blended") if pick.get("price_blended") is not None else pick.get("price")))}{effort} &middot; {entry.get("eligible", 0)} eligible</p>
   <ul class="prov-pareto">{"".join(p_list)}{more}</ul>
@@ -3304,13 +3417,16 @@ def roles_page(ctx, fit):
     top = by_id.get(frontier[-1]) if frontier else None
     low = by_id.get(frontier[0]) if frontier else None
     desc = (
-        f"Model roles for omp and opencode from the modelfit catalog: {len(roles)} roles, "
-        f"Pareto sets and an intelligence vs cost per task chart with {len(frontier)} frontier models"
-        + (f"; {top['name']} reaches {top['intelligence']:.1f} at {fmt_cost(top['cost_per_task_usd'])} per task" if top else "")
-        + (f", {low['name']} starts at {fmt_cost(low['cost_per_task_usd'])}." if low else ".")
-        + (f" {len(unc_models)} uncensored and abliterated models are listed separately." if unc_models else "")
+        f"Which model to use for each coding-agent role: main, implementation, cheap helper, planning. {len(points)} models by intelligence and cost per task."
     )
-    title = f"Model roles and Pareto sets: intelligence vs cost per task ({len(roles)} roles)"
+    title = "Best model for each coding-agent role, by cost per task"
+    role_picks = {role["name"]: role.get("pick") for role in roles}
+    og = og_card(
+        "og/roles.png", f'Agent roles, {(fit.get("catalog_generated_at") or "")[:10]}', ["Which model", "for which agent role"],
+        f"{len(points)} models by intelligence and cost per task, {len(roles)} roles for omp and opencode",
+        [(name, clip_name(role_picks[name]["name"]), f'{fmt_cost(role_picks[name]["task_cost_usd"])} per task') for name in ("default", "smol", "plan") if role_picks.get(name)],
+        f'{ctx["host"]}/roles/',
+    )
     stats = f"""
     <dl class="stats{' stats-5' if unc_models else ''}">
       <div><dt>Models in catalog</dt><dd>{fit.get("catalog_models", 0)}</dd></div>
@@ -3329,15 +3445,16 @@ def roles_page(ctx, fit):
     )
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / Roles</p>
-  <p class="eyebrow">Model fit &middot; modelfit catalog{f" &middot; as of {esc(catalog_date)}" if catalog_date else ""}</p>
+  <p class="crumbs"><a href="/">llm-benches</a> / Agent roles</p>
+  <p class="eyebrow">Scores from the modelfit catalog{f", updated {esc(catalog_date)}" if catalog_date else ""}</p>
   <h1>Models by role, with Pareto sets and cost per task</h1>
   <p class="lead">The role names are the omp and opencode roles: default, impl, smol, slow, plan, advisor, task and memory. Modelfit scores each model for each role from public benchmark data. The profile is <code>{esc(fit.get("profile") or "openrouter-parreto")}</code>. The chart plots the AA (Artificial Analysis) Intelligence Index against cost per task. The line connects the models on the Pareto frontier. Effort is the reasoning-effort setting requested from the model for that role.{' <a href="#uncensored">Uncensored models</a> are listed separately below.' if uncensored_html else ""}</p>
   {stats}
   <p class="fine">Data: <a href="/api/v1/fit.json">fit.json</a> &middot; profile {esc(fit.get("profile") or "")} &middot; catalog {esc(fit.get("catalog_generated_at") or "unknown")}. The frozen benchmark data is in the <a href="/overall/">overall index</a>; this page uses the modelfit catalog snapshot. See also the <a href="/subscriptions/">AI subscription value ranking and per-provider Pareto models</a>.</p>
   {carried_note}
 </section>
-<section class="wrap block results" aria-label="Intelligence against cost per task">
+<section class="wrap block results" aria-labelledby="fit-h">
+  <h2 id="fit-h">Intelligence vs cost per task</h2>
   <div class="tabs" role="tablist" aria-label="Roles">{"".join(tabs)}</div>
   {"".join(panels)}
   <p class="fine">Hover a point for intelligence, cost per task, blended price, effort and role score. Click a tab or use the arrow keys to switch roles.</p>
@@ -3360,7 +3477,7 @@ def roles_page(ctx, fit):
         ["LLM model roles", "omp", "opencode", "modelfit", "Pareto frontier", "cost per task", "intelligence", "uncensored models", "abliterated models"],
         "modelfit percentile-normalized role scoring with hard requirements, AA Intelligence Index and measured or calibrated cost per task.",
     )
-    write_page(ctx, "/roles/", title, desc, body, ctx["og_home"], crumbs=[("Roles", "/roles/")], jsonld=[ds])
+    write_page(ctx, "/roles/", title, desc, body, og, crumbs=[("Agent roles", "/roles/")], jsonld=[ds], lastmod=fit.get("catalog_generated_at"))
 
 
 PROVIDER_LABELS = {
@@ -3503,7 +3620,7 @@ def render_subscription_table(subs):
             f'<td class="num" data-v="{rank}">{rank}</td>'
             f'<th scope="row" class="text"><span class="sub-name">{esc(label)}</span>{badge}'
             f'<span class="sub-sub">{esc(subscription_included_text(sub))}</span></th>'
-            f'<td class="num" data-v="{sub.get("price_usd", 0)}">${sub.get("price_usd", 0):g}<span class="of">/{"/member" if sub.get("period") == "member_month" else "mo"}</span></td>'
+            f'<td class="num" data-v="{sub.get("price_usd", 0)}">${sub.get("price_usd", 0):g}<span class="of">/{"member" if sub.get("period") == "member_month" else "mo"}</span></td>'
             f'<td class="num" data-v="{lst:.2f}">{fmt_multiple(lst)}</td>'
             f'<td class="num" data-v="{best:.2f}" title="Best direct multiple: included usage at the cheapest direct API price on OpenRouter or tracked providers, for the best priced model in this plan">{fmt_multiple(best)}<span class="of">{esc(src)}</span></td>'
             f'<td class="num" data-v="{med:.2f}">{fmt_multiple(med)}</td>'
@@ -3583,7 +3700,7 @@ def render_provider_pareto_panels(providers_doc):
             more = f'<li class="prov-more">+{len(pareto) - 8} more on the frontier</li>' if len(pareto) > 8 else ""
             cards.append(f"""
 <article class="prov-role">
-  <h4>{esc(role)}</h4>
+  <h3>{esc(role)}</h3>
   <p class="prov-pick"><code>{esc(pick.get("selector") or "no eligible model")}</code></p>
   <p class="prov-meta">score {pick.get("score", 0):.1f} &middot; {esc(fmt_effective_price(unit, pick.get("price_blended") if pick.get("price_blended") is not None else pick.get("price")))} &middot; {r.get("eligible", 0)} eligible</p>
   <ul class="prov-pareto">{"".join(p_list)}{more}</ul>
@@ -3731,16 +3848,21 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
       <div><dt>Best direct multiple</dt><dd>{esc(fmt_multiple(top.get("best_direct_multiple")))}</dd></div>
       <div><dt>Providers tracked</dt><dd>{len(all_provider_ids)}</dd></div>
     </dl>"""
-    title = "LLM subscription value ranking: value multiples against direct API prices (2026)"
+    title = "AI coding subscriptions ranked by value against API prices"
     description = (
-        f"AI coding subscriptions ranked by value multiple against direct API and OpenRouter prices. {subscription_label(top)} leads at {fmt_multiple(top.get('best_direct_multiple'))}.",
-        f"The page lists {len(subs)} plans with credits, quotas and promos, plus Pareto model sets for every provider.",
-        "credits, quotas, promos, and Pareto model sets for every provider."
+        f"{len(subs)} AI coding plans ranked by included usage at API prices. {subscription_label(top)} leads: "
+        f"{fmt_multiple(top.get('best_direct_multiple'))} its ${top.get('price_usd', 0):g} price. Quotas, credits and break-even point for each plan."
+    )
+    og = og_card(
+        "og/subscriptions.png", f'Subscriptions, {(subs_doc.get("generated_at") or "")[:10]}', ["Which AI coding plan", "gives the most usage"],
+        f"{len(subs)} plans: included usage at API prices, divided by the plan price",
+        [(f"#{i + 1}", clip_name(subscription_label(x)), f'{fmt_multiple(x.get("best_direct_multiple"))} for ${x.get("price_usd", 0):g}') for i, x in enumerate(subs[:3])],
+        f'{ctx["host"]}/subscriptions/',
     )
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Subscriptions</p>
-  <p class="eyebrow">AI subscription value &middot; LLM plans &middot; live credits &amp; quotas{f" &middot; as of {esc((subs_doc.get('generated_at') or '')[:10])}" if subs_doc.get('generated_at') else ""}</p>
+  <p class="eyebrow">Updated {esc((subs_doc.get('generated_at') or '')[:10])}</p>
   <h1>AI coding subscription value compared with direct API prices</h1>
   <p class="lead">Each plan is compared with direct payment at OpenRouter prices and at provider API prices. The value multiple is the included usage, valued at direct prices, divided by the monthly plan price. A multiple of 2 means the included usage has a direct-price value of twice the monthly plan price.</p>
   {stats_html}
@@ -3802,7 +3924,7 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
         ["AI subscription value", "LLM subscription ranking", "OpenCode Go", "Command Code", "GLM Coding Plan", "OpenRouter", "AI coding plan", "Pareto frontier"],
         "Live collection of provider plan prices, credits, per-model allowances, quotas, promos and direct API prices, converted to blended price per million tokens and compared per monthly fee.",
     )
-    write_page(ctx, "/subscriptions/", title, description, body, ctx["og_home"], crumbs=[("Subscriptions", "/subscriptions/")], jsonld=[ds, faq_ld, item_list_ld])
+    write_page(ctx, "/subscriptions/", title, description, body, og, crumbs=[("Subscriptions", "/subscriptions/")], jsonld=[ds, faq_ld, item_list_ld], lastmod=subs_doc.get("generated_at"))
 
 
 BBEH_STAGES = [
@@ -4009,7 +4131,7 @@ def bbeh_scatter(cid, title, rows, x="cost_per_1k_tasks_usd", y="accuracy"):
             ["Truncated", str(r.get("truncated", "-"))],
         ])
         label = f'{r["name"]}: {r["accuracy"] * 100:.0f}%'
-        out.append(f'<circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="13" tabindex="0" aria-label="{esc(label)}" {tip}/>')
+        out.append(f'<circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="13" tabindex="0" role="img" aria-label="{esc(label)}" {tip}/>')
     out.extend(place_labels(mini, lambda m: (X(m["row"][x]), Y(m["row"][y])), lambda m: bool(m["row"].get("pareto")), (ml, mt, ml + pw, mt + ph)))
     out.append("</svg>")
     return "".join(out)
@@ -4345,8 +4467,8 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
 
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#benchmarks">Benchmarks</a> / {esc(bench["title"])}</p>
-  <p class="eyebrow">Benchmark &middot; {esc(bench["date"])}</p>
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/benchmarks/">Benchmarks</a> / {esc(bench["title"])}</p>
+  <p class="eyebrow">Benchmark of {esc(bench["date"])}</p>
   <h1>{esc(bench["title"])}</h1>
   <p class="lead">{esc(bench["summary"]).replace("BBEH Mini", '<a href="' + esc(bench["corpus"]["dataset_url"]) + '" rel="noopener">BBEH Mini</a>', 1)} BBEH (BIG-Bench Extra Hard) Mini is a public set of 100 hard reasoning tasks with known correct answers, published by Google DeepMind.</p>
   <dl class="stats">
@@ -4367,7 +4489,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
     <a href="#results">Results</a>
     <a href="#method">Method</a>
     <a href="#api">API</a>
-    <a href="/#benchmarks">All benchmarks</a>
+    <a href="/benchmarks/">All benchmarks</a>
   </nav>
 </section>
 {verdict_block}
@@ -4384,7 +4506,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
 {defs}
   <section class="api wrap" id="api" aria-labelledby="api-h">
     <h2 id="api-h">Machine-readable API for this benchmark</h2>
-    <p>Static JSON, CORS open, no key. These endpoints contain only this benchmark; the <a href="/#api">site API</a> lists cross-benchmark indexes, roles and the client.</p>
+    <p>Static JSON, CORS open, no key. These endpoints contain only this benchmark; the <a href="/data/">site API</a> lists cross-benchmark indexes, roles and the client.</p>
     <div class="endpoints">{"".join(api_rows)}</div>
     <p class="fine">{esc(bench.get("cost_source", ""))}</p>
   </section>"""
@@ -4394,6 +4516,11 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
         (f"{API}/benchmarks/{bid}/models.csv", "text/csv"),
         (archive_url, "application/json"),
     ]
+    best_final = max((x for a in arms for x in a["final"]), key=lambda x: (x["correct"], -x["usd"]))
+    bbeh_desc = (
+        f'How reasoning effort and search change DeepSeek V4.1 Flash accuracy: {stats["configs"]} configurations, best result '
+        f'{best_final["correct"]}/100 at an estimated {fmt_usd(best_final["usd"])}.'
+    )
     ds = dataset_ld(
         ctx, f'{bench["title"]} ({bid})',
         f'{bench["summary"]} {stats["models"]} model versions, {stats["configs"]} configurations, {stats["calls"]:,} calls. '
@@ -4403,7 +4530,7 @@ def bbeh_page(ctx, bench, payload, pairs, archive_name, og):
         ["LLM benchmark", "reasoning effort", "test-time search", "BBEH", "DeepSeek", "cost per task"],
         "Each configuration answers BBEH Mini tasks. The official BBEH evaluate_correctness scorer checks answers locally. Reasoning tokens and costs are recorded for each configuration.",
     )
-    write_page(ctx, f"/benchmarks/{bid}/", f'{bench["title"]}: accuracy, effort and cost', bench["summary"], body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds])
+    write_page(ctx, f"/benchmarks/{bid}/", f'{bench["title"]}: accuracy, effort and cost', bbeh_desc, body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds], lastmod=bench_day(bench))
 
 
 def bench_stats(bench):
@@ -4433,7 +4560,8 @@ def bench_stats(bench):
 
 
 def endpoint_row(href, code, description):
-    return f'<a class="endpoint" href="{esc(href)}"><code>{esc(code)}</code><span>{description}</span></a>'
+    tag, link = ("div", "") if "{" in href else ("a", f' href="{esc(href)}"')
+    return f'<{tag} class="endpoint"{link}><code>{esc(code)}</code><span>{description}</span></{tag}>'
 
 
 def bench_page(ctx, bench, payload, pairs, archive_name, og):
@@ -4457,13 +4585,9 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
         f'LLM security bug-fix benchmark: {stats["models"]} models, F1 and cost per fix'
         if bid == "secfix-v2" else f'{bench["title"]}: {stats["models"]} models, results and cost'
     )
-    page_desc = f'{bench["summary"]} {stats["models"]} models across {stats["runs"]} runs, {stats["calls"]:,} graded calls.'
+    page_desc = f'{stats["models"]} LLMs fix security bugs, graded by a local check. {stats["calls"]:,} calls, false alarms counted.'
     if lead:
-        page_desc += (
-            f' {lead["name"]} leads the {arm0["id"]} run: F1 {fmt_f(f1(lead))}, '
-            f'{fmt_usd(lead["derived"]["cost_per_accepted_fix_usd"])} per accepted fix.'
-        )
-    page_desc += f' Data as of {bench["date"]}.'
+        page_desc += f' {lead["name"]} leads: F1 {fmt_f(f1(lead))}, {fmt_usd(lead["derived"]["cost_per_accepted_fix_usd"])} per fix.'
 
     findings_block = ""
     if findings:
@@ -4516,8 +4640,8 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
     ]
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#benchmarks">Benchmarks</a> / {esc(bench["title"])}</p>
-  <p class="eyebrow">Benchmark &middot; {esc(bench["date"])}</p>
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/benchmarks/">Benchmarks</a> / {esc(bench["title"])}</p>
+  <p class="eyebrow">Benchmark of {esc(bench["date"])}</p>
   <h1>{esc(bench["title"])}</h1>
   <p class="lead">{esc(bench["summary"])}</p>
   <dl class="stats">
@@ -4538,7 +4662,7 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
     <a href="#pick">Pick a model</a>
     <a href="#method">Method</a>
     <a href="#api">API</a>
-    <a href="/#benchmarks">All benchmarks</a>
+    <a href="/benchmarks/">All benchmarks</a>
   </nav>
 </section>
 {findings_block}
@@ -4566,7 +4690,7 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
   </section>
   <section class="api wrap" id="api" aria-labelledby="api-h">
     <h2 id="api-h">Machine-readable API for this benchmark</h2>
-    <p>Static JSON, CORS open, no key. These endpoints contain only this benchmark; the <a href="/#api">site API</a> lists cross-benchmark indexes, roles, subscriptions and the client.</p>
+    <p>Static JSON, CORS open, no key. These endpoints contain only this benchmark; the <a href="/data/">site API</a> lists cross-benchmark indexes, roles, subscriptions and the client.</p>
     <div class="endpoints">{"".join(api_rows)}</div>
     <p class="fine">{esc(scope)}</p>
   </section>
@@ -4586,7 +4710,7 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
         ["LLM benchmark", "security bug fixing", "vulnerability repair", "AI code review", "cost per accepted fix", "false positives"],
         "Each model gets a file and a local check for one bug class; a deterministic check accepts or rejects the fix, and already-fixed control files measure false alarms.",
     )
-    write_page(ctx, f"/benchmarks/{bid}/", page_title, page_desc, body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds])
+    write_page(ctx, f"/benchmarks/{bid}/", page_title, page_desc, body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds], lastmod=bench_day(bench))
 
 
 def st_pct(x):
@@ -4724,7 +4848,7 @@ def st_tiles(cid, title, study):
                 tip = [["Strategy", s["name"]], ["Tests passed", f'{a["tests_passed"]}/{a["tests_total"]}'],
                        ["Result", "solved" if a["solved"] else "failed"], ["Cost", fmt_usd(a["cost_usd"])]]
                 out.append(f'<rect class="hit" x="{x - 1.5:.1f}" y="{yy - 1.5:.1f}" width="{SZ + 3}" height="{SZ + 3}" rx="3" tabindex="0" '
-                           f'aria-label="{esc(t["id"])}, {esc(s["name"])}, {a["tests_passed"]} of {a["tests_total"]} tests" {tip_attr(t["id"], tip)}/>')
+                           f'role="img" aria-label="{esc(t["id"])}, {esc(s["name"])}, {a["tests_passed"]} of {a["tests_total"]} tests" {tip_attr(t["id"], tip)}/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -4762,7 +4886,7 @@ def st_scatter(cid, title, attempts, strategies):
         cx, cy = X(a["cost_usd"]), Y(share)
         out.append(f'<circle class="pt {cls}" cx="{cx:.1f}" cy="{cy:.1f}" r="5.5"/>')
         tip = [["Strategy", names[a["strategy"]]], ["Tests passed", f'{a["tests_passed"]}/{a["tests_total"]}'], ["Cost", fmt_usd(a["cost_usd"])]]
-        out.append(f'<circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="9" tabindex="0" aria-label="{esc(a["task"])}, {esc(names[a["strategy"]])}" {tip_attr(a["task"], tip)}/>')
+        out.append(f'<circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="9" tabindex="0" role="img" aria-label="{esc(a["task"])}, {esc(names[a["strategy"]])}" {tip_attr(a["task"], tip)}/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -4801,12 +4925,12 @@ def st_lines(cid, title, early):
         fx, fy = X(fit["cut"]), Y(fit["value"])
         out.append(f'<circle class="st-fit" cx="{fx:.1f}" cy="{fy:.1f}" r="5"/>')
         out.append(f'<text class="pt-label pt-label-dom" x="{fx - 9:.1f}" y="{fy + 4:.1f}" text-anchor="end">fitted on 47 answers</text>')
-        out.append(f'<circle class="hit" cx="{fx:.1f}" cy="{fy:.1f}" r="9" tabindex="0" aria-label="Fitted model" '
+        out.append(f'<circle class="hit" cx="{fx:.1f}" cy="{fy:.1f}" r="9" tabindex="0" role="img" aria-label="Fitted model" '
                    f'{tip_attr("Fitted on 47 jev answers", [["Pairs ordered right", st_pct(fit["value"])], ["Shuffled labels reach it", st_pct(fit["permutation_share"])]])}/>')
     for n, s in enumerate(early["series"], 1):
         for x, v in s["points"]:
             tip = [["Seen", st_pct(x)], ["Pairs ordered right", st_pct(v)], ["Pairs", str(s["pairs"])]]
-            out.append(f'<circle class="hit" cx="{X(x):.1f}" cy="{Y(v):.1f}" r="9" tabindex="0" aria-label="{esc(s["name"])} at {st_pct(x)}" {tip_attr(s["name"], tip)}/>')
+            out.append(f'<circle class="hit" cx="{X(x):.1f}" cy="{Y(v):.1f}" r="9" tabindex="0" role="img" aria-label="{esc(s["name"])} at {st_pct(x)}" {tip_attr(s["name"], tip)}/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -4835,7 +4959,7 @@ def st_columns(cid, title, cats, series, ylabel):
             if s.get("label"):
                 out.append(f'<text class="pt-label" x="{x + bw / 2:.1f}" y="{top - 5:.1f}" text-anchor="middle">{v * 100:.0f}%</text>')
             tip = [[s["name"], st_pct(v)]] + (s.get("tip_rows") or [])
-            out.append(f'<rect class="hit" x="{x - 1:.1f}" y="{T}" width="{bw + 2:.1f}" height="{base - T:.1f}" tabindex="0" aria-label="{esc(s["name"])}, {esc(cat)}: {st_pct(v)}" {tip_attr(cat, tip)}/>')
+            out.append(f'<rect class="hit" x="{x - 1:.1f}" y="{T}" width="{bw + 2:.1f}" height="{base - T:.1f}" tabindex="0" role="img" aria-label="{esc(s["name"])}, {esc(cat)}: {st_pct(v)}" {tip_attr(cat, tip)}/>')
     out.append(f'<line class="axis" x1="{L}" x2="{W - R}" y1="{Y(0):.1f}" y2="{Y(0):.1f}"/>')
     out.append("</svg>")
     return "\n".join(out)
@@ -5041,11 +5165,15 @@ def study_page(ctx, study, og=None, archive=None):
     c = study_charts(study)
     n_att = len(study["attempts"])
     spent = fmt_usd(study["spend_total_usd"])
+    study_desc = (
+        f'{study["model"]["name"]} in {len(study["strategies"])} orchestration strategies on {len(study["tasks"])} hard agent tasks: '
+        f"{n_att} graded attempts, {spent} spent. No strategy came near a frontier model."
+    )
     api = f"{API}/studies/{sid}.json"
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#studies">Studies</a> / Orchestration</p>
-  <p class="eyebrow">Study &middot; {esc(study["date"])}</p>
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/benchmarks/#studies">Studies</a> / Orchestration</p>
+  <p class="eyebrow">Study of {esc(study["date"])}</p>
   <h1>{esc(study["title"])}</h1>
   <p class="lead">{esc(study["summary"])}</p>
   <dl class="stats">
@@ -5117,7 +5245,7 @@ def study_page(ctx, study, og=None, archive=None):
         ["LLM agents", "orchestration", "Terminal-Bench", "DeepSeek", "early failure prediction", "test generation"],
         "DeepSeek V4.1 Flash 1214 runs hard agent tasks in Docker under six orchestration strategies; each task's own tests grade the result.",
     )
-    write_page(ctx, f"/studies/{sid}/", study["title"], study["summary"], body, og=og, crumbs=[("Studies", "/#studies"), (study["title"], f"/studies/{sid}/")], jsonld=[ds])
+    write_page(ctx, f"/studies/{sid}/", study["title"], study_desc, body, og=og, crumbs=[("Studies", "/benchmarks/#studies"), (study["title"], f"/studies/{sid}/")], jsonld=[ds], lastmod=study["version"])
 
 
 DEC_SCALES = [
@@ -5190,7 +5318,7 @@ def render_decision_chart(doc, key, axis):
         x, y = pos(m)
         title = m["name"] + ("  -  Pareto" if m["id"] in front else "")
         aria = f'{m["name"]}: {axis} {m["scores"][key]:.1f}, {dec_price_text(m)} per 1,000 decisions'
-        out.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="11" tabindex="0" aria-label="{esc(aria)}" {tip_attr(title, dec_tip(m))}/>')
+        out.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="11" tabindex="0" role="img" aria-label="{esc(aria)}" {tip_attr(title, dec_tip(m))}/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -5224,8 +5352,13 @@ def decision_cards(doc, by_id):
     tops = {}
     for k, label, _ in DEC_SCALES:
         tops.setdefault(picks["accuracy"][k], []).append(label)
-    for mid, labels in tops.items():
-        out.append(card("Highest accuracy", mid, scores(by_id[mid]), f'First in {esc(" and ".join(labels))} among the models with an API price.'))
+    leaders = "".join(
+        f'<li><b>{esc(by_id[mid]["name"])}</b> {esc(" and ".join(labels))}, {esc(dec_price_text(by_id[mid]))} per 1,000</li>' for mid, labels in tops.items()
+    )
+    out.append(
+        f'<div class="pick-card"><p class="pick-role">Highest accuracy</p><ul class="pick-rest">{leaders}</ul>'
+        "<p>First in each table among the models with an API price.</p></div>"
+    )
     m = by_id[picks["cheapest"]["decision_index"]]
     out.append(card("Lowest price", m["id"], scores(m), "The best Decision Index score at up to $0.01 per 1,000 decisions."))
     m = by_id[picks["latency"]]
@@ -5462,7 +5595,7 @@ def decisions_page(ctx, doc):
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Decision models</p>
-  <p class="eyebrow">Decision models &middot; {len(doc["models"])} in catalogs &middot; {len(measured)} measured &middot; as of {esc(doc["version"])}</p>
+  <p class="eyebrow">{len(doc["models"])} models in catalogs, {len(measured)} measured, updated {esc(doc["version"])}</p>
   <h1>Which decision model to use, and what it costs</h1>
   <p class="lead">A decision model picks from options that you give it and returns a probability for each one. Use it for routing, moderation, ranking and checks. This page puts two public benchmarks, JevBench and Decision Index, next to the API prices from Vercel AI Gateway, OpenRouter and OpenCode Go.</p>
   <p class="fine">Data: <a href="/api/v1/decisions.json">decisions.json</a>, <a href="/api/v1/decisions.csv">decisions.csv</a>. Picks with model ids for each gateway: <a href="/api/v1/presets/decisions.json">presets/decisions.json</a>. These models are not in the <a href="/overall/">overall index</a>, because they do a different job.</p>
@@ -5504,9 +5637,20 @@ def decisions_page(ctx, doc):
   <p class="fine">{esc(doc["license"])}</p>
   <p class="fine">JevBench file: <code>{esc(src["jevbench"]["file"])}</code>, SHA-256 <code>{esc(src["jevbench"]["sha256"][:16])}</code>, read on {esc(doc["version"])}.</p>
 </section>"""
-    title = f"Decision models compared: accuracy and price of {len(doc['models'])} models"
+    title = f"Decision models compared: accuracy and price, {len(measured)} measured"
     start = by_id[doc["picks"]["value"]]["name"] if doc["picks"]["value"] else measured[0]["name"]
-    desc = f"Which decision model to use for routing, ranking, moderation and checks. {len(measured)} models with JevBench and Decision Index scores, API prices and Pareto lines. Start with {start}."
+    desc = f"Which decision model to use for routing, ranking and moderation: {len(measured)} models by accuracy and price per 1,000 decisions. Start with {start}."
+    picks = doc["picks"]
+    og_picks = [("Start here", picks["value"], "decision_index"), ("Highest accuracy", picks["accuracy"]["decision_index"], "decision_index"), ("Lowest price", picks["cheapest"]["decision_index"], "decision_index")]
+    og = og_card(
+        "og/decisions.png", f'Decision models, {doc["version"]}', ["Which decision model to use,", "and what it costs"],
+        f'{len(measured)} models with JevBench or Decision Index scores and API prices',
+        [
+            (label, clip_name(by_id[mid]["name"]), f'{by_id[mid]["scores"][key]:.1f} accuracy, {dec_price_text(by_id[mid])} per 1,000')
+            for label, mid, key in og_picks if mid and by_id[mid]["scores"][key] is not None
+        ],
+        f'{ctx["host"]}/decisions/',
+    )
     ds = dataset_ld(
         ctx, "Decision models: benchmarks and API prices", f'{doc["scope"]} {doc["method"]["scales"]}', "/decisions/", doc["version"],
         [(f"{API}/decisions.json", "application/json"), (f"{API}/decisions.csv", "text/csv"), (f"{API}/presets/decisions.json", "application/json")],
@@ -5515,10 +5659,10 @@ def decisions_page(ctx, doc):
         "Published benchmark results are linked to catalog models by exact version and compared with list prices inside one table at a time.",
     )
     ds.pop("license")
-    write_page(ctx, "/decisions/", title, desc, body, ctx["og_home"], crumbs=[("Decision models", "/decisions/")], jsonld=[ds])
+    write_page(ctx, "/decisions/", title, desc, body, og, crumbs=[("Decision models", "/decisions/")], jsonld=[ds], lastmod=doc["version"])
 
 
-def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, dec, pairs_count, archives, og):
+def catalog_pages(ctx, benches, primary_payload, archives):
     base = ctx["base"]
     api_base = base + API
     stats = [bench_stats(b) for b in benches]
@@ -5565,7 +5709,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, dec, pairs_count
 <article class="bench-card">
   <div class="bench-card-head">
     <div>
-      <p class="eyebrow">{esc(bench["date"])} &middot; {esc(bid)}</p>
+      <p class="eyebrow">{esc(bench["date"])}, version id <code>{esc(bid)}</code></p>
       <h2><a href="/benchmarks/{bid}/">{esc(bench["title"])}</a></h2>
     </div>
     <span class="tag tag-front">{esc(tag)}</span>
@@ -5581,15 +5725,6 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, dec, pairs_count
   </div>
 </article>""")
 
-    scored_overall = sum(1 for m in ov["models"] if m["indexes"]["overall"]["score"] is not None) if ov else 0
-    tools = [
-        ("/overall/", "Overall index", "Cross-benchmark percentile index with OpenRouter prices and a Pareto frontier per index.", f"{scored_overall} models scored" if ov else ""),
-        ("/roles/", "Roles and Pareto", "Model roles for omp and opencode from the modelfit catalog, with Pareto sets and intelligence vs cost per task.", f'{len(fit.get("roles", []))} roles' if fit else ""),
-        ("/subscriptions/", "Subscriptions", "AI coding subscription value ranking and per-provider Pareto models, with live credits, quotas and promos.", f'{len(subs_doc.get("subscriptions", []))} plans' if subs_doc else ""),
-        ("/decisions/", "Decision models", "Models that pick from given options: accuracy vs price with Pareto lines, picks per task and per price limit.", f'{len(dec["models"])} models' if dec else ""),
-        ("/models/", "All models", "Every model on this site: runs, intervals, head-to-head tests and README badges.", f"{len(ctx['catalog'])} models"),
-        ("/compare/", "Head to head", "Pairwise bootstrap tests of F1 differences.", f"{pairs_count} pairs"),
-    ]
     study_list = ctx.get("studies") or []
     study_cards = ""
     if study_list:
@@ -5601,14 +5736,10 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, dec, pairs_count
         study_cards = f"""<section class="wrap block" id="studies" aria-labelledby="studies-h">
   <div class="section-head">
     <h2 id="studies-h">Studies</h2>
-    <p class="caveat">Experiments with one model under different setups. They do not rank models.</p>
+    <p class="section-note">Experiments with one model under different setups. They do not rank models.</p>
   </div>
   <div class="tool-grid">{items}</div>
 </section>"""
-    tool_cards = "".join(
-        f'<a class="tool-card" href="{href}"><div class="tool-card-head"><h3>{esc(name)}</h3>{f"<span class=tag>{esc(meta)}</span>" if meta else ""}</div><p>{esc(desc)}</p></a>'
-        for href, name, desc, meta in tools
-    )
     api_rows = [
         endpoint_row(f"{api_base}/index.json", "GET /api/v1/index.json", "Benchmarks and endpoints"),
         endpoint_row(f"{api_base}/overall.json", "GET /api/v1/overall.json", "Cross-benchmark index with per-family scores, prices and Pareto frontiers"),
@@ -5653,86 +5784,257 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, dec, pairs_count
         "node llm-benches.mjs diff --agent omp\n"
         "node llm-benches.mjs apply --agent omp --profile value --yes"
     )
+    updated = max(bench_day(b) for b in benches)
     body = f"""
-<section class="hero wrap home-hero">
-  <p class="eyebrow">Benchmark catalog &middot; {len(benches)} benchmark{"s" if len(benches) != 1 else ""}</p>
-  <h1>Independent LLM benchmarks</h1>
-  <p class="lead">Each benchmark gives models tasks and grades the answers with a local check. No LLM judge is used. Costs are provider-billed where the provider billed them. Estimated costs are marked as estimated. False alarms are counted in benchmarks that include already-fixed controls. Each benchmark has its own page with runs, charts and data.</p>
+<section class="hero wrap page-hero">
+  <h1>Benchmarks we run ourselves</h1>
+  <p class="lead">Each benchmark gives models tasks and grades the answers with local code. No LLM judge is used. Costs are what the provider billed; where no bill exists, the cost is an estimate and is marked as one.</p>
   <dl class="stats">
     <div><dt>Benchmarks</dt><dd>{len(benches)}</dd></div>
     <div><dt>Models tested</dt><dd>{models_total}</dd></div>
     <div><dt>Graded calls</dt><dd>{calls_total:,}</dd></div>
     <div><dt>Spend (billed + est.)</dt><dd>{esc(fmt_usd(spend_total))}</dd></div>
   </dl>
-  <ul class="proof">
-    <li><a href="#benchmarks"><b>No LLM judge.</b> Every answer is checked by deterministic local code.</a></li>
-    <li><a href="#benchmarks"><b>False alarms counted.</b> Benchmarks with already-fixed controls report false alarms on those controls.</a></li>
-    <li><a href="#benchmarks"><b>Billed and estimated costs.</b> Costs are provider-billed where billed amounts were collected. Pinned-rate estimates are marked as estimated.</a></li>
-    <li><a href="#benchmarks"><b>Intervals shown.</b> Ranks are shown with 95% intervals. Models whose F1 is not significantly below the best model are marked "Tied with #1".</a></li>
-  </ul>
 </section>
 <section class="wrap block" id="benchmarks" aria-labelledby="benchmarks-h">
-  <span id="results" class="sr-only">Benchmark results</span>
   <div class="section-head">
     <h2 id="benchmarks-h">Benchmarks</h2>
-    <p class="caveat">Each benchmark has its own page. Runs within one benchmark use different harness revisions. Compare models within one run.</p>
+    <p class="section-note">Runs inside one benchmark use different test code versions. Compare models within one run.</p>
   </div>
   <div class="bench-list">{"".join(cards)}</div>
 </section>
-{study_cards}
-<section class="wrap block" id="tools" aria-labelledby="tools-h">
-  <h2 id="tools-h">Indexes and tools</h2>
-  <div class="tool-grid">{tool_cards}</div>
+{study_cards}"""
+    og = og_card(
+        "og/benchmarks.png", "Our benchmarks", ["Graded by code,", "not by another LLM"], "Own runs with false alarms, intervals and billed cost",
+        [("Benchmarks", str(len(benches))), ("Models", str(models_total)), ("Graded calls", f"{calls_total:,}"), ("Spend", fmt_usd(spend_total))], f'{ctx["host"]}/benchmarks/',
+    )
+    desc = f"{len(benches)} LLM benchmarks graded by local code, without an LLM judge: {models_total} models, {calls_total:,} graded calls, false alarms and cost per result."
+    page_ld = {
+        "@context": "https://schema.org", "@type": "CollectionPage", "name": "LLM benchmarks graded by code", "description": desc, "url": base + "/benchmarks/",
+        "mainEntity": {"@type": "ItemList", "numberOfItems": len(benches), "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": b["title"], "url": f'{base}/benchmarks/{b["id"]}/'} for i, b in enumerate(benches)
+        ]},
+    }
+    write_page(ctx, "/benchmarks/", "LLM benchmarks graded by code, not by another LLM", desc, body, og, crumbs=[("Benchmarks", "/benchmarks/")], jsonld=[page_ld], lastmod=updated)
+
+    body = f"""
+<section class="hero wrap page-hero">
+  <h1>API and data files</h1>
+  <p class="lead">Every number on this site is a static JSON or CSV file. No key, no rate limit, open CORS. Our own benchmark data is CC BY 4.0; third-party scores keep the terms of their publishers.</p>
+  <p>For programs and agents: <a href="/api/v1/openapi.json">OpenAPI description</a>, <a href="/llms.txt">llms.txt</a>, and a Markdown copy of every page: replace the last slash of its address with <code>.md</code>.</p>
 </section>
-<section class="api wrap" id="api" aria-labelledby="api-h">
-  <h2 id="api-h">Machine-readable API</h2>
-  <p>The API is static JSON with CORS open and no key. You can use it to select a model for a role or to plot your own Pareto frontier. The global models, pareto, recommend and pairs endpoints contain the first benchmark. Each benchmark also has its own files below.</p>
-  <div class="endpoints">{"".join(api_rows)}</div>
+<section class="wrap block" id="recipes" aria-labelledby="recipes-h">
+  <h2 id="recipes-h">Ready to copy</h2>
   <div class="code-grid">
     <div class="code-card">
       <div class="code-head"><span>Cheapest frontier model above F1 0.3</span><button type="button" class="copy" data-copy-from="snip-jq">Copy</button></div>
-<pre id="snip-jq"><code>{jq_snip}</code></pre>
+<pre id="snip-jq" tabindex="0"><code>{jq_snip}</code></pre>
     </div>
     <div class="code-card">
-      <div class="code-head"><span>Roles into omp or opencode</span><button type="button" class="copy" data-copy-from="snip-cli">Copy</button></div>
-<pre id="snip-cli"><code>{cli_snip}</code></pre>
+      <div class="code-head"><span>Write model roles into omp or opencode</span><button type="button" class="copy" data-copy-from="snip-cli">Copy</button></div>
+<pre id="snip-cli" tabindex="0"><code>{cli_snip}</code></pre>
     </div>
     <div class="code-card">
       <div class="code-head"><span>omp: <code>modelRoles</code></span><button type="button" class="copy" data-copy-from="snip-omp">Copy</button></div>
-<pre id="snip-omp"><code>{omp_yaml}</code></pre>
+<pre id="snip-omp" tabindex="0"><code>{omp_yaml}</code></pre>
     </div>
     <div class="code-card">
       <div class="code-head"><span>opencode: <code>opencode.json</code></span><button type="button" class="copy" data-copy-from="snip-oc">Copy</button></div>
-<pre id="snip-oc"><code>{opencode_json}</code></pre>
+<pre id="snip-oc" tabindex="0"><code>{opencode_json}</code></pre>
     </div>
   </div>
-  <p class="fine">{esc(SCOPE)} The presets take default, impl and smol from the main run and slow and plan from the premium run. Test the picks on your own workload before you use them.</p>
+  <p class="fine">{esc(SCOPE)} The two config files above take default, impl and smol from the main run and slow and plan from the premium run. Test the picks on your own workload before you use them.</p>
 </section>
-<section class="support wrap" id="support" aria-labelledby="support-h">
+<section class="wrap block" id="api" aria-labelledby="api-h">
+  <h2 id="api-h">All endpoints</h2>
+  <p>The global models, pareto, recommend and pairs files contain the security fix benchmark. Each benchmark also has its own files.</p>
+  <div class="endpoints">{"".join(api_rows)}</div>
+</section>"""
+    og = og_card(
+        "og/data.png", "Data", ["Every number", "as JSON or CSV"], "Static files, open CORS, no key",
+        [("Endpoints", str(len(api_rows))), ("Own data", "CC BY 4.0"), ("Code", "MIT")], f'{ctx["host"]}/data/',
+    )
+    write_page(
+        ctx, "/data/", "LLM benchmark API: scores, prices and picks as JSON and CSV",
+        "Free LLM benchmark data without a key: model rankings, prices, picks per job, subscriptions and raw results as static JSON and CSV, with an OpenAPI file.",
+        body, og, crumbs=[("API and files", "/data/")], lastmod=ctx["data_version"],
+    )
+
+
+def job_rows(ctx, roles, dec, subs_doc):
+    """Rows of the home page board: what to use for a job, and what to use when the price matters."""
+    rows = []
+
+    def ranked(c, index):
+        cost = f'${c["usd_per_solved"]:.2f} per solved task' if c.get("usd_per_solved") else f'{fmt_price(c["price_blended_usd"])} per 1M tokens in + 3M out'
+        return {"id": c["id"], "name": c["model"], "score": c["index"][index], "unit": f"{index} index", "cost": cost, "slug": c["openrouter"], "href": model_url(c["id"]) if c["id"] in ctx["catalog"] else None}
+
+    if roles:
+        ranks = roles["rankings"]
+        for job, hint, best, value, index in (
+            ("Write code", "Agents that edit a repository", "coding", "coding_value", "coding"),
+            ("Think hard", "Planning, analysis, difficult questions", "reasoning", "reasoning_value", "overall"),
+            ("Run cheap steps", "Search, extraction, simple edits", None, "cheap", "coding"),
+        ):
+            top = ranked(ranks[best]["candidates"][0], index) if best else None
+            low = [ranked(c, index) for c in ranks[value]["candidates"]]
+            rows.append({"job": job, "hint": hint, "best": top, "value": low[0], "next": low[1] if len(low) > 1 else None, "why": ("/overall/", "Full ranking")})
+    if dec:
+        by_id = {m["id"]: m for m in dec["models"]}
+
+        def decider(mid):
+            m = by_id[mid]
+            return {"id": mid, "name": m["name"], "score": m["scores"]["decision_index"], "unit": "Decision Index", "cost": f"{dec_price_text(m)} per 1,000 decisions", "slug": None, "href": None}
+
+        picks = dec["picks"]
+        if picks.get("value") and picks["accuracy"].get("decision_index"):
+            rows.append({
+                "job": "Route and classify", "hint": "Pick one of the given options", "best": decider(picks["accuracy"]["decision_index"]),
+                "value": decider(picks["value"]), "next": None, "why": ("/decisions/", "All decision models"),
+            })
+    if subs_doc and subs_doc.get("subscriptions"):
+        plans = [
+            {"id": x["id"], "name": subscription_label(x), "score": None, "unit": "", "cost": f'{fmt_multiple(x.get("best_direct_multiple"))} its ${x.get("price_usd", 0):g} price in usage', "slug": None, "href": None}
+            for x in subs_doc["subscriptions"][:2]
+        ]
+        rows.append({
+            "job": "Pay a flat fee", "hint": f'{len(subs_doc["subscriptions"])} coding plans we track; not every vendor is covered', "best": None,
+            "value": plans[0], "next": plans[1] if len(plans) > 1 else None, "why": ("/subscriptions/", "All plans"),
+        })
+    return rows
+
+
+def job_pick(p):
+    name = f'<a href="{esc(p["href"])}">{esc(p["name"])}</a>' if p["href"] else esc(p["name"])
+    tape = ""
+    if p["score"] is not None:
+        tape = f'<span class="tape" style="--v:{p["score"]:.1f}" aria-hidden="true"></span><span class="pick-line"><b>{p["score"]:.1f}</b> {esc(p["unit"])}</span>'
+    slug = f'<span class="pick-line"><code>{esc(p["slug"])}</code></span>' if p["slug"] else ""
+    return f'<strong class="job-model">{name}</strong>{tape}<span class="pick-line">{esc(p["cost"])}</span>{slug}'
+
+
+def job_table(rows):
+    out = []
+    for x in rows:
+        value = x["value"]
+        if x["best"] and x["best"]["id"] == value["id"]:
+            cell = '<span class="pick-line">The same model. No cheaper one has an index of 70 or more.</span>'
+        else:
+            cell = job_pick(value)
+            if not x["best"] and x["next"]:
+                cell += f'<span class="pick-line">Next: {esc(x["next"]["name"])}, {esc(x["next"]["cost"])}</span>'
+        best = job_pick(x["best"]) if x["best"] else '<span class="pick-line">Chosen by price only</span>'
+        out.append(
+            f'<tr><th scope="row"><span class="job-name">{esc(x["job"])}</span><span class="job-hint">{esc(x["hint"])}</span>'
+            f'<a class="job-why" href="{x["why"][0]}">{esc(x["why"][1])}</a></th><td data-label="Best result">{best}</td><td data-label="Best for the money">{cell}</td></tr>'
+        )
+    return (
+        '<table class="jobs"><caption class="sr-only">Which model to use for each job</caption>'
+        '<thead><tr><th scope="col">Job</th><th scope="col">Best result</th><th scope="col">Best for the money</th></tr></thead>'
+        f'<tbody>{"".join(out)}</tbody></table>'
+    )
+
+
+def home_page(ctx, benches, roles, ov, subs_doc, dec):
+    base = ctx["base"]
+    version = ov["version"] or ctx["data_version"]
+    day = datetime.strptime(version[:10], "%Y-%m-%d")
+    month = day.strftime("%B %Y")
+    rows = job_rows(ctx, roles, dec, subs_doc)
+    first = rows[0]["best"] if rows else None
+    scored = sum(1 for m in ov["models"] if m["indexes"]["overall"]["score"] is not None)
+    scored_coding = sum(1 for m in ov["models"] if m["indexes"]["coding"]["score"] is not None)
+    leaders = sorted((m for m in ov["models"] if m["indexes"]["overall"]["score"] is not None), key=lambda m: -m["indexes"]["overall"]["score"])[:5]
+    absent = [m["model"] for m in leaders if m["indexes"]["coding"]["score"] is None]
+    missing = f", without {esc(', '.join(absent[:-1]) + ' and ' * (len(absent) > 1) + absent[-1])}, because too few coding results are public for them" if absent else ""
+    own = "".join(
+        f'<li><a href="/benchmarks/{esc(b["id"])}/">{esc(b["title"])}</a><span>{esc(clip_text(b["summary"], 190))}</span></li>' for b in benches
+    ) + "".join(
+        f'<li><a href="/studies/{esc(x["id"])}/">{esc(x["title"])}</a><span>{esc(clip_text(x["summary"], 190))}</span></li>' for x in ctx["studies"]
+    )
+    body = f"""
+<section class="mat">
+  <div class="wrap">
+    <h1>Which model should I use?</h1>
+    <p class="lead">Find your job in the table. Scores and prices are from {day.day} {month}.</p>
+    {job_table(rows)}
+    <p class="mat-note">Best for the money means the lowest cost with an index of 70 or more, or 50 or more for cheap steps. The overall index covers {scored} models. The coding index covers {scored_coding}{missing}.</p>
+    <p class="mat-note">Both indexes are average percentiles across public leaderboards and our own runs. They have no error interval, so treat a gap of a few points as a tie and test both models on your own work. <a href="/overall/#method">How the index is built</a></p>
+  </div>
+</section>
+<section class="wrap block" id="benchmarks" aria-labelledby="own-h">
+  <h2 id="own-h">What we measure ourselves</h2>
+  <p>Local code grades every answer, not another LLM. False alarms count against a model, and cost is what the provider billed where a bill exists.</p>
+  <ul class="own-list">{own}</ul>
+</section>
+<section class="wrap block" id="api" aria-labelledby="api-h">
+  <h2 id="api-h">Give the answer to your agent</h2>
+  <p>The first three jobs are also in one JSON file, with five candidates each. No key is needed.</p>
+  <div class="code-card">
+    <div class="code-head"><span>Best coding model right now</span><button type="button" class="copy" data-copy-from="snip-pick">Copy</button></div>
+<pre id="snip-pick" tabindex="0"><code>curl -s {esc(base)}{API}/presets/roles.json | jq -r '.rankings.coding.candidates[0].openrouter'</code></pre>
+  </div>
+  <p><a href="/data/">All endpoints, CSV files and the command-line client</a></p>
+</section>
+<section class="support wrap block" id="support" aria-labelledby="support-h">
   <h2 id="support-h">Support the benchmarks</h2>
   {render_donate(ctx["site"])}
 </section>"""
-    home_title = "Independent LLM benchmarks: deterministic checks, billed and estimated costs and open data"
-    home_desc = (
-        "Independent LLM benchmarks graded by deterministic local checks, with provider-billed or pinned-rate estimated costs, "
-        "Pareto frontiers and a machine-readable API. Browse every benchmark, its results and data."
+    title = f"Which LLM should I use? Best models by job, {month}"
+    desc = "Best LLM for coding, hard reasoning, cheap agent steps, classification and flat-fee plans, with scores and real prices."
+    if first:
+        desc = f"{first['name']} is the top pick for coding. " + desc
+    og = og_card(
+        "og/home.png", month, ["Which model", "should I use?"], "One pick per job, with the score and the price",
+        [(x["job"], clip_name((x["best"] or x["value"])["name"]), (x["best"] or x["value"])["cost"].replace(" in + 3M out", "")) for x in rows[:3]], ctx["host"],
     )
-    home_ld = {
-        "@context": "https://schema.org",
-        "@type": "CollectionPage",
-        "name": f'{ctx["site"]["title"]} benchmarks',
-        "description": home_desc,
-        "url": base + "/",
-        "mainEntity": {
-            "@type": "ItemList",
-            "numberOfItems": len(benches),
-            "itemListElement": [
-                {"@type": "ListItem", "position": i + 1, "name": b["title"], "url": f'{base}/benchmarks/{b["id"]}/'}
-                for i, b in enumerate(benches)
-            ],
+    site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": ctx["site"]["title"], "url": base + "/", "description": desc}
+    write_page(ctx, "/", title, desc, body, og, jsonld=[site_ld], lastmod=ctx["data_version"])
+
+
+OPENAPI_NOTES = {
+    "index": "Benchmarks, studies, frozen versions and all endpoints",
+    "overall": "Cross-benchmark index with scores, prices and Pareto frontiers",
+    "roles": "Which model to use per job: five candidates per ranking",
+    "decision_presets": "Which decision model to call for a task, need or price limit",
+    "subscriptions": "AI coding plans ranked by included usage",
+}
+
+
+def openapi_doc(ctx, endpoints):
+    """OpenAPI description of the static files, made from the endpoints listed in index.json."""
+    base = ctx["base"]
+    paths = {}
+    for name, url in sorted({"index": f"{base}{API}/index.json", **endpoints}.items()):
+        if not isinstance(url, str) or not url.startswith(base + API):
+            continue
+        path = url[len(base):]
+        kind = "text/csv" if path.endswith(".csv") else "text/plain" if path.endswith(".yml") else "application/json"
+        op = {
+            "operationId": name, "summary": OPENAPI_NOTES.get(name, name.replace("_", " ").capitalize()),
+            "responses": {"200": {"description": "OK", "content": {kind: {"schema": {"type": "object"} if kind == "application/json" else {"type": "string"}}}}},
+        }
+        params = re.findall(r"{(\w+)}", path)
+        if params:
+            op["parameters"] = [{"name": x, "in": "path", "required": True, "schema": {"type": "string"}} for x in params]
+            op["responses"]["404"] = {"description": "No such item"}
+        paths[path] = {"get": op}
+    return {
+        "openapi": "3.1.0",
+        "info": {
+            "title": f'{ctx["site"]["title"]} API', "version": str(SCHEMA),
+            "description": "Static LLM benchmark data. No key. Own data is CC BY 4.0; third-party scores keep the terms of their publishers.",
         },
+        "servers": [{"url": base}], "paths": paths,
     }
-    write_page(ctx, "/", home_title, home_desc, body, og, jsonld=[home_ld])
+
+
+def api_catalog(base):
+    return {"linkset": [{
+        "anchor": f"{base}{API}/",
+        "service-desc": [{"href": f"{base}{API}/openapi.json", "type": "application/json"}],
+        "service-doc": [{"href": f"{base}/data/", "type": "text/html"}, {"href": f"{base}/llms.txt", "type": "text/plain"}],
+    }]}
 
 
 def main():
@@ -5907,20 +6209,11 @@ def main():
         boc = {"$schema": "https://opencode.ai/config.json", **bpre["opencode"]}
         (bdir / "presets" / "opencode.json").write_text(json.dumps(boc, indent=2) + "\n")
 
-    css, js = asset("style.css"), asset("app.js")
+    font = asset("fonts/archivo.woff2")
+    css, js = asset("style.css", {"$font": font}), asset("app.js")
     asset("posthog-1.457.11.js")  # posthog-js slim build (MIT), imported by app.js on the production host
     host = base.split("://", 1)[-1]
     bench_stats_all = [bench_stats(b) for b in benches]
-    all_models = len({n for b in benches for n in bench_model_names(b)})
-    all_calls = sum(st["calls"] for st in bench_stats_all)
-    all_spend = sum(st["spend"] for st in bench_stats_all)
-    og_home = render_og(og_svg(
-        f'{len(benches)} BENCHMARK{"S" if len(benches) != 1 else ""}',
-        ["Independent LLM benchmarks", "checked locally"],
-        "Deterministic local checks, billed and estimated costs, open data",
-        [("Benchmarks", str(len(benches))), ("Models", str(all_models)), ("Graded calls", f"{all_calls:,}"), ("Spend", fmt_usd(all_spend))],
-        host,
-    ), "og/home.png")
     og_benches = {}
     for b, st in zip(benches, bench_stats_all):
         bbid = b["id"]
@@ -5936,32 +6229,34 @@ def main():
             lines = [b["title"], "results and data"]
             sub = "Deterministic local checks"
             stats_og = [("Models", str(st["models"])), ("Graded calls", f'{st["calls"]:,}'), ("Cases", str(st["cases"])), ("Cost", fmt_usd(st["spend"]))]
-        og_benches[bbid] = render_og(og_svg(
-            f'{bbid.upper()} / {b["date"]}', lines, sub, stats_og, host,
-        ), f"og/bench-{bbid}.png")
+        og_benches[bbid] = og_card(
+            f"og/bench-{bbid}.png",
+            f'{bbid}, {b["date"]}', lines, sub, stats_og, host,
+        )
     ctx = {
-        "bench": bench, "pairs": pairs, "catalog": cat, "base": base, "host": host, "sitemap": [], "og_home": og_home,
+        "bench": bench, "pairs": pairs, "catalog": cat, "benches": benches, "studies": studies, "base": base, "host": host, "sitemap": [], "data_version": max(x for x in (ov["version"], *(bench_day(b) for b in benches), (dec or {}).get("version"), (subs_doc or {}).get("generated_at", "")[:10]) if x),
         "site": site, "indexable": indexable_pairs(bench),
         "page_tpl": Template((SRC / "page.html").read_text()),
         "common": {
-            "title": esc(site["title"]), "url": esc(base), "css": css, "js": js, "year": datetime.now(timezone.utc).year,
-            "author": esc(site["author"]), "author_url": esc(site["author_url"]), "generated": esc(generated),
+            "title": esc(site["title"]), "url": esc(base), "css": css, "js": js, "font": font, "year": datetime.now(timezone.utc).year,
+            "author": esc(site["author"]), "author_url": esc(site["author_url"]), "generated": esc(generated), "built": f'<time datetime="{esc(generated)}">{generated[:10]}</time>',
             "source": esc(site["source"]),
         },
     }
-    ctx["studies"] = studies
     ctx["study_archives"] = study_archives
-    home_page(ctx, benches, payloads, ov, fit, subs_doc, dec, sum(len(v) for v in pairs.values()), archives, og_home)
+    home_page(ctx, benches, payloads.get("presets/roles.json"), ov, subs_doc, dec)
+    catalog_pages(ctx, benches, payloads, archives)
     for s in studies:
         ours = [sum(g["ours"][k] for g in s["gap"]["tasks"]) for k in (0, 1)]
         sol = [sum(g["public_sol"][k] for g in s["gap"]["tasks"]) for k in (0, 1)]
-        og_study = render_og(og_svg(
-            f'STUDY / {s["date"]}', ["Can orchestration lift", "a cheap model?"],
+        og_study = og_card(
+            f'og/study-{s["id"]}.png',
+            f'Study, {s["date"]}', ["Can orchestration lift", "a cheap model?"],
             f'{s["model"]["name"]} in six strategies on hard agent tasks',
             [("Graded attempts", str(len(s["attempts"]))), ("DeepSeek, 5 tasks", f"{ours[0]}/{ours[1]}"),
              ("Sol, leaderboard", f"{sol[0]}/{sol[1]}"), ("Spent", fmt_usd(s["spend_total_usd"]))],
             host,
-        ), f'og/study-{s["id"]}.png')
+        )
         study_page(ctx, s, og_study, study_archives[s["id"]])
     for b in benches:
         bench_page(ctx, b, bench_payloads[b["id"]], pairs_by_bench[b["id"]], archives[b["id"]], og_benches.get(b["id"]))
@@ -5982,13 +6277,18 @@ def main():
     changelog_page(ctx, changes)
     not_found_page(ctx)
     (OUT / "feed.xml").write_text(rss(ctx, changes, site))
-    (OUT / "sitemap.xml").write_text(sitemap(ctx, generated[:10]))
+    (OUT / "sitemap.xml").write_text(sitemap(ctx))
+    (OUT / "api" / "v1" / "openapi.json").write_text(json.dumps(openapi_doc(ctx, idx["endpoints"]), indent=2) + "\n")
+    (OUT / ".well-known").mkdir()
+    (OUT / ".well-known" / "api-catalog").write_text(json.dumps(api_catalog(base), indent=2) + "\n")
+    for icon in ("favicon.svg", "favicon.ico", "apple-touch-icon.png"):
+        shutil.copyfile(SRC / "icons" / icon, OUT / icon)
     for name in ("_headers", "robots.txt", "llms.txt"):
         src = SRC / name
         if src.exists():
             text = src.read_text().replace("$url", base)
             (OUT / name).write_text(text)
-    print(f"built {OUT} ({len(payloads)} api files, {len(ctx['sitemap'])} pages, og={'yes' if og_home else 'no'}, segno={'yes' if segno else 'no'})")
+    print(f"built {OUT} ({len(payloads)} api files, {len(ctx['sitemap'])} pages, og={'yes' if RSVG else 'no'}, segno={'yes' if segno else 'no'})")
 
 
 if __name__ == "__main__":
