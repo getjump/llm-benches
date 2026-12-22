@@ -3608,16 +3608,49 @@ def times(value):
     return f"{value:.0f}x" if value >= 10 else f"{value:.1f}".removesuffix(".0") + "x"
 
 
+def with_model_limits(subs_doc, plans_doc):
+    """Command Code publishes a pool, but each model has its own limit and a lowest plan that includes it."""
+    limits = (plans_doc or {}).get("commandcode")
+    if not subs_doc or not limits:
+        return subs_doc
+    order = {"go": 0, "goat": 1, "pro": 2, "max": 3}
+    subs = []
+    for s in subs_doc.get("subscriptions", []):
+        key = s["id"].removeprefix("commandcode-")
+        if key not in ("go", "goat", "pro", "max10", "max20"):
+            subs.append(s)
+            continue
+        rank = order["max" if key.startswith("max") else key]
+        models = []
+        for m in s["models"]:
+            limit = limits["models"].get(m["name"])
+            if not limit or order[limit["from"]] > rank:
+                continue
+            pool = s["included"]["monthly_credit_usd"]
+            usd = limit[key] if key in limit else limits["premium_limit_usd"][key] if limit["premium"] else pool
+            multiple = usd / s["price_usd"]
+            models.append({
+                **m, "monthly_allowance_usd": usd, "list_multiple": multiple,
+                "direct_multiple": round(m["direct_multiple"] / m["list_multiple"] * multiple, 2),
+            })
+        if not models:
+            raise SystemExit(f"plans.json: no model of {s['id']} has a limit")
+        direct = [m["direct_multiple"] for m in models]
+        subs.append({
+            **s, "models": models, "list_multiple": max(m["list_multiple"] for m in models),
+            "best_direct_multiple": max(direct), "median_direct_multiple": round(statistics.median(direct), 2),
+        })
+    return {**subs_doc, "subscriptions": subs}
+
+
 def plan_rows(subs_doc, plans_doc, ov):
     """All plans on one scale: monthly usage at list prices divided by the price.
 
     When the limit depends on the model, the strongest coding model of the plan sets the number.
     """
-    coding = {
-        m["canonical"]: m["indexes"]["coding"]["score"]
-        for m in ov["models"]
-        if m.get("canonical") and m["indexes"]["coding"]["score"] is not None
-    }
+    key = lambda m: re.sub(r"-\d{4}$", "", (m.get("canonical") or "").split("/")[-1]).replace(".", "-")
+    coding = {key(m): m["indexes"]["coding"]["score"] for m in ov["models"] if m.get("canonical") and m["indexes"]["coding"]["score"] is not None}
+    score = lambda m: coding.get(key(m), -1)
     rows = []
     for p in (plans_doc or {}).get("plans", []):
         rows.append({**p, "multiple": round(p["monthly_usage_usd"] / p["price_usd"], 2)})
@@ -3625,8 +3658,8 @@ def plan_rows(subs_doc, plans_doc, ov):
         models = [m for m in s.get("models") or [] if m.get("list_multiple") and not m["model"].endswith("-fast")]
         if not models:
             continue
-        best = max(models, key=lambda m: (coding.get(m.get("canonical"), -1), m["list_multiple"]))
-        most = max(models, key=lambda m: m["list_multiple"])
+        best = max(models, key=lambda m: (score(m), m["list_multiple"]))
+        most = max(models, key=lambda m: (m["list_multiple"], score(m)))
         value = best["list_multiple"]
         row = {
             "id": s["id"], "label": subscription_label(s), "vendor": s.get("provider_label") or s["provider"],
@@ -3691,12 +3724,17 @@ def plan_advice(rows):
         out.append(("You want Claude", f'Claude Pro for $20. A full month of it is worth about {money("claude-pro")} at API prices. Claude Max and Ultra give more usage, but not more for each dollar. Take them if you keep running into the limits of Pro.'))
     if {"chatgpt-plus", "chatgpt-pro-100"} <= set(by):
         out.append(("You want GPT models", f'ChatGPT Plus for $20 gives about {money("chatgpt-plus")} of usage. If you use Codex every day, Pro for $100 gives {times(by["chatgpt-pro-100"]["multiple"])} its price, and Plus gives {times(by["chatgpt-plus"]["multiple"])}.'))
-    if "commandcode-goat" in by:
-        out.append(("You want models of several vendors", f'Command Code GOAT for $10. It includes Claude, GPT and Gemini models and gives {money("commandcode-goat")} of usage at their API prices.'))
+    goat = by.get("commandcode-goat")
+    if goat and goat.get("highest_model") and "commandcode-max10" in by:
+        out.append(("You want models of several vendors", f'Command Code GOAT for $10. The limit depends on the model: {times(goat["highest_multiple"])} the price with {goat["highest_model"]}, {times(goat["multiple"])} with {goat["strongest_model"]}. Claude Opus needs the Max plan for $100, which gives {times(by["commandcode-max10"]["multiple"])} its price with the best models.'))
     go = by.get("opencode-go-go")
     if go and go.get("highest_model"):
         out.append(("Open models are enough for you", f'OpenCode Go for $10. The limit depends on the model: {times(go["highest_multiple"])} the price with {go["highest_model"]}, {times(go["multiple"])} with {go["strongest_model"]}. See <a href="/subscriptions/opencode-go/">the limit of each model</a>.'))
-    low = [r["label"] for r in rows if r["multiple"] <= 2]
+    big = sorted(rows, key=lambda r: -r["monthly_usage_usd"])
+    big = [r for i, r in enumerate(big) if r["vendor"] not in {x["vendor"] for x in big[:i]}][:3]
+    out.append(("You need as much usage as possible", "The largest plans of three vendors: " + ", ".join(
+        f'{esc(r["label"])} for ${r["price_usd"]:g} gives about ${r["monthly_usage_usd"]:,.0f}' for r in big) + "."))
+    low = [r["label"] for r in rows if max(r["multiple"], r.get("highest_multiple", 0)) <= 2]
     if low:
         out.append(("You already pay for one of these", f'{", ".join(esc(x) for x in low[:-1])} and {esc(low[-1])} give at most twice their price. They make sense if you like the tool. To get a lot of usage, choose another plan.'))
     return "".join(f"<div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in out)
@@ -3788,8 +3826,8 @@ def subscriptions_page(ctx, subs_doc, plans_doc, rows):
 </section>
 <section class="wrap block" id="method" aria-labelledby="method-h">
   <h2 id="method-h">How we count</h2>
-  <p>Usage is counted at the prices for which the vendor or the plan sells the same models through an API. A month is 52/12 weeks. For OpenCode Go and Command Code we take the published limit for one model and assume that you use only this model. For Z.ai we convert its credits into tokens at normal hours. For GitHub Copilot one credit is $0.01.</p>
-  <p class="fine">Sources: Wokey measurements for <a href="https://wokey.ai/claude-usage-limits" rel="noopener">Claude</a> and <a href="https://wokey.ai/codex-usage-limits" rel="noopener">Codex</a>, prices of <a href="https://claude.com/pricing" rel="noopener">Claude</a>, <a href="https://learn.chatgpt.com/docs/pricing" rel="noopener">ChatGPT</a>, <a href="https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-individuals" rel="noopener">GitHub Copilot</a>, <a href="https://opencode.ai/go" rel="noopener">OpenCode Go</a>, <a href="https://commandcode.ai/docs/resources/pricing-limits" rel="noopener">Command Code</a> and <a href="https://z.ai/subscribe" rel="noopener">Z.ai</a>. Claude, ChatGPT and Copilot were checked on {esc((plans_doc or {}).get("checked") or day)}, the others on {esc((subs_doc.get("generated_at") or "")[:10])}. This site is not connected with any of these companies.</p>
+  <p>Usage is counted at the prices for which the vendor or the plan sells the same models through an API. A month is 52/12 weeks. For OpenCode Go and Command Code we take the published limit for one model and assume that you use only this model. We count only the models that the plan includes. For Z.ai we convert its credits into tokens at normal hours. For GitHub Copilot one credit is $0.01.</p>
+  <p class="fine">Sources: Wokey measurements for <a href="https://wokey.ai/claude-usage-limits" rel="noopener">Claude</a> and <a href="https://wokey.ai/codex-usage-limits" rel="noopener">Codex</a>, prices of <a href="https://claude.com/pricing" rel="noopener">Claude</a>, <a href="https://learn.chatgpt.com/docs/pricing" rel="noopener">ChatGPT</a>, <a href="https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-individuals" rel="noopener">GitHub Copilot</a>, <a href="https://opencode.ai/go" rel="noopener">OpenCode Go</a>, <a href="https://commandcode.ai/docs/resources/pricing-limits" rel="noopener">Command Code</a> and <a href="https://z.ai/subscribe" rel="noopener">Z.ai</a>. Claude, ChatGPT, Copilot and the model limits of Command Code were checked on {esc((plans_doc or {}).get("checked") or day)}, the others on {esc((subs_doc.get("generated_at") or "")[:10])}. This site is not connected with any of these companies.</p>
 </section>"""
     ds = dataset_ld(
         ctx,
@@ -6355,6 +6393,7 @@ def main():
     subs_doc = json.loads(subscriptions_path.read_text()) if subscriptions_path.exists() else None
     plans_path = DATA / "plans.json"
     plans_doc = json.loads(plans_path.read_text()) if plans_path.exists() else None
+    subs_doc = with_model_limits(subs_doc, plans_doc)
     plans = plan_rows(subs_doc, plans_doc, ov)
     if providers_doc:
         payloads["providers.json"] = providers_doc

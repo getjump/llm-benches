@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-command-code-limits",
+      "date": "2026-12-22",
+      "title": "Correction: Command Code limits",
+      "body": "The first version of the new plan table gave Command Code Go and GOAT 10x for every model. That was wrong. The limit depends on the model, and the best models need a higher plan. The table now uses the limit of each model and only the models that the plan includes.",
+      "url": "/subscriptions/"
+    },
+    {
       "id": "2026-12-22-coding-plans",
       "date": "2026-12-22",
       "title": "Claude, ChatGPT and Copilot in the plan comparison",
