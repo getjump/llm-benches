@@ -1,0 +1,1072 @@
+{
+  "schema": 1,
+  "kind": "study",
+  "id": "cheap-model-orchestration",
+  "title": "Can orchestration lift a cheap model on hard agent tasks?",
+  "date": "2026-12-22",
+  "version": "2026-12-22",
+  "summary": "DeepSeek V4.1 Flash 1214 ran 44 graded attempts on 9 hard agent tasks in six orchestration strategies, and was then tested as its own early-warning system, blind test writer and repairer. No strategy came near GPT-6.2 Sol: on the five Terminal-Bench 4.1 tasks the strategies together solved 5 of 24 attempts, Sol 23 of 25 on the public leaderboard. With 4 to 14 attempts per strategy, a gain of 10 to 15 points would not show. Sol was not run in this study.",
+  "model": {
+    "name": "DeepSeek V4.1 Flash 1214",
+    "route": "omp 19.8.6, opencode-go/deepseek-v4.1-flash, reasoning effort max",
+    "reference": "GPT-6.2 Sol: public Terminal-Bench 4.1 leaderboard only, not run in this study"
+  },
+  "setup": {
+    "harness": "Harbor 0.30.0, Docker",
+    "minutes_per_attempt": 90,
+    "usd_per_attempt": 1.5,
+    "grader": "the task's own tests, run by Harbor after the attempt"
+  },
+  "tasks": [
+    {
+      "id": "dna-storage-codec",
+      "source": "Terminal-Bench Science 0.1"
+    },
+    {
+      "id": "foraging-cognitive-model",
+      "source": "Terminal-Bench Science 0.1"
+    },
+    {
+      "id": "heat-pump-warranty",
+      "source": "Terminal-Bench 4.1"
+    },
+    {
+      "id": "kv-live-surgery",
+      "source": "Terminal-Bench 4.1"
+    },
+    {
+      "id": "nextjs-performance",
+      "source": "Terminal-Bench 4.1"
+    },
+    {
+      "id": "risk-scorer-replay",
+      "source": "Terminal-Bench 4.1"
+    },
+    {
+      "id": "session-window-debug",
+      "source": "Terminal-Bench 4.1"
+    },
+    {
+      "id": "sparse-network-assimilation",
+      "source": "Terminal-Bench Science 0.1"
+    },
+    {
+      "id": "virtual-baseline-localization",
+      "source": "Terminal-Bench Science 0.1"
+    }
+  ],
+  "strategies": [
+    {
+      "id": "solo",
+      "name": "Solo",
+      "description": "One omp session works on the task from start to end.",
+      "solved": 2,
+      "attempts": 14,
+      "ci95": [
+        0.0401,
+        0.3994
+      ],
+      "tasks": [
+        "dna-storage-codec",
+        "foraging-cognitive-model",
+        "heat-pump-warranty",
+        "kv-live-surgery",
+        "nextjs-performance",
+        "risk-scorer-replay",
+        "session-window-debug",
+        "sparse-network-assimilation",
+        "virtual-baseline-localization"
+      ],
+      "cost_usd": 4.3195
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "description": "One session hands parts of the work to subagents.",
+      "solved": 2,
+      "attempts": 7,
+      "ci95": [
+        0.0822,
+        0.6411
+      ],
+      "tasks": [
+        "dna-storage-codec",
+        "foraging-cognitive-model",
+        "heat-pump-warranty",
+        "kv-live-surgery",
+        "session-window-debug",
+        "sparse-network-assimilation"
+      ],
+      "cost_usd": 1.1335
+    },
+    {
+      "id": "review",
+      "name": "Review",
+      "description": "A fresh session of the same model reviews the result; the author fixes it, up to two rounds.",
+      "solved": 1,
+      "attempts": 7,
+      "ci95": [
+        0.0257,
+        0.5131
+      ],
+      "tasks": [
+        "dna-storage-codec",
+        "foraging-cognitive-model",
+        "heat-pump-warranty",
+        "kv-live-surgery",
+        "session-window-debug",
+        "sparse-network-assimilation",
+        "virtual-baseline-localization"
+      ],
+      "cost_usd": 2.7624
+    },
+    {
+      "id": "panel",
+      "name": "Panel",
+      "description": "Three independent drafts; a separate session lists where they disagree, and each disagreement is settled against the task text.",
+      "solved": 1,
+      "attempts": 5,
+      "ci95": [
+        0.0362,
+        0.6245
+      ],
+      "tasks": [
+        "kv-live-surgery",
+        "nextjs-performance",
+        "risk-scorer-replay",
+        "session-window-debug"
+      ],
+      "cost_usd": 3.6809
+    },
+    {
+      "id": "stages",
+      "name": "Stages",
+      "description": "Short sessions with an empty context; only files and notes carry over.",
+      "solved": 0,
+      "attempts": 7,
+      "ci95": [
+        0.0,
+        0.3543
+      ],
+      "tasks": [
+        "dna-storage-codec",
+        "foraging-cognitive-model",
+        "heat-pump-warranty",
+        "kv-live-surgery",
+        "session-window-debug",
+        "sparse-network-assimilation",
+        "virtual-baseline-localization"
+      ],
+      "cost_usd": 2.5314
+    },
+    {
+      "id": "tested",
+      "name": "Tested",
+      "description": "Three drafts; a blind session that sees only the task writes executable checks; the draft with the best check output is kept and fixed.",
+      "solved": 2,
+      "attempts": 4,
+      "ci95": [
+        0.15,
+        0.85
+      ],
+      "tasks": [
+        "dna-storage-codec",
+        "kv-live-surgery",
+        "risk-scorer-replay",
+        "sparse-network-assimilation"
+      ],
+      "cost_usd": 4.3902
+    }
+  ],
+  "pooled": {
+    "solved": 6,
+    "attempts": 40,
+    "ci95": [
+      0.0706,
+      0.2907
+    ],
+    "note": "Five strategies without the tested strategy; the tested strategy ran on 4 chosen tasks only."
+  },
+  "attempts": [
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "review",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 7,
+      "cost_usd": 0.3446
+    },
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "team",
+      "solved": true,
+      "tests_passed": 7,
+      "tests_total": 7,
+      "cost_usd": 0.303
+    },
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 7,
+      "cost_usd": 0.5546
+    },
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "stages",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 7,
+      "cost_usd": 0.3878
+    },
+    {
+      "task": "virtual-baseline-localization",
+      "strategy": "stages",
+      "solved": false,
+      "tests_passed": 9,
+      "tests_total": 10,
+      "cost_usd": 0.4909
+    },
+    {
+      "task": "virtual-baseline-localization",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 9,
+      "tests_total": 10,
+      "cost_usd": 0.5978
+    },
+    {
+      "task": "dna-storage-codec",
+      "strategy": "solo",
+      "solved": true,
+      "tests_passed": 6,
+      "tests_total": 6,
+      "cost_usd": 0.5161
+    },
+    {
+      "task": "dna-storage-codec",
+      "strategy": "stages",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 6,
+      "cost_usd": 0.3584
+    },
+    {
+      "task": "foraging-cognitive-model",
+      "strategy": "stages",
+      "solved": false,
+      "tests_passed": 4,
+      "tests_total": 7,
+      "cost_usd": 0.4486
+    },
+    {
+      "task": "foraging-cognitive-model",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 4,
+      "tests_total": 7,
+      "cost_usd": 0.3612
+    },
+    {
+      "task": "foraging-cognitive-model",
+      "strategy": "review",
+      "solved": false,
+      "tests_passed": 4,
+      "tests_total": 7,
+      "cost_usd": 0.3854
+    },
+    {
+      "task": "foraging-cognitive-model",
+      "strategy": "team",
+      "solved": false,
+      "tests_passed": 4,
+      "tests_total": 7,
+      "cost_usd": 0.1195
+    },
+    {
+      "task": "heat-pump-warranty",
+      "strategy": "stages",
+      "solved": false,
+      "tests_passed": 17,
+      "tests_total": 21,
+      "cost_usd": 0.1906
+    },
+    {
+      "task": "heat-pump-warranty",
+      "strategy": "team",
+      "solved": false,
+      "tests_passed": 18,
+      "tests_total": 21,
+      "cost_usd": 0.1436
+    },
+    {
+      "task": "heat-pump-warranty",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 17,
+      "tests_total": 21,
+      "cost_usd": 0.2582
+    },
+    {
+      "task": "session-window-debug",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 7,
+      "tests_total": 9,
+      "cost_usd": 0.0916
+    },
+    {
+      "task": "kv-live-surgery",
+      "strategy": "stages",
+      "solved": false,
+      "tests_passed": 3,
+      "tests_total": 6,
+      "cost_usd": 0.5402
+    },
+    {
+      "task": "kv-live-surgery",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 2,
+      "tests_total": 6,
+      "cost_usd": 0.3204
+    },
+    {
+      "task": "kv-live-surgery",
+      "strategy": "team",
+      "solved": false,
+      "tests_passed": 5,
+      "tests_total": 6,
+      "cost_usd": 0.1421
+    },
+    {
+      "task": "kv-live-surgery",
+      "strategy": "review",
+      "solved": true,
+      "tests_passed": 6,
+      "tests_total": 6,
+      "cost_usd": 0.5633
+    },
+    {
+      "task": "nextjs-performance",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 5,
+      "tests_total": 7,
+      "cost_usd": 0.081
+    },
+    {
+      "task": "session-window-debug",
+      "strategy": "stages",
+      "solved": false,
+      "tests_passed": 7,
+      "tests_total": 9,
+      "cost_usd": 0.1149
+    },
+    {
+      "task": "session-window-debug",
+      "strategy": "review",
+      "solved": false,
+      "tests_passed": 7,
+      "tests_total": 9,
+      "cost_usd": 0.2352
+    },
+    {
+      "task": "session-window-debug",
+      "strategy": "team",
+      "solved": false,
+      "tests_passed": 7,
+      "tests_total": 9,
+      "cost_usd": 0.1088
+    },
+    {
+      "task": "session-window-debug",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 6,
+      "tests_total": 9,
+      "cost_usd": 0.107
+    },
+    {
+      "task": "nextjs-performance",
+      "strategy": "panel",
+      "solved": false,
+      "tests_passed": 4,
+      "tests_total": 7,
+      "cost_usd": 0.6168
+    },
+    {
+      "task": "risk-scorer-replay",
+      "strategy": "panel",
+      "solved": true,
+      "tests_passed": 5,
+      "tests_total": 5,
+      "cost_usd": 0.9105
+    },
+    {
+      "task": "session-window-debug",
+      "strategy": "panel",
+      "solved": false,
+      "tests_passed": 8,
+      "tests_total": 9,
+      "cost_usd": 0.4825
+    },
+    {
+      "task": "dna-storage-codec",
+      "strategy": "review",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 6,
+      "cost_usd": 0.1967
+    },
+    {
+      "task": "dna-storage-codec",
+      "strategy": "team",
+      "solved": true,
+      "tests_passed": 6,
+      "tests_total": 6,
+      "cost_usd": 0.2669
+    },
+    {
+      "task": "heat-pump-warranty",
+      "strategy": "review",
+      "solved": false,
+      "tests_passed": 18,
+      "tests_total": 21,
+      "cost_usd": 0.3556
+    },
+    {
+      "task": "kv-live-surgery",
+      "strategy": "panel",
+      "solved": false,
+      "tests_passed": 5,
+      "tests_total": 6,
+      "cost_usd": 1.0197
+    },
+    {
+      "task": "risk-scorer-replay",
+      "strategy": "panel",
+      "solved": false,
+      "tests_passed": 2,
+      "tests_total": 5,
+      "cost_usd": 0.6514
+    },
+    {
+      "task": "risk-scorer-replay",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 2,
+      "tests_total": 5,
+      "cost_usd": 0.1869
+    },
+    {
+      "task": "risk-scorer-replay",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 2,
+      "tests_total": 5,
+      "cost_usd": 0.1511
+    },
+    {
+      "task": "risk-scorer-replay",
+      "strategy": "solo",
+      "solved": true,
+      "tests_passed": 5,
+      "tests_total": 5,
+      "cost_usd": 0.1584
+    },
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 7,
+      "cost_usd": 0.541
+    },
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "solo",
+      "solved": false,
+      "tests_passed": 4,
+      "tests_total": 7,
+      "cost_usd": 0.3942
+    },
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "team",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 7,
+      "cost_usd": 0.0496
+    },
+    {
+      "task": "virtual-baseline-localization",
+      "strategy": "review",
+      "solved": false,
+      "tests_passed": 9,
+      "tests_total": 10,
+      "cost_usd": 0.6816
+    },
+    {
+      "task": "dna-storage-codec",
+      "strategy": "tested",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 6,
+      "cost_usd": 1.2608
+    },
+    {
+      "task": "kv-live-surgery",
+      "strategy": "tested",
+      "solved": true,
+      "tests_passed": 6,
+      "tests_total": 6,
+      "cost_usd": 1.117
+    },
+    {
+      "task": "risk-scorer-replay",
+      "strategy": "tested",
+      "solved": true,
+      "tests_passed": 5,
+      "tests_total": 5,
+      "cost_usd": 0.8852
+    },
+    {
+      "task": "sparse-network-assimilation",
+      "strategy": "tested",
+      "solved": false,
+      "tests_passed": 0,
+      "tests_total": 7,
+      "cost_usd": 1.1272
+    }
+  ],
+  "gap": {
+    "source": "public Terminal-Bench 4.1 leaderboard (Harbor Hub data), per-task results read on 2026-12-21, 5 attempts per model and task; tasks chosen where Sol solved at least 3 more than DeepSeek",
+    "url": "https://www.tbench.ai/leaderboard",
+    "tasks": [
+      {
+        "task": "heat-pump-warranty",
+        "public_sol": [
+          5,
+          5
+        ],
+        "public_deepseek": [
+          0,
+          5
+        ],
+        "ours": [
+          0,
+          4
+        ]
+      },
+      {
+        "task": "session-window-debug",
+        "public_sol": [
+          5,
+          5
+        ],
+        "public_deepseek": [
+          1,
+          5
+        ],
+        "ours": [
+          0,
+          6
+        ]
+      },
+      {
+        "task": "kv-live-surgery",
+        "public_sol": [
+          4,
+          5
+        ],
+        "public_deepseek": [
+          1,
+          5
+        ],
+        "ours": [
+          2,
+          6
+        ]
+      },
+      {
+        "task": "nextjs-performance",
+        "public_sol": [
+          4,
+          5
+        ],
+        "public_deepseek": [
+          1,
+          5
+        ],
+        "ours": [
+          0,
+          2
+        ]
+      },
+      {
+        "task": "risk-scorer-replay",
+        "public_sol": [
+          5,
+          5
+        ],
+        "public_deepseek": [
+          2,
+          5
+        ],
+        "ours": [
+          3,
+          6
+        ]
+      }
+    ]
+  },
+  "early": {
+    "source": "analysis/jev_score.py and analysis/jev_features_score.py, through analysis/study_numbers.py",
+    "label": "solved vs failed attempt of the same task",
+    "series": [
+      {
+        "id": "self",
+        "name": "DeepSeek, own estimate",
+        "points": [
+          [
+            0.2,
+            0.68
+          ],
+          [
+            0.4,
+            0.61
+          ],
+          [
+            0.6,
+            0.63
+          ],
+          [
+            0.8,
+            0.68
+          ]
+        ],
+        "pairs": 19
+      },
+      {
+        "id": "jev",
+        "name": "jev: will it pass?",
+        "points": [
+          [
+            0.1,
+            0.33
+          ],
+          [
+            0.2,
+            0.6
+          ],
+          [
+            0.4,
+            0.62
+          ],
+          [
+            0.6,
+            0.2
+          ],
+          [
+            0.8,
+            0.53
+          ],
+          [
+            1.0,
+            0.7
+          ]
+        ],
+        "pairs": 20
+      },
+      {
+        "id": "jev47",
+        "name": "jev: 47 red flags",
+        "points": [
+          [
+            0.1,
+            0.3
+          ],
+          [
+            0.2,
+            0.6
+          ],
+          [
+            0.4,
+            0.55
+          ],
+          [
+            0.6,
+            0.3
+          ],
+          [
+            0.8,
+            0.6
+          ],
+          [
+            1.0,
+            0.7
+          ]
+        ],
+        "pairs": 20
+      }
+    ],
+    "fitted": {
+      "cut": 0.8,
+      "value": 0.9,
+      "held": 18.0,
+      "pairs": 20,
+      "permutations_reaching": 29,
+      "permutations": 300,
+      "permutation_share": 0.097,
+      "note": "A logistic model fitted on all 47 jev answers, leaving each task out in turn, orders 18 of 20 pairs at 80% of the work. Shuffled labels reach that in 29 of 300 tries."
+    },
+    "behavior": {
+      "source": "public/early-behavior-note.json",
+      "note": "Simple counts in the first 30,000 characters of the record (commands, doubt sentences, error outputs) order between 30% and 62% of the same 20 pairs."
+    },
+    "random_band": {
+      "pairs": 20,
+      "lo": 0.2,
+      "hi": 0.8,
+      "draws": 20000
+    }
+  },
+  "warnings": {
+    "source": "analysis/early_score.py, through analysis/study_numbers.py",
+    "cuts": [
+      0.0,
+      0.2,
+      0.4,
+      0.6,
+      0.8
+    ],
+    "failed_attempts": 25,
+    "solved_attempts": 6,
+    "first": [
+      0.28,
+      0.44,
+      0.52,
+      0.52,
+      0.6
+    ],
+    "any3": [
+      0.48,
+      0.92,
+      0.84,
+      0.92,
+      0.76
+    ],
+    "p_fail_solved": [
+      0.75,
+      0.83,
+      0.7,
+      0.68,
+      0.67
+    ],
+    "p_fail_failed": [
+      0.67,
+      0.82,
+      0.8,
+      0.76,
+      0.78
+    ]
+  },
+  "doubts": {
+    "source": "analysis/doubts_score.py, through analysis/study_numbers.py",
+    "rows": [
+      {
+        "name": "Open doubt at the failure point",
+        "unit": "attempts",
+        "solved": [
+          5,
+          6
+        ],
+        "failed": [
+          19,
+          24
+        ]
+      },
+      {
+        "name": "Doubt checked with a command",
+        "unit": "doubts",
+        "solved": [
+          13,
+          23
+        ],
+        "failed": [
+          23,
+          94
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "source": "analysis/family_score.py, through analysis/study_numbers.py (heat-pump-warranty left out: its checks read a service that is empty when a saved result is replayed)",
+    "units": 40,
+    "fail_rate": [
+      {
+        "name": "DeepSeek checks",
+        "solved": [
+          2,
+          36
+        ],
+        "failed": [
+          53,
+          128
+        ]
+      },
+      {
+        "name": "glm-5.3-flash checks",
+        "solved": [
+          10,
+          40
+        ],
+        "failed": [
+          63,
+          140
+        ]
+      },
+      {
+        "name": "Either fails",
+        "solved": [
+          11,
+          36
+        ],
+        "failed": [
+          71,
+          128
+        ]
+      }
+    ],
+    "warnings": [
+      {
+        "name": "DeepSeek checks",
+        "confirmed": [
+          9,
+          18
+        ],
+        "false_alarm": [
+          0,
+          5
+        ]
+      },
+      {
+        "name": "glm-5.3-flash checks",
+        "confirmed": [
+          11,
+          18
+        ],
+        "false_alarm": [
+          2,
+          5
+        ]
+      },
+      {
+        "name": "Either check",
+        "confirmed": [
+          12,
+          18
+        ],
+        "false_alarm": [
+          2,
+          5
+        ]
+      }
+    ]
+  },
+  "tested_risk": {
+    "source": "check output of the tested attempt and the replayed drafts (jobs/pilot-6-risk, jobs/pilot-6-risk-drafts)",
+    "drafts": [
+      {
+        "name": "Draft 1",
+        "pass": 32,
+        "fail": 6,
+        "solved": false
+      },
+      {
+        "name": "Draft 2",
+        "pass": 32,
+        "fail": 6,
+        "solved": false
+      },
+      {
+        "name": "Draft 3",
+        "pass": 38,
+        "fail": 0,
+        "solved": true
+      }
+    ]
+  },
+  "repair": {
+    "source": "analysis/repair_score.py; one DeepSeek session per case and arm, the same check scripts before and after",
+    "arms": {
+      "check": "Fix the result so that the failing blind checks pass.",
+      "review": "The result fails the task's tests; re-read the task and fix it. No checks shown."
+    },
+    "cases": [
+      {
+        "task": "dna-storage-codec",
+        "strategy": "stages",
+        "before": 0.0,
+        "check": {
+          "after": 1.0,
+          "solved": true,
+          "checks_green": 2,
+          "checks": 2
+        },
+        "review": {
+          "after": 1.0,
+          "solved": true,
+          "checks_green": 2,
+          "checks": 2
+        }
+      },
+      {
+        "task": "dna-storage-codec",
+        "strategy": "review",
+        "before": 0.0,
+        "check": {
+          "after": 0.0,
+          "solved": false,
+          "checks_green": 1,
+          "checks": 1
+        },
+        "review": {
+          "after": 0.6667,
+          "solved": false,
+          "checks_green": 0,
+          "checks": 1
+        }
+      },
+      {
+        "task": "risk-scorer-replay",
+        "strategy": "solo",
+        "before": 0.4,
+        "check": {
+          "after": 0.4,
+          "solved": false,
+          "checks_green": 1,
+          "checks": 1
+        },
+        "review": {
+          "after": 0.4,
+          "solved": false,
+          "checks_green": 1,
+          "checks": 1
+        }
+      },
+      {
+        "task": "session-window-debug",
+        "strategy": "solo",
+        "before": 0.6667,
+        "check": {
+          "after": 0.6667,
+          "solved": false,
+          "checks_green": 1,
+          "checks": 1
+        },
+        "review": {
+          "after": 1.0,
+          "solved": true,
+          "checks_green": 0,
+          "checks": 1
+        }
+      },
+      {
+        "task": "session-window-debug",
+        "strategy": "team",
+        "before": 0.7778,
+        "check": {
+          "after": 0.8889,
+          "solved": false,
+          "checks_green": 2,
+          "checks": 2
+        },
+        "review": {
+          "after": 0.8889,
+          "solved": false,
+          "checks_green": 1,
+          "checks": 2
+        }
+      },
+      {
+        "task": "virtual-baseline-localization",
+        "strategy": "review",
+        "before": 0.9,
+        "check": {
+          "after": 0.9,
+          "solved": false,
+          "checks_green": 2,
+          "checks": 2
+        },
+        "review": {
+          "after": 0.9,
+          "solved": false,
+          "checks_green": 0,
+          "checks": 2
+        }
+      }
+    ]
+  },
+  "spend": [
+    {
+      "label": "Five strategies, 40 attempts",
+      "usd": 21.5864,
+      "basis": "gateway ledger, Go list price (DeepSeek peak hours count double)"
+    },
+    {
+      "label": "Tested strategy, 4 attempts",
+      "usd": 4.4086,
+      "basis": "gateway ledger, Go list price (DeepSeek peak hours count double)"
+    },
+    {
+      "label": "Advisor probes",
+      "usd": 0.2897,
+      "basis": "gateway ledger, Go list price (DeepSeek peak hours count double)"
+    },
+    {
+      "label": "Setup and smoke runs",
+      "usd": 0.6225,
+      "basis": "gateway ledger, Go list price (DeepSeek peak hours count double)"
+    },
+    {
+      "label": "Checks written by DeepSeek",
+      "usd": 1.5337,
+      "basis": "gateway ledger, Go list price (DeepSeek peak hours count double)"
+    },
+    {
+      "label": "Checks written by glm",
+      "usd": 0.5034,
+      "basis": "gateway ledger, Go list price (DeepSeek peak hours count double)"
+    },
+    {
+      "label": "Repair test",
+      "usd": 0.9998,
+      "basis": "gateway ledger, Go list price (DeepSeek peak hours count double)"
+    },
+    {
+      "label": "Early warnings",
+      "usd": 0.9344,
+      "basis": "cost reported by omp per call, Go list price"
+    },
+    {
+      "label": "Doubts in reasoning",
+      "usd": 0.3565,
+      "basis": "cost reported by omp per call, Go list price"
+    },
+    {
+      "label": "jev, 9 questions",
+      "usd": 0.1328,
+      "basis": "calculation: 3.16M input tokens at $0.042 per 1M"
+    },
+    {
+      "label": "jev, 47 questions",
+      "usd": 0.1943,
+      "basis": "calculation: 4.63M input tokens at $0.042 per 1M"
+    }
+  ],
+  "spend_total_usd": 31.56,
+  "not_published": "Task texts, solutions, agent records, model answers, warning texts, check scripts and the names of the graders' tests."
+}

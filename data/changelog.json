@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-orchestration-study",
+      "date": "2026-12-22",
+      "title": "New study: can orchestration lift a cheap model on hard agent tasks?",
+      "body": "DeepSeek V4.1 Flash 1214 ran 44 graded attempts on 9 Terminal-Bench 4.1 and Terminal-Bench Science tasks in six orchestration strategies: one session, subagents, review by the same model, three drafts with a panel, short staged sessions, and drafts chosen by blind executable checks. The same records were used to test early-failure prediction (the model itself and the jev decision model), blind checks written from warnings, and repair. No strategy came near Sol: on the five Terminal-Bench 4.1 tasks the strategies together solved 5 of 24 attempts, Sol 23 of 25 on the public leaderboard. With 4 to 14 attempts per strategy, a gain of 10 to 15 points would not show. Blind checks helped choose a draft and hurt as a repair target. GPT-6.2 Sol was not run; the gap chart uses the public leaderboard. Data in /api/v1/studies/cheap-model-orchestration.json; frozen copy in /archive/cheap-model-orchestration@2026-12-22.json.",
+      "url": "/studies/cheap-model-orchestration/"
+    },
+    {
       "id": "2026-12-21-index-and-charts",
       "date": "2026-12-21",
       "title": "Overall index: DeepSeek V4.1 Flash 1214 added, new releases compared fairly with the ones they replace",

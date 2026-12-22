@@ -8,7 +8,8 @@ All data is static JSON, CORS open, no key.
 - [Security fix benchmark v2](https://bench.getjump.me/benchmarks/secfix-v2/): results, charts, picker, method and data for this benchmark
 - [DeepSeek search and effort on BBEH Mini](https://bench.getjump.me/benchmarks/bbeh-search-effort/): 100-task BBEH Mini, official scorer, 84 configurations per DeepSeek V4.1 Flash version, 1017 vs 1214, 16k output-cap follow-up; costs are pinned-rate estimates
 - [BBEH search and effort data](https://bench.getjump.me/api/v1/benchmarks/bbeh-search-effort.json): full aggregate data; per-benchmark files under /api/v1/benchmarks/bbeh-search-effort/ (models.json, models.csv, pareto.json, recommend.json, pairs.json)
-- [Index](/api/v1/index.json): benchmarks and endpoints
+- [Study: can orchestration lift a cheap model?](https://bench.getjump.me/studies/cheap-model-orchestration/): DeepSeek V4.1 Flash 1214, 44 graded attempts on 9 Terminal-Bench 4.1 and Science tasks in six orchestration strategies, early-failure prediction, blind checks and repair; [data](/api/v1/studies/cheap-model-orchestration.json), [frozen copy](/archive/cheap-model-orchestration@2026-12-22.json)
+- [Index](/api/v1/index.json): benchmarks, studies and endpoints
 - [Recommendations](/api/v1/recommend.json): model picks per run and role (quality, cheapest top tier, value, budget, precision, detector), models statistically tied with the best, selection rules, omp and opencode presets
 - [Pareto frontier](/api/v1/pareto.json): cost vs F1 frontier per run
 - [Model roles and Pareto sets](/api/v1/fit.json): omp/opencode roles from the modelfit catalog with role scores, picks, role Pareto sets and an intelligence vs cost per task chart, plus a separate uncensored/abliterated section (Venice AI prices and role picks); [page](/roles/)

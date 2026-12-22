@@ -4560,6 +4560,537 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
     write_page(ctx, f"/benchmarks/{bid}/", page_title, page_desc, body, og, crumbs=[(bench["title"], f"/benchmarks/{bid}/")], jsonld=[ds])
 
 
+def st_pct(x):
+    return "-" if x is None else f"{x * 100:.0f}%"
+
+
+def st_frac(kn):
+    return f"{kn[0]}/{kn[1]}"
+
+
+def st_rate(kn):
+    return kn[0] / kn[1] if kn[1] else None
+
+
+ST_KEYS = {
+    "solved": '<circle cx="6" cy="6" r="5" class="st-solved"/>',
+    "failed": '<circle cx="6" cy="6" r="5" class="st-failed"/>',
+    "hollow": '<circle cx="6" cy="6" r="4.5" class="key-a"/>',
+    "ours": '<circle cx="6" cy="6" r="5" class="st-ours"/>',
+    "sol": '<circle cx="6" cy="6" r="5" class="st-sol"/>',
+    "dark": '<rect x="1" y="1" width="10" height="10" rx="2" class="st-col-a"/>',
+    "light": '<rect x="1" y="1" width="10" height="10" rx="2" class="st-col-b"/>',
+    "band": '<rect x="0" y="2" width="12" height="8" rx="2" class="st-band"/>',
+    "ci": '<line x1="0" y1="6" x2="12" y2="6" class="key-ci"/>',
+    "fit": '<circle cx="6" cy="6" r="4.5" class="st-fit"/>',
+}
+
+
+def st_legend(items):
+    out = []
+    for kind, label in items:
+        if kind.startswith("line-"):
+            n = kind[5:]
+            shape = f'<line x1="0" y1="6" x2="12" y2="6" class="st-line st-line-{n}"/><circle cx="6" cy="6" r="3" class="st-dot-{n}"/>'
+        else:
+            shape = ST_KEYS[kind]
+        out.append(f'<span class="legend-item"><svg class="key" width="12" height="12" aria-hidden="true">{shape}</svg>{esc(label)}</span>')
+    return "".join(out)
+
+
+def st_frame(cid, title, n, left, right, xmax, ticks, tick_fmt, axis_label):
+    W, H = ROW_W, ROW_T + n * ROW_H + ROW_B
+    x0, x1 = left, ROW_W - right
+    X = lambda v: x0 + max(0.0, min(v, xmax)) / xmax * (x1 - x0)
+    out = svg_open(cid, W, H, title, "chart-svg rows-svg")
+    base = ROW_T + n * ROW_H
+    for t in ticks:
+        out.append(f'<line class="grid" x1="{X(t):.1f}" x2="{X(t):.1f}" y1="{ROW_T}" y2="{base}"/>')
+        out.append(f'<text class="tick" x="{X(t):.1f}" y="{base + 16}" text-anchor="middle">{esc(tick_fmt(t))}</text>')
+    out.append(f'<text class="axis-label" x="{(x0 + x1) / 2:.1f}" y="{H - 4}" text-anchor="middle">{esc(axis_label)}</text>')
+    return out, X, x0, x1
+
+
+def st_hbars(cid, title, rows, xmax, ticks, tick_fmt, axis_label, left=150, right=96):
+    out, X, x0, x1 = st_frame(cid, title, len(rows), left, right, xmax, ticks, tick_fmt, axis_label)
+    for i, r in enumerate(rows):
+        y = row_y(i)
+        out.append(f'<text class="row-label" x="{x0 - 12}" y="{y + 4:.1f}" text-anchor="end">{esc(r["name"])}</text>')
+        w = X(r["value"]) - x0
+        if w > 0.5:
+            out.append(f'<rect class="hbar{"" if r.get("strong", True) else " hbar-dom"}" x="{x0}" y="{y - 6:.1f}" width="{w:.1f}" height="12" rx="3"/>')
+        out.append(f'<line class="axis" x1="{x0}" x2="{x0}" y1="{y - 9:.1f}" y2="{y + 9:.1f}"/>')
+        out.append(f'<text class="row-val" x="{max(X(r["value"]), x0) + 8:.1f}" y="{y + 4:.1f}">{esc(r["text"])}</text>')
+        out.append(row_hit(i, x1, r["label"], r["name"], r["tip"]))
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def st_dots(cid, title, rows, series, axis_label, right_heads=None, left=150, col=56):
+    right = 30 + col * len(right_heads) if right_heads else 24
+    ticks = [0, 0.25, 0.5, 0.75, 1.0]
+    out, X, x0, x1 = st_frame(cid, title, len(rows), left, right, 1.0, ticks, lambda t: f"{t * 100:.0f}%", axis_label)
+    if right_heads:
+        for k, h in enumerate(right_heads):
+            text, mark = (h, None) if isinstance(h, str) else h
+            cx = x1 + 34 + k * col
+            if mark:
+                out.append(f'<circle class="{mark}" cx="{cx - len(text) * 4.3 - 9:.1f}" cy="{ROW_T - 4.5}" r="3.2"/>')
+            out.append(f'<text class="col-head" x="{cx}" y="{ROW_T - 1}" text-anchor="middle">{esc(text)}</text>')
+    for i, r in enumerate(rows):
+        y = row_y(i)
+        cls = "row-label row-label-muted" if r.get("muted") else "row-label"
+        out.append(f'<text class="{cls}" x="{x0 - 12}" y="{y + 4:.1f}" text-anchor="end">{esc(r["name"])}</text>')
+        vals = [r["values"].get(s["id"]) for s in series]
+        vals = [v for v in vals if v is not None]
+        if len(vals) > 1:
+            out.append(f'<line class="db-line" x1="{X(min(vals)):.1f}" x2="{X(max(vals)):.1f}" y1="{y:.1f}" y2="{y:.1f}"/>')
+        for s in series:
+            ci = (r.get("ci") or {}).get(s["id"])
+            if ci and ci[0] is not None:
+                out.append(f'<line class="ci" x1="{X(ci[0]):.1f}" x2="{X(ci[1]):.1f}" y1="{y:.1f}" y2="{y:.1f}"/>')
+                for e in ci:
+                    out.append(f'<line class="ci" x1="{X(e):.1f}" x2="{X(e):.1f}" y1="{y - 5:.1f}" y2="{y + 5:.1f}"/>')
+        for s in series:
+            v = r["values"].get(s["id"])
+            if v is not None:
+                out.append(f'<circle class="{s["cls"]}" cx="{X(v):.1f}" cy="{y:.1f}" r="{s.get("r", 5.5)}"/>')
+        for k, txt in enumerate(r.get("right") or []):
+            strong = " row-val-strong" if k == len(r["right"]) - 1 else ""
+            out.append(f'<text class="row-val{strong}" x="{x1 + 34 + k * col}" y="{y + 4:.1f}" text-anchor="middle">{esc(txt)}</text>')
+        out.append(row_hit(i, x1, r.get("label") or r["name"], r["name"], r["tip"]))
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def st_tiles(cid, title, study):
+    strategies = study["strategies"]
+    tasks = sorted(study["tasks"], key=lambda t: (t["source"], t["id"]))
+    L, CW, RH, T, SZ, GAP = 214, 64, 26, 26, 12, 3
+    W = L + CW * len(strategies) + 6
+    H = T + RH * len(tasks) + 8
+    out = svg_open(cid, W, H, title, "chart-svg rows-svg")
+    for c, s in enumerate(strategies):
+        out.append(f'<text class="col-head" x="{L + c * CW + CW / 2:.1f}" y="{T - 10}" text-anchor="middle">{esc(s["name"])}</text>')
+    for i, t in enumerate(tasks):
+        y = T + i * RH
+        if i and t["source"] != tasks[i - 1]["source"]:
+            out.append(f'<line class="axis" x1="8" x2="{W - 4}" y1="{y:.1f}" y2="{y:.1f}"/>')
+        out.append(f'<text class="row-label" x="{L - 12}" y="{y + RH / 2 + 4:.1f}" text-anchor="end">{esc(t["id"])}</text>')
+        for c, s in enumerate(strategies):
+            cell = [a for a in study["attempts"] if a["task"] == t["id"] and a["strategy"] == s["id"]]
+            cx = L + c * CW + CW / 2
+            if not cell:
+                out.append(f'<line class="st-none" x1="{cx - 4:.1f}" x2="{cx + 4:.1f}" y1="{y + RH / 2:.1f}" y2="{y + RH / 2:.1f}"/>')
+                continue
+            width = len(cell) * SZ + (len(cell) - 1) * GAP
+            for k, a in enumerate(sorted(cell, key=lambda a: -a["tests_passed"] / a["tests_total"])):
+                share = a["tests_passed"] / a["tests_total"]
+                band = "solved" if a["solved"] else "t0" if share == 0 else "t1" if share < 0.5 else "t2" if share < 0.8 else "t3"
+                x = cx - width / 2 + k * (SZ + GAP)
+                yy = y + (RH - SZ) / 2
+                out.append(f'<rect class="st-tile st-{band}" x="{x:.1f}" y="{yy:.1f}" width="{SZ}" height="{SZ}" rx="2.5"/>')
+                if a["solved"]:
+                    out.append(f'<path class="st-check" d="M{x + 3:.1f} {yy + 6.2:.1f} l2.2 2.3 l4 -4.6"/>')
+                tip = [["Strategy", s["name"]], ["Tests passed", f'{a["tests_passed"]}/{a["tests_total"]}'],
+                       ["Result", "solved" if a["solved"] else "failed"], ["Cost", fmt_usd(a["cost_usd"])]]
+                out.append(f'<rect class="hit" x="{x - 1.5:.1f}" y="{yy - 1.5:.1f}" width="{SZ + 3}" height="{SZ + 3}" rx="3" tabindex="0" '
+                           f'aria-label="{esc(t["id"])}, {esc(s["name"])}, {a["tests_passed"]} of {a["tests_total"]} tests" {tip_attr(t["id"], tip)}/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def st_tile_legend():
+    keys = [("t0", "0 tests"), ("t1", "under 50%"), ("t2", "50-79%"), ("t3", "80-99%"), ("solved", "solved")]
+    out = []
+    for band, label in keys:
+        check = '<path class="st-check" d="M3 6.2 l2.2 2.3 l4 -4.6"/>' if band == "solved" else ""
+        out.append(f'<span class="legend-item"><svg class="key" width="12" height="12" aria-hidden="true"><rect x="0.5" y="0.5" width="11" height="11" rx="2.5" class="st-tile st-{band}"/>{check}</svg>{esc(label)}</span>')
+    return "".join(out)
+
+
+def st_scatter(cid, title, attempts, strategies):
+    names = {s["id"]: s["name"] for s in strategies}
+    W, H, L, R, T, B = 600, 280, 48, 16, 12, 40
+    xmax = max(a["cost_usd"] for a in attempts) * 1.08
+    X = lambda v: L + v / xmax * (W - L - R)
+    Y = lambda v: T + (1 - v) * (H - T - B)
+    out = svg_open(cid, W, H, title)
+    for t in (0, 0.25, 0.5, 0.75, 1.0):
+        out.append(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{Y(t):.1f}" y2="{Y(t):.1f}"/>')
+        out.append(f'<text class="tick" x="{L - 8}" y="{Y(t) + 4:.1f}" text-anchor="end">{t * 100:.0f}%</text>')
+    step = 0.25
+    v = 0.0
+    while v <= xmax:
+        out.append(f'<line class="grid" x1="{X(v):.1f}" x2="{X(v):.1f}" y1="{T}" y2="{H - B}"/>')
+        out.append(f'<text class="tick" x="{X(v):.1f}" y="{H - B + 16}" text-anchor="middle">${v:.2f}</text>')
+        v += step
+    out.append(f'<text class="axis-label" x="{(L + W - R) / 2:.1f}" y="{H - 4}" text-anchor="middle">Cost of the attempt (Go list price)</text>')
+    out.append(f'<text class="axis-label" x="12" y="{(T + H - B) / 2:.1f}" text-anchor="middle" transform="rotate(-90 12 {(T + H - B) / 2:.1f})">Tests passed</text>')
+    for a in sorted(attempts, key=lambda a: a["solved"]):
+        share = a["tests_passed"] / a["tests_total"]
+        cls = "st-solved" if a["solved"] else "st-failed-hollow"
+        cx, cy = X(a["cost_usd"]), Y(share)
+        out.append(f'<circle class="pt {cls}" cx="{cx:.1f}" cy="{cy:.1f}" r="5.5"/>')
+        tip = [["Strategy", names[a["strategy"]]], ["Tests passed", f'{a["tests_passed"]}/{a["tests_total"]}'], ["Cost", fmt_usd(a["cost_usd"])]]
+        out.append(f'<circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="9" tabindex="0" aria-label="{esc(a["task"])}, {esc(names[a["strategy"]])}" {tip_attr(a["task"], tip)}/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def st_lines(cid, title, early):
+    W, H, L, R, T, B = 600, 300, 48, 132, 14, 40
+    X = lambda v: L + v * (W - L - R)
+    Y = lambda v: T + (1 - v) * (H - T - B)
+    band = early["random_band"]
+    out = svg_open(cid, W, H, title)
+    out.append(f'<rect class="st-band" x="{X(0):.1f}" y="{Y(band["hi"]):.1f}" width="{X(1) - X(0):.1f}" height="{Y(band["lo"]) - Y(band["hi"]):.1f}" rx="3"/>')
+    for t in (0, 0.25, 0.5, 0.75, 1.0):
+        out.append(f'<line class="grid{" st-mid" if t == 0.5 else ""}" x1="{L}" x2="{X(1):.1f}" y1="{Y(t):.1f}" y2="{Y(t):.1f}"/>')
+        out.append(f'<text class="tick" x="{L - 8}" y="{Y(t) + 4:.1f}" text-anchor="end">{t * 100:.0f}%</text>')
+    for t in (0, 0.2, 0.4, 0.6, 0.8, 1.0):
+        out.append(f'<text class="tick" x="{X(t):.1f}" y="{H - B + 16}" text-anchor="middle">{t * 100:.0f}%</text>')
+    out.append(f'<text class="axis-label" x="{(L + X(1)) / 2:.1f}" y="{H - 4}" text-anchor="middle">Share of the attempt the predictor has seen</text>')
+    out.append(f'<text class="axis-label" x="12" y="{(T + H - B) / 2:.1f}" text-anchor="middle" transform="rotate(-90 12 {(T + H - B) / 2:.1f})">Pairs ordered right</text>')
+    out.append(f'<text class="corner" x="{X(0) + 8:.1f}" y="{Y(band["lo"]) - 6:.1f}">random guess, 95% of tries</text>')
+    ends = []
+    for n, s in enumerate(early["series"], 1):
+        pts = s["points"]
+        d = " ".join(f'{"M" if k == 0 else "L"}{X(x):.1f} {Y(v):.1f}' for k, (x, v) in enumerate(pts))
+        out.append(f'<path class="st-line st-line-{n}" d="{d}"/>')
+        for x, v in pts:
+            out.append(f'<circle class="pt st-dot-{n}" cx="{X(x):.1f}" cy="{Y(v):.1f}" r="4"/>')
+        ends.append([Y(pts[-1][1]), s["name"], X(pts[-1][0])])
+    ends.sort()
+    for k in range(1, len(ends)):
+        if ends[k][0] - ends[k - 1][0] < 15:
+            ends[k][0] = ends[k - 1][0] + 15
+    for y, name, x in ends:
+        out.append(f'<text class="pt-label" x="{x + 10:.1f}" y="{y + 4:.1f}">{esc(name)}</text>')
+    fit = early.get("fitted")
+    if fit:
+        fx, fy = X(fit["cut"]), Y(fit["value"])
+        out.append(f'<circle class="st-fit" cx="{fx:.1f}" cy="{fy:.1f}" r="5"/>')
+        out.append(f'<text class="pt-label pt-label-dom" x="{fx - 9:.1f}" y="{fy + 4:.1f}" text-anchor="end">fitted on 47 answers</text>')
+        out.append(f'<circle class="hit" cx="{fx:.1f}" cy="{fy:.1f}" r="9" tabindex="0" aria-label="Fitted model" '
+                   f'{tip_attr("Fitted on 47 jev answers", [["Pairs ordered right", st_pct(fit["value"])], ["Shuffled labels reach it", st_pct(fit["permutation_share"])]])}/>')
+    for n, s in enumerate(early["series"], 1):
+        for x, v in s["points"]:
+            tip = [["Seen", st_pct(x)], ["Pairs ordered right", st_pct(v)], ["Pairs", str(s["pairs"])]]
+            out.append(f'<circle class="hit" cx="{X(x):.1f}" cy="{Y(v):.1f}" r="9" tabindex="0" aria-label="{esc(s["name"])} at {st_pct(x)}" {tip_attr(s["name"], tip)}/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def st_columns(cid, title, cats, series, ylabel):
+    W, H, L, R, T, B = 600, 250, 48, 12, 18, 40
+    group = (W - L - R) / len(cats)
+    bw = min(26, group / (len(series) + 1.4))
+    Y = lambda v: T + (1 - v) * (H - T - B)
+    out = svg_open(cid, W, H, title)
+    for t in (0, 0.25, 0.5, 0.75, 1.0):
+        out.append(f'<line class="grid" x1="{L}" x2="{W - R}" y1="{Y(t):.1f}" y2="{Y(t):.1f}"/>')
+        out.append(f'<text class="tick" x="{L - 8}" y="{Y(t) + 4:.1f}" text-anchor="end">{t * 100:.0f}%</text>')
+    out.append(f'<text class="axis-label" x="12" y="{(T + H - B) / 2:.1f}" text-anchor="middle" transform="rotate(-90 12 {(T + H - B) / 2:.1f})">{esc(ylabel)}</text>')
+    for c, cat in enumerate(cats):
+        gx = L + c * group + group / 2
+        x0 = gx - (len(series) * bw + (len(series) - 1) * 2) / 2
+        out.append(f'<text class="tick" x="{gx:.1f}" y="{H - B + 16}" text-anchor="middle">{esc(cat)}</text>')
+        for k, s in enumerate(series):
+            v = s["values"][c]
+            x = x0 + k * (bw + 2)
+            top, base = Y(v), Y(0)
+            r = min(4, (base - top) / 2)
+            d = f"M{x:.1f} {base:.1f} V{top + r:.1f} Q{x:.1f} {top:.1f} {x + r:.1f} {top:.1f} H{x + bw - r:.1f} Q{x + bw:.1f} {top:.1f} {x + bw:.1f} {top + r:.1f} V{base:.1f} Z"
+            out.append(f'<path class="{s["cls"]}" d="{d}"/>')
+            if s.get("label"):
+                out.append(f'<text class="pt-label" x="{x + bw / 2:.1f}" y="{top - 5:.1f}" text-anchor="middle">{v * 100:.0f}%</text>')
+            tip = [[s["name"], st_pct(v)]] + (s.get("tip_rows") or [])
+            out.append(f'<rect class="hit" x="{x - 1:.1f}" y="{T}" width="{bw + 2:.1f}" height="{base - T:.1f}" tabindex="0" aria-label="{esc(s["name"])}, {esc(cat)}: {st_pct(v)}" {tip_attr(cat, tip)}/>')
+    out.append(f'<line class="axis" x1="{L}" x2="{W - R}" y1="{Y(0):.1f}" y2="{Y(0):.1f}"/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def st_card(cid, title, lede, chart, legend="", note="", wide=False):
+    leg = f'<span class="legend">{legend}</span>' if legend else ""
+    nt = f'<p class="fine">{note}</p>' if note else ""
+    cls = "chart edge-card st-wide" if wide else "chart edge-card"
+    return f"""
+<figure class="{cls}" id="{cid}">
+  <figcaption><span class="chart-title">{esc(title)}</span></figcaption>
+  <p class="edge-lede">{lede}</p>
+  {leg}
+  {chart}
+  {nt}
+</figure>"""
+
+
+def study_charts(study):
+    sid = study["id"]
+    strategies = study["strategies"]
+    by_id = {s["id"]: s for s in strategies}
+    cards = {}
+
+    gap = study["gap"]["tasks"]
+    tot = lambda key: [sum(g[key][0] for g in gap), sum(g[key][1] for g in gap)]
+    gap_rows = []
+    for g in gap + [{"task": "All five tasks", "public_sol": tot("public_sol"), "public_deepseek": tot("public_deepseek"), "ours": tot("ours")}]:
+        gap_rows.append({
+            "name": g["task"], "muted": g["task"] == "All five tasks",
+            "values": {"ds": st_rate(g["public_deepseek"]), "ours": st_rate(g["ours"]), "sol": st_rate(g["public_sol"])},
+            "right": [st_frac(g["public_deepseek"]), st_frac(g["ours"]), st_frac(g["public_sol"])],
+            "tip": [["DeepSeek, leaderboard", st_frac(g["public_deepseek"])], ["DeepSeek, this study", st_frac(g["ours"])], ["Sol, leaderboard", st_frac(g["public_sol"])]],
+        })
+    cards["gap"] = st_card(
+        f"gap-{sid}", "On the five tasks where Sol leads, orchestration left DeepSeek where it was",
+        "Share of attempts solved. Leaderboard: 5 attempts per model and task. This study: all six strategies together.",
+        st_dots(f"gap-svg-{sid}", "Solve rate on five Terminal-Bench 4.1 tasks", gap_rows,
+                [{"id": "ds", "cls": "db-a", "r": 5}, {"id": "ours", "cls": "st-ours"}, {"id": "sol", "cls": "st-sol"}],
+                "Attempts solved", right_heads=[("Board", "db-a"), ("Study", "st-ours"), ("Sol", "st-sol")], left=176, col=64),
+        st_legend([("hollow", "DeepSeek, public leaderboard"), ("ours", "DeepSeek, this study"), ("sol", "GPT-6.2 Sol, public leaderboard")]),
+        f'Board and Sol: per-task results of the <a href="{esc(study["gap"]["url"])}">public Terminal-Bench 4.1 leaderboard</a>, read on 2026-12-21. '
+        "It used a different agent harness. The tasks were picked because Sol solved at least 3 more of 5 than DeepSeek there. Sol was not run in this study.",
+        wide=True,
+    )
+
+    pooled = study["pooled"]
+    sol_rate = st_rate(tot("public_sol"))
+    top5 = max(s["ci95"][1] for s in strategies if s["id"] != "tested")
+    srows = []
+    for s in strategies:
+        srows.append({"name": s["name"], "values": {"v": st_rate([s["solved"], s["attempts"]])}, "ci": {"v": s["ci95"]},
+                      "right": [f'{s["solved"]}/{s["attempts"]}'],
+                      "tip": [["How", s["description"]], ["Solved", f'{s["solved"]}/{s["attempts"]}'], ["95% range", f'{st_pct(s["ci95"][0])}-{st_pct(s["ci95"][1])}'],
+                              ["Tasks", str(len(s["tasks"]))], ["Spent", fmt_usd(s["cost_usd"])]]})
+    srows.append({"name": "First five pooled", "muted": True, "values": {"v": st_rate([pooled["solved"], pooled["attempts"]])}, "ci": {"v": pooled["ci95"]},
+                  "right": [f'{pooled["solved"]}/{pooled["attempts"]}'],
+                  "tip": [["Solved", f'{pooled["solved"]}/{pooled["attempts"]}'], ["95% range", f'{st_pct(pooled["ci95"][0])}-{st_pct(pooled["ci95"][1])}']]})
+    cards["strategies"] = st_card(
+        f"strategies-{sid}", "No strategy stands out",
+        "Share of attempts solved, with the 95% range. The first five strategies fit one shared rate of about 15%.",
+        st_dots(f"strategies-svg-{sid}", "Solve rate by strategy", srows, [{"id": "v", "cls": "st-ours"}], "Attempts solved", right_heads=["Solved"]),
+        st_legend([("ours", "solve rate"), ("ci", "95% range (Wilson)")]),
+        f"With {min(s['attempts'] for s in strategies)} to {max(s['attempts'] for s in strategies)} attempts per strategy the ranges are wide. " +
+        (f"The top of the range is at most {st_pct(top5)} for each of the first five, below Sol's {st_pct(sol_rate)} on the five leaderboard tasks, so a jump to Sol's level would show. "
+         if top5 < sol_rate else "") +
+        "A gain of 10 to 15 points would not. Tested ran later, on 4 of the 9 tasks only.",
+    )
+    cards["tiles"] = st_card(
+        f"tiles-{sid}", "Every graded attempt",
+        "One square per attempt, shaded by the share of the task's tests it passed.",
+        st_tiles(f"tiles-svg-{sid}", "Every attempt by task and strategy", study), st_tile_legend(),
+        "Upper block: Terminal-Bench 4.1. Lower block: Terminal-Bench Science 0.1. A dash means no attempt.",
+    )
+    att = study["attempts"]
+    cards["scatter"] = st_card(
+        f"cost-{sid}", "More money per attempt did not buy more tests",
+        "Each dot is one attempt. The budget was $1.50 and 90 minutes per attempt.",
+        st_scatter(f"cost-svg-{sid}", "Cost of each attempt against the share of tests passed", att, strategies),
+        st_legend([("solved", "solved"), ("hollow", "failed")]),
+        wide=True,
+    )
+
+    early = study["early"]
+    n_points = sum(len(s["points"]) for s in early["series"])
+    dip = min(early["series"][1]["points"], key=lambda p: p[1])
+    cards["early"] = st_card(
+        f"early-{sid}", "Nobody could tell early which attempt would fail",
+        "Pairs of one solved and one failed attempt at the same task: how often the predictor gives the failed one the higher risk.",
+        st_lines(f"early-svg-{sid}", "Early failure prediction against chance", early),
+        st_legend([("line-1", early["series"][0]["name"]), ("line-2", early["series"][1]["name"]), ("line-3", early["series"][2]["name"]), ("band", "random guess"), ("fit", "fitted model")]),
+        (f'jev drops to {st_pct(dip[1])} at {dip[0] * 100:.0f}% of the work, at the edge of the random band. '
+         f'Of {n_points} points on this chart, chance alone puts about {round(n_points * 0.05)} at the edge or outside, so the drop does not mean that jev reads the records backwards. '
+         if dip[1] <= early["random_band"]["lo"] + 0.05 else "") +
+        f'{esc(early["fitted"]["note"])} {esc(early["behavior"]["note"])} jev is the decision model of TypeSafe; it read the same records.',
+        wide=True,
+    )
+
+    w = study["warnings"]
+    cats = ["task only" if c == 0 else f"{c * 100:.0f}%" for c in w["cuts"]]
+    cards["warnings"] = st_card(
+        f"warnings-{sid}", "The model often names the real cause early",
+        f'DeepSeek reads part of the work and lists three likely causes of failure. Share of {w["failed_attempts"]} failed attempts where one matches the cause the tests found.',
+        st_columns(f"warnings-svg-{sid}", "Warnings that name the real cause, by share of the attempt seen", cats,
+                   [{"name": "top warning", "cls": "st-col-a", "values": w["first"], "label": True},
+                    {"name": "any of top three", "cls": "st-col-b", "values": w["any3"]}], "Failed attempts"),
+        st_legend([("dark", "top warning"), ("light", "any of top three")]),
+    )
+    prow = []
+    for k, c in enumerate(cats):
+        prow.append({"name": c, "values": {"s": w["p_fail_solved"][k], "f": w["p_fail_failed"][k]},
+                     "tip": [["Solved attempts", st_pct(w["p_fail_solved"][k])], ["Failed attempts", st_pct(w["p_fail_failed"][k])]]})
+    cards["pfail"] = st_card(
+        f"pfail-{sid}", "But it expects solved attempts to fail too",
+        f'Mean chance of failure that DeepSeek gives after reading part of the work. {w["solved_attempts"]} solved attempts.',
+        st_dots(f"pfail-svg-{sid}", "Predicted chance of failure, solved against failed attempts", prow,
+                [{"id": "s", "cls": "st-solved"}, {"id": "f", "cls": "st-failed"}], "Predicted chance of failure"),
+        st_legend([("solved", "solved attempts"), ("failed", "failed attempts")]),
+    )
+    drows = []
+    for r in study["doubts"]["rows"]:
+        drows.append({"name": r["name"], "values": {"s": st_rate(r["solved"]), "f": st_rate(r["failed"])},
+                      "right": [st_frac(r["solved"]), st_frac(r["failed"])],
+                      "tip": [["Solved", f'{st_frac(r["solved"])} {r["unit"]}'], ["Failed", f'{st_frac(r["failed"])} {r["unit"]}']]})
+    cards["doubts"] = st_card(
+        f"doubts-{sid}", "Doubts are everywhere; checking them is what differs",
+        "DeepSeek reads each record and marks doubts in the reasoning. Solved attempts checked their doubts with a command more often.",
+        st_dots(f"doubts-svg-{sid}", "Doubts in solved and failed attempts", drows,
+                [{"id": "s", "cls": "st-solved"}, {"id": "f", "cls": "st-failed"}], "Share", right_heads=["Solved", "Failed"], left=214),
+        st_legend([("solved", "solved attempts"), ("failed", "failed attempts")]),
+        "Only 6 attempts were solved, so this difference is a lead, not a result.",
+        wide=True,
+    )
+
+    risk = study["tested_risk"]["drafts"]
+    rrows = [{"name": d["name"], "value": d["pass"] / (d["pass"] + d["fail"]), "text": f'{d["pass"]} of {d["pass"] + d["fail"]}' + (", solved" if d["solved"] else ""),
+              "strong": d["solved"], "label": d["name"], "tip": [["Checks passed", f'{d["pass"]}/{d["pass"] + d["fail"]}'], ["Task tests", "all pass" if d["solved"] else "fail"]]}
+             for d in risk]
+    cards["tested"] = st_card(
+        f"tested-{sid}", "Where it worked: blind checks picked the only correct draft",
+        "risk-scorer-replay, tested strategy. A session that saw only the task wrote executable checks. Only draft 3 passed all of them, and only draft 3 passes the task's own tests.",
+        st_hbars(f"tested-svg-{sid}", "Blind check results of three drafts", rrows, 1.0, [0, 0.5, 1.0], lambda t: f"{t * 100:.0f}%", "Checks passed", left=90, right=130),
+        wide=True,
+    )
+    crows = []
+    for r in study["checks"]["fail_rate"]:
+        crows.append({"name": r["name"], "values": {"s": st_rate(r["solved"]), "f": st_rate(r["failed"])}, "right": [st_frac(r["solved"]), st_frac(r["failed"])],
+                      "tip": [["FAIL on solved results", st_frac(r["solved"])], ["FAIL on failed results", st_frac(r["failed"])]]})
+    cards["checks"] = st_card(
+        f"checks-{sid}", "Blind checks fail broken results more often than good ones",
+        "A session sees only the task and one warning and writes an executable check. Every check is run on every saved result of its task.",
+        st_dots(f"checks-svg-{sid}", "Share of check runs that fail, on solved and failed results", crows,
+                [{"id": "s", "cls": "st-solved"}, {"id": "f", "cls": "st-failed"}], "Check runs that fail", right_heads=["Solved", "Failed"]),
+        st_legend([("solved", "on solved results"), ("failed", "on failed results")]),
+    )
+    wrows = []
+    for r in study["checks"]["warnings"]:
+        wrows.append({"name": r["name"], "values": {"c": st_rate(r["confirmed"]), "a": st_rate(r["false_alarm"])}, "right": [st_frac(r["confirmed"]), st_frac(r["false_alarm"])],
+                      "tip": [["Correct warnings confirmed", st_frac(r["confirmed"])], ["Solved attempts failed", st_frac(r["false_alarm"])]]})
+    cards["family"] = st_card(
+        f"family-{sid}", "A second model family confirms more, with false alarms",
+        "Share of correct warnings that the check confirmed, and share of solved attempts that a check wrongly failed.",
+        st_dots(f"family-svg-{sid}", "Confirmed warnings and false alarms by check author", wrows,
+                [{"id": "c", "cls": "st-ours"}, {"id": "a", "cls": "st-failed"}], "Share", right_heads=["Confirmed", "Alarms"], col=74),
+        st_legend([("ours", "correct warnings confirmed"), ("failed", "solved attempts failed")]),
+        "Both glm false alarms came from broken checks, not from a different reading of the task.",
+    )
+    rep = study["repair"]
+    for arm, title in (("check", "Fix until the failing checks pass"), ("review", "Re-read the task, then fix")):
+        rows = []
+        for c in rep["cases"]:
+            a = c[arm]
+            rows.append({"name": f'{c["task"]}, {c["strategy"]}', "label": c["task"], "values": {"a": c["before"], "b": a["after"]},
+                         "right": [f'{a["checks_green"]}/{a["checks"]}', "yes" if a["solved"] else "no"],
+                         "tip": [["Tests before", st_pct(c["before"])], ["Tests after", st_pct(a["after"])], ["Checks green after", f'{a["checks_green"]}/{a["checks"]}'], ["Solved", "yes" if a["solved"] else "no"]]})
+        green = sum(c[arm]["checks_green"] for c in rep["cases"])
+        total = sum(c[arm]["checks"] for c in rep["cases"])
+        solved = sum(c[arm]["solved"] for c in rep["cases"])
+        cards[f"repair-{arm}"] = st_card(
+            f"repair-{arm}-{sid}", f"{title}: {solved} of {len(rep['cases'])} solved, {green} of {total} checks green",
+            esc(rep["arms"][arm]),
+            st_dots(f"repair-{arm}-svg-{sid}", title, rows, [{"id": "a", "cls": "db-a", "r": 5}, {"id": "b", "cls": "db-b"}],
+                    "Tests passed", right_heads=["Checks", "Solved"], left=232),
+            legend_key("a", "before") + legend_key("b", "after"),
+        )
+
+    sp = sorted(study["spend"], key=lambda s: -s["usd"])
+    xmax = max(s["usd"] for s in sp)
+    ticks = [0, 5, 10, 15, 20] if xmax > 15 else [0, 2, 4, 6]
+    sprows = [{"name": s["label"], "value": s["usd"], "text": f'${s["usd"]:.2f}', "strong": True, "label": s["label"], "tip": [["Spent", fmt_usd(s["usd"])], ["Basis", s["basis"]]]} for s in sp]
+    cards["spend"] = st_card(
+        f"spend-{sid}", f'Where the {fmt_usd(study["spend_total_usd"])} went',
+        "Go list price. Gateway rows count DeepSeek double in Go's weekday peak hours, as Go does.",
+        st_hbars(f"spend-svg-{sid}", "Spend by experiment", sprows, max(ticks[-1], xmax), ticks, lambda t: f"${t:g}", "US dollars", left=220),
+        wide=True,
+    )
+    return cards
+
+
+def study_page(ctx, study, og=None, archive=None):
+    sid = study["id"]
+    c = study_charts(study)
+    n_att = len(study["attempts"])
+    spent = fmt_usd(study["spend_total_usd"])
+    api = f"{API}/studies/{sid}.json"
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/#studies">Studies</a> / Orchestration</p>
+  <p class="eyebrow">Study &middot; {esc(study["date"])}</p>
+  <h1>{esc(study["title"])}</h1>
+  <p class="lead">{esc(study["summary"])}</p>
+  <dl class="stats">
+    <div><dt>Graded attempts</dt><dd>{n_att}</dd></div>
+    <div><dt>Tasks</dt><dd>{len(study["tasks"])}</dd></div>
+    <div><dt>Strategies</dt><dd>{len(study["strategies"])}</dd></div>
+    <div><dt>Spent</dt><dd>{esc(spent)}</dd></div>
+  </dl>
+  <nav class="bench-nav" aria-label="Study sections">
+    <a href="#gap">The gap</a>
+    <a href="#strategies">Strategies</a>
+    <a href="#early">Early warning</a>
+    <a href="#checks">Checks and repair</a>
+    <a href="#takeaways">Takeaways</a>
+    <a href="#method">Method</a>
+  </nav>
+</section>
+<section class="wrap block" id="gap" aria-labelledby="gap-h">
+  <h2 id="gap-h" class="sr-only">The gap</h2>
+  <div class="edge-grid st-grid">{c["gap"]}</div>
+</section>
+<section class="wrap block" id="strategies" aria-labelledby="strategies-h">
+  <h2 id="strategies-h">Six ways to organise the same model</h2>
+  <div class="edge-grid st-grid">{c["strategies"]}{c["tiles"]}{c["scatter"]}</div>
+  <dl class="st-defs">{"".join(f'<div><dt>{esc(s["name"])}</dt><dd>{esc(s["description"])}</dd></div>' for s in study["strategies"])}</dl>
+</section>
+<section class="wrap block" id="early" aria-labelledby="early-h">
+  <h2 id="early-h">Can anyone tell early that an attempt is failing?</h2>
+  <div class="edge-grid st-grid">{c["early"]}{c["warnings"]}{c["pfail"]}{c["doubts"]}</div>
+</section>
+<section class="wrap block" id="checks" aria-labelledby="checks-h">
+  <h2 id="checks-h">Blind checks: good for choosing, bad for repairing</h2>
+  <div class="edge-grid st-grid">{c["tested"]}{c["checks"]}{c["family"]}{c["repair-check"]}{c["repair-review"]}</div>
+</section>
+<section class="wrap block" id="takeaways" aria-labelledby="takeaways-h">
+  <h2 id="takeaways-h">Takeaways</h2>
+  <ul class="proof st-takeaways">
+    <li><a href="#tested-{sid}"><b>Choose with checks.</b> Blind executable checks were the only step that clearly changed a result: they picked the one correct draft out of three.</a></li>
+    <li><a href="#repair-check-{sid}"><b>Do not repair to a check.</b> Given failing checks, the model makes the checks pass and stops. Where the check was wrong, it fixes the check's version of the problem.</a></li>
+    <li><a href="#repair-review-{sid}"><b>Re-read the task.</b> A fresh session told only that the result fails solved 2 of 6 failed results and raised the share of passed tests in 2 more.</a></li>
+    <li><a href="#early-{sid}"><b>No early alarm.</b> Neither the model nor jev ranked failing attempts above chance from a partial record.</a></li>
+  </ul>
+</section>
+<section class="wrap block" id="cost" aria-labelledby="cost-h">
+  <h2 id="cost-h" class="sr-only">Cost</h2>
+  <div class="edge-grid st-grid">{c["spend"]}</div>
+</section>
+<section class="method wrap" id="method" aria-labelledby="method-h">
+  <h2 id="method-h">Method</h2>
+  <dl class="defs">
+    <div><dt>Model</dt><dd>{esc(study["model"]["name"])} through {esc(study["model"]["route"])}. Reference: {esc(study["model"]["reference"])}.</dd></div>
+    <div><dt>Tasks</dt><dd>5 tasks from Terminal-Bench 4.1: every task where Sol solved at least 3 more of 5 attempts than DeepSeek on the public leaderboard. 4 tasks from Terminal-Bench Science 0.1, out of 10 drawn with a fixed seed. No GPU, at most 4 GB of memory.</dd></div>
+    <div><dt>Attempt</dt><dd>{esc(study["setup"]["harness"])}. {study["setup"]["minutes_per_attempt"]} minutes and ${study["setup"]["usd_per_attempt"]:.2f} per attempt. Solved means that all of the task's own tests pass. Harbor runs them after the attempt.</dd></div>
+    <div><dt>Rules</dt><dd>Each experiment had a written rule with its primary measure and pass threshold before it ran. Most rules ended "unclear": the effect went the expected way but did not reach the threshold.</dd></div>
+    <div><dt>Pairs</dt><dd>Predictors are scored only within a task: a pair is one solved and one failed attempt at the same task, which removes task difficulty. 20 such pairs exist. Permutation tests shuffle the labels within each task.</dd></div>
+    <div><dt>Cost</dt><dd>OpenCode Go list price: $0.15 input, $0.003 cached input and $0.60 output per 1M tokens for DeepSeek, counted double in Go's weekday peak hours; glm-5.3-flash $0.15, $0.03 and $0.50. jev cost is a calculation from input tokens.</dd></div>
+    <div><dt>Limits</dt><dd>One model, 9 tasks, 6 solved attempts out of 40 in the first five strategies. Attempts ran at different hours on a shared subscription. The early-warning and check experiments replay saved results; heat-pump-warranty could not be replayed and is left out of the check numbers.</dd></div>
+    <div><dt>Not published</dt><dd>{esc(study["not_published"])} The Terminal-Bench Science authors ask that task texts, solutions and agent records are not published.</dd></div>
+  </dl>
+</section>
+<section class="api wrap" id="api" aria-labelledby="api-h">
+  <h2 id="api-h">Data</h2>
+  <div class="endpoints">{endpoint_row(api, f"GET {api}", "Every number on this page: attempts, strategies, early-warning series, checks, repair cases and spend")}{endpoint_row(f"/archive/{archive}", f"GET /archive/{archive}", "The same data, frozen at publication: cite this file, it never changes") if archive else ""}</div>
+</section>"""
+    ds = dataset_ld(
+        ctx, study["title"], study["summary"], f"/studies/{sid}/", study["version"],
+        [(api, "application/json")] + ([(f"/archive/{archive}", "application/json")] if archive else []),
+        ["solve rate", "share of tests passed", "pairwise concordance", "cost per attempt"],
+        ["LLM agents", "orchestration", "Terminal-Bench", "DeepSeek", "early failure prediction", "test generation"],
+        "DeepSeek V4.1 Flash 1214 runs hard agent tasks in Docker under six orchestration strategies; each task's own tests grade the result.",
+    )
+    write_page(ctx, f"/studies/{sid}/", study["title"], study["summary"], body, og=og, crumbs=[("Studies", "/#studies"), (study["title"], f"/studies/{sid}/")], jsonld=[ds])
+
+
 def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, archives, og):
     base = ctx["base"]
     api_base = base + API
@@ -4631,6 +5162,21 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
         ("/models/", "All models", "Every model on this site: runs, intervals, head-to-head tests and README badges.", f"{len(ctx['catalog'])} models"),
         ("/compare/", "Head to head", "Pairwise bootstrap tests of F1 differences.", f"{pairs_count} pairs"),
     ]
+    study_list = ctx.get("studies") or []
+    study_cards = ""
+    if study_list:
+        items = "".join(
+            f'<a class="tool-card" href="/studies/{esc(s["id"])}/"><div class="tool-card-head"><h3>{esc(s["title"])}</h3>'
+            f'<span class="tag">{esc(s["date"])}</span></div><p>{esc(s["summary"])}</p></a>'
+            for s in study_list
+        )
+        study_cards = f"""<section class="wrap block" id="studies" aria-labelledby="studies-h">
+  <div class="section-head">
+    <h2 id="studies-h">Studies</h2>
+    <p class="caveat">Experiments with one model under different setups. They do not rank models.</p>
+  </div>
+  <div class="tool-grid">{items}</div>
+</section>"""
     tool_cards = "".join(
         f'<a class="tool-card" href="{href}"><div class="tool-card-head"><h3>{esc(name)}</h3>{f"<span class=tag>{esc(meta)}</span>" if meta else ""}</div><p>{esc(desc)}</p></a>'
         for href, name, desc, meta in tools
@@ -4652,6 +5198,11 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
         endpoint_row(f"{api_base}/recommend.json", "GET /api/v1/recommend.json", "Picks per run and role for the first benchmark"),
         endpoint_row(f"{api_base}/pairs.json", "GET /api/v1/pairs.json", "Pairwise F1 tests for the first benchmark"),
     ]
+    for s in ctx.get("studies") or []:
+        api_rows.append(endpoint_row(f"{api_base}/studies/{s['id']}.json", f"GET /api/v1/studies/{s['id']}.json", f'Study: {esc(s["title"])}'))
+        sarch = (ctx.get("study_archives") or {}).get(s["id"])
+        if sarch:
+            api_rows.append(endpoint_row(f"{base}/archive/{sarch}", f"GET /archive/{sarch}", f'Study: {esc(s["title"])}: frozen at publication, cite this file'))
     for bench in benches:
         bid = bench["id"]
         api_rows.append(endpoint_row(f"{api_base}/benchmarks/{bid}.json", f"GET /api/v1/benchmarks/{bid}.json", f'{esc(bench["title"])}: full aggregate data'))
@@ -4697,6 +5248,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
   </div>
   <div class="bench-list">{"".join(cards)}</div>
 </section>
+{study_cards}
 <section class="wrap block" id="tools" aria-labelledby="tools-h">
   <h2 id="tools-h">Indexes and tools</h2>
   <div class="tool-grid">{tool_cards}</div>
@@ -4813,6 +5365,18 @@ def main():
             bbeh_pairs_doc(b, generated) if is_bbeh(b) else pairs_doc(b, pairs_by_bench[bbid], generated)
         )
     payloads["pairs.json"] = pairs_doc(bench, pairs, generated)
+    studies = [json.loads(p.read_text()) for p in sorted((DATA / "studies").glob("*.json"))]
+    idx["studies"] = []
+    study_archives = {}
+    for s in studies:
+        payloads[f"studies/{s['id']}.json"] = s
+        arch_name, arch_sha = freeze(s, s["id"], s["version"])
+        study_archives[s["id"]] = arch_name
+        idx["studies"].append({
+            "id": s["id"], "kind": s.get("kind", "study"), "title": s["title"], "date": s["date"], "version": s["version"],
+            "summary": s["summary"], "page": f"{base}/studies/{s['id']}/", "data": f"{base}{API}/studies/{s['id']}.json",
+            "archive": f"{base}/archive/{arch_name}", "sha256": arch_sha,
+        })
     extra = model_docs(bench, cat, pairs, payloads["models.json"]["models"], generated, base)
     idx["endpoints"].update({
         "pairs": f"{base}{API}/pairs.json",
@@ -4820,6 +5384,8 @@ def main():
         "badge_json": f"{base}{API}/badges/{{id}}.json",
         "badge_svg": f"{base}/badges/{{id}}.svg",
         "benchmark_page": f"{base}/benchmarks/{{id}}/",
+        "study_page": f"{base}/studies/{{id}}/",
+        "study": f"{base}{API}/studies/{{id}}.json",
         "changelog": f"{base}/changelog/",
         "feed": f"{base}/feed.xml",
     })
@@ -4944,7 +5510,20 @@ def main():
             "source": esc(site["source"]),
         },
     }
+    ctx["studies"] = studies
+    ctx["study_archives"] = study_archives
     home_page(ctx, benches, payloads, ov, fit, subs_doc, sum(len(v) for v in pairs.values()), archives, og_home)
+    for s in studies:
+        ours = [sum(g["ours"][k] for g in s["gap"]["tasks"]) for k in (0, 1)]
+        sol = [sum(g["public_sol"][k] for g in s["gap"]["tasks"]) for k in (0, 1)]
+        og_study = render_og(og_svg(
+            f'STUDY / {s["date"]}', ["Can orchestration lift", "a cheap model?"],
+            f'{s["model"]["name"]} in six strategies on hard agent tasks',
+            [("Graded attempts", str(len(s["attempts"]))), ("DeepSeek, 5 tasks", f"{ours[0]}/{ours[1]}"),
+             ("Sol, leaderboard", f"{sol[0]}/{sol[1]}"), ("Spent", fmt_usd(s["spend_total_usd"]))],
+            host,
+        ), f'og/study-{s["id"]}.png')
+        study_page(ctx, s, og_study, study_archives[s["id"]])
     for b in benches:
         bench_page(ctx, b, bench_payloads[b["id"]], pairs_by_bench[b["id"]], archives[b["id"]], og_benches.get(b["id"]))
     for e in cat.values():
