@@ -2694,6 +2694,7 @@ def fmt_cost(x):
 
 COST_SOURCE_LABELS = {
     "aa": "AA measured",
+    "aa_carried": "AA measured earlier",
     "tokens": "AA tokens x list price",
     "calibration": "calibrated tokens x list price",
     "default": "1M tokens x list price",
@@ -2919,6 +2920,8 @@ def render_fit_chart(cid, points, frontier_ids, pick_ids, title, role_name=None,
             ["Intelligence", f'{p["intelligence"]:.1f}'],
             ["Cost per task", f'{fmt_cost(p["cost_per_task_usd"])}  ({COST_SOURCE_LABELS.get(p.get("cost_source"), p.get("cost_source") or "-")})'],
         ]
+        if p.get("aa_as_of"):
+            rows.append(["AA data from", p["aa_as_of"][:10]])
         if p.get("price_blended_usd") is not None:
             rows.append(["Blended price", f'{fmt_price(p["price_blended_usd"])} per M'])
         rows.append(["Effort", p.get("effort") or "default"])
@@ -3299,6 +3302,13 @@ def roles_page(ctx, fit):
       {f'<div><dt>Uncensored models</dt><dd>{len(unc_models)}</dd></div>' if unc_models else ""}
     </dl>"""
     catalog_date = (fit.get("catalog_generated_at") or "")[:10]
+    carried = fit.get("carried_aa") or []
+    carried_note = (
+        f'<p class="fine">Artificial Analysis no longer lists {esc(" and ".join([", ".join(c["name"] for c in carried[:-1]), carried[-1]["name"]] if len(carried) > 1 else [carried[0]["name"]]))}. '
+        f'These models are still on OpenRouter, so the page keeps their last AA Intelligence Index and cost per task, '
+        f'measured on {esc(min(c["as_of"] or "" for c in carried)[:10])}.</p>'
+        if carried else ""
+    )
     body = f"""
 <section class="hero wrap page-hero">
   <p class="crumbs"><a href="/">llm-benches</a> / Roles</p>
@@ -3307,6 +3317,7 @@ def roles_page(ctx, fit):
   <p class="lead">The role names are the omp and opencode roles: default, impl, smol, slow, plan, advisor, task and memory. Modelfit scores each model for each role from public benchmark data. The profile is <code>{esc(fit.get("profile") or "openrouter-parreto")}</code>. The chart plots the AA (Artificial Analysis) Intelligence Index against cost per task. The line connects the models on the Pareto frontier. Effort is the reasoning-effort setting requested from the model for that role.{' <a href="#uncensored">Uncensored models</a> are listed separately below.' if uncensored_html else ""}</p>
   {stats}
   <p class="fine">Data: <a href="/api/v1/fit.json">fit.json</a> &middot; profile {esc(fit.get("profile") or "")} &middot; catalog {esc(fit.get("catalog_generated_at") or "unknown")}. The frozen benchmark data is in the <a href="/overall/">overall index</a>; this page uses the modelfit catalog snapshot. See also the <a href="/subscriptions/">AI subscription value ranking and per-provider Pareto models</a>.</p>
+  {carried_note}
 </section>
 <section class="wrap block results" aria-label="Intelligence against cost per task">
   <div class="tabs" role="tablist" aria-label="Roles">{"".join(tabs)}</div>

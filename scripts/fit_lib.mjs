@@ -1,0 +1,142 @@
+// Pure helpers for scripts/export_modelfit.mjs and scripts/fit_check.mjs.
+//
+// carryForwardAA: Artificial Analysis drops older models from its leaderboard when a
+// successor ships. The catalog then loses their measured intelligence and cost per task,
+// and the export would fall back to an estimate that can be ten times lower. For a model
+// still in the catalog, the last measured values from the previous published fit.json
+// are put back and marked with the date they were measured.
+//
+// fitDiff: what changed between two fit.json documents, plus alarms for data that looks
+// wrong rather than new.
+
+const effortKey = (e) => e ?? "";
+
+export function preferAA(values) {
+  if (!Array.isArray(values)) return [];
+  const aa = values.filter((v) => v.src === "aa");
+  return aa.length ? aa : values;
+}
+
+export function previousAA(prevFit) {
+  const out = new Map();
+  if (!prevFit) return out;
+  const base = prevFit.catalog_generated_at ?? prevFit.generated_at ?? null;
+  const add = (id, effort, intelligence, cost, source, asOf) => {
+    if (!id || (source !== "aa" && source !== "aa_carried")) return;
+    if (!out.has(id)) out.set(id, { as_of: asOf ?? base, cost: new Map(), intelligence: new Map() });
+    const m = out.get(id);
+    if (asOf && (!m.as_of || asOf < m.as_of)) m.as_of = asOf;
+    if (Number.isFinite(cost) && cost > 0) m.cost.set(effortKey(effort), cost);
+    if (Number.isFinite(intelligence)) m.intelligence.set(effortKey(effort), intelligence);
+  };
+  for (const p of prevFit.chart?.points ?? []) {
+    add(p.id, p.effort, p.intelligence, p.cost_per_task_usd, p.cost_source, p.aa_as_of);
+  }
+  for (const r of prevFit.roles ?? []) {
+    for (const c of r.candidates ?? []) {
+      add(c.id, c.effort, c.intelligence, c.task_cost_usd, c.task_cost_source, c.aa_as_of);
+    }
+  }
+  return out;
+}
+
+export function carryForwardAA(models, previous) {
+  const carried = [];
+  const result = models.map((model) => {
+    const prev = previous.get(model.id);
+    if (!prev) return model;
+    const hasCost = (model.task_cost ?? []).some((x) => Number.isFinite(x.usd));
+    const hasIntel = (model.axes?.["aa.intelligence"] ?? []).some((v) => v.src === "aa");
+    const needCost = !hasCost && prev.cost.size > 0;
+    const needIntel = !hasIntel && prev.intelligence.size > 0;
+    if (!needCost && !needIntel) return model;
+    const next = { ...model, axes: { ...(model.axes ?? {}) } };
+    const unkey = (k) => (k === "" ? null : k);
+    if (needCost) {
+      next.task_cost = [...prev.cost].map(([e, usd]) => ({ usd, effort: unkey(e), src: "aa", as_of: prev.as_of, carried: true }));
+    }
+    if (needIntel) {
+      next.axes["aa.intelligence"] = [
+        ...(model.axes?.["aa.intelligence"] ?? []),
+        ...[...prev.intelligence].map(([e, v]) => ({ v, effort: unkey(e), src: "aa", as_of: prev.as_of, carried: true })),
+      ];
+    }
+    carried.push({ id: model.id, name: model.name ?? model.id, as_of: prev.as_of, cost: needCost, intelligence: needIntel });
+    return next;
+  });
+  return { models: result, carried };
+}
+
+export function carriedAsOf(model) {
+  const hit = (model?.task_cost ?? []).find((x) => x.carried);
+  return hit ? hit.as_of : null;
+}
+
+const byId = (rows) => new Map((rows ?? []).map((r) => [r.id, r]));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+export function fitDiff(oldFit, newFit, { costRatio = 3, intelligenceDelta = 3 } = {}) {
+  const changes = [];
+  const alarms = [];
+  const op = byId(oldFit.chart?.points);
+  const np = byId(newFit.chart?.points);
+  const added = [...np.keys()].filter((id) => !op.has(id)).sort();
+  const removed = [...op.keys()].filter((id) => !np.has(id)).sort();
+  if (added.length) changes.push({ kind: "models_added", ids: added });
+  if (removed.length) changes.push({ kind: "models_removed", ids: removed });
+  const oldRoles = new Map((oldFit.roles ?? []).map((r) => [r.name, r]));
+  for (const r of newFit.roles ?? []) {
+    const o = oldRoles.get(r.name);
+    if (!o) {
+      changes.push({ kind: "role_added", role: r.name });
+      continue;
+    }
+    const before = o.pick ? `${o.pick.id}:${o.pick.effort ?? ""}` : null;
+    const after = r.pick ? `${r.pick.id}:${r.pick.effort ?? ""}` : null;
+    if (before !== after) changes.push({ kind: "pick", role: r.name, before, after });
+    if (!same(o.pareto, r.pareto)) changes.push({ kind: "role_pareto", role: r.name, before: o.pareto, after: r.pareto });
+  }
+  if (!same(oldFit.chart?.frontier, newFit.chart?.frontier)) {
+    changes.push({ kind: "frontier", before: oldFit.chart?.frontier ?? [], after: newFit.chart?.frontier ?? [] });
+  }
+  for (const [id, n] of np) {
+    const o = op.get(id);
+    if (!o) continue;
+    const measured = (s) => s === "aa" || s === "aa_carried";
+    if (measured(o.cost_source) && !measured(n.cost_source)) {
+      alarms.push({ kind: "cost_source", id, before: o.cost_source, after: n.cost_source, cost_before: o.cost_per_task_usd, cost_after: n.cost_per_task_usd });
+    } else if (o.cost_source === n.cost_source && o.effort === n.effort && o.cost_per_task_usd > 0 && n.cost_per_task_usd > 0) {
+      const ratio = n.cost_per_task_usd / o.cost_per_task_usd;
+      if (ratio >= costRatio || ratio <= 1 / costRatio) alarms.push({ kind: "cost_jump", id, before: o.cost_per_task_usd, after: n.cost_per_task_usd });
+    }
+    if (o.effort === n.effort && Math.abs(n.intelligence - o.intelligence) >= intelligenceDelta) {
+      alarms.push({ kind: "intelligence_jump", id, before: o.intelligence, after: n.intelligence });
+    }
+  }
+  return {
+    catalog_before: oldFit.catalog_generated_at ?? null,
+    catalog_after: newFit.catalog_generated_at ?? null,
+    changes,
+    alarms,
+    carried: newFit.carried_aa ?? [],
+  };
+}
+
+export function formatDiff(diff) {
+  const lines = [`catalog ${diff.catalog_before} -> ${diff.catalog_after}`];
+  if (!diff.changes.length && !diff.alarms.length) lines.push("no changes in roles, Pareto sets or the chart");
+  for (const c of diff.changes) {
+    if (c.kind === "models_added" || c.kind === "models_removed") lines.push(`${c.kind.replace("_", " ")}: ${c.ids.join(", ")}`);
+    else if (c.kind === "pick") lines.push(`pick ${c.role}: ${c.before} -> ${c.after}`);
+    else if (c.kind === "role_pareto") lines.push(`pareto ${c.role}: ${c.before.join(", ")} -> ${c.after.join(", ")}`);
+    else if (c.kind === "frontier") lines.push(`chart frontier: ${c.before.join(", ")} -> ${c.after.join(", ")}`);
+    else lines.push(`${c.kind}: ${c.role ?? ""}`);
+  }
+  for (const a of diff.alarms) {
+    if (a.kind === "catalog_stale") lines.push(`ALARM the modelfit catalog ${a.id} is ${a.after}; check the refresh job`);
+    else if (a.kind === "cost_source") lines.push(`ALARM ${a.id}: cost source ${a.before} -> ${a.after} (${a.cost_before} -> ${a.cost_after} USD per task)`);
+    else lines.push(`ALARM ${a.id}: ${a.kind} ${a.before} -> ${a.after}`);
+  }
+  for (const c of diff.carried) lines.push(`carried AA data for ${c.id} from ${c.as_of}`);
+  return lines.join("\n");
+}

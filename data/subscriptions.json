@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-21T08:15:20.954Z",
+  "generated_at": "2026-12-22T14:20:15.588Z",
   "token_mix": {
     "uncached": 0.045,
     "cache_read": 0.95,
@@ -107,21 +107,6 @@
           "promo": null
         },
         {
-          "model": "step-5",
-          "name": "Step 5",
-          "canonical": "stepfun/step-5",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 6,
-          "direct_multiple": 6,
-          "direct_source": "OpenRouter",
-          "promo": {
-            "name": "Step 5",
-            "limited_time": true,
-            "limited_regions": false,
-            "is_new": true
-          }
-        },
-        {
           "model": "hy4-flash",
           "name": "Hy4 flash",
           "canonical": "tencent/hy4-flash",
@@ -162,26 +147,6 @@
           "promo": null
         },
         {
-          "model": "deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro",
-          "canonical": "deepseek/deepseek-v4-pro",
-          "monthly_allowance_usd": 15,
-          "list_multiple": 1.5,
-          "direct_multiple": 3,
-          "direct_source": "OpenCode Go list",
-          "promo": null
-        },
-        {
-          "model": "glm-5.3-flash",
-          "name": "GLM-5.3-Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 6,
-          "direct_multiple": 2.74,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "qwen3.8-flash",
           "name": "Qwen3.8 Flash",
           "canonical": "qwen/qwen3.8-flash",
@@ -217,6 +182,16 @@
           "promo": null
         },
         {
+          "model": "glm-5.3-flash",
+          "name": "GLM-5.3-Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 6,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-haiku-5-5",
           "name": "Claude Haiku 5.5",
           "canonical": "anthropic/claude-haiku-5.5",
@@ -227,9 +202,29 @@
           "promo": null
         },
         {
+          "model": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "canonical": "deepseek/deepseek-v4-pro",
+          "monthly_allowance_usd": 15,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenCode Go list",
+          "promo": null
+        },
+        {
           "model": "gemini-4-argon",
           "name": "Gemini 4 Argon",
           "canonical": "google/gemini-4-argon",
+          "monthly_allowance_usd": 15,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
           "monthly_allowance_usd": 15,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
@@ -260,6 +255,21 @@
           "direct_multiple": 1.5,
           "direct_source": "Command Code list",
           "promo": null
+        },
+        {
+          "model": "step-5",
+          "name": "Step 5",
+          "canonical": "stepfun/step-5",
+          "monthly_allowance_usd": 15,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": {
+            "name": "Step 5",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "grok-4.7",
@@ -387,16 +397,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": 15,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-6-luna",
           "name": "GPT-6 Luna",
           "canonical": "openai/gpt-6-luna",
@@ -407,22 +407,22 @@
           "promo": null
         },
         {
+          "model": "kimi-k3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": 15,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.6,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-6-luna-decision",
           "name": "GPT-6 Luna Decision",
           "canonical": "openai/gpt-6-luna",
           "monthly_allowance_usd": 10,
           "list_multiple": 1,
           "direct_multiple": 0.57,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "kimi-k3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": 15,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.54,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -469,7 +469,7 @@
       },
       "list_multiple": 10,
       "best_direct_multiple": 20,
-      "median_direct_multiple": 9.99,
+      "median_direct_multiple": 10,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
         "Peak pricing (Mon-Fri 01-04 & 06-10 UTC) doubles some DeepSeek rates; value uses standard rates."
@@ -491,16 +491,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 20,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 12.52,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -595,6 +585,16 @@
           "promo": null
         },
         {
+          "model": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "canonical": "anthropic/claude-opus-5.6",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-sonnet-4-6",
           "name": "Claude Sonnet 4.6",
           "canonical": "anthropic/claude-sonnet-4.6",
@@ -618,6 +618,16 @@
           "model": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5",
           "canonical": "anthropic/claude-sonnet-5.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
+          "canonical": "anthropic/claude-sonnet-5.6",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 10,
@@ -652,6 +662,16 @@
           "list_multiple": 10,
           "direct_multiple": 10,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -692,6 +712,16 @@
           "list_multiple": 10,
           "direct_multiple": 10,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -1170,7 +1200,7 @@
           "canonical": "amazon/ergo-1.0",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
-          "direct_multiple": 8.87,
+          "direct_multiple": 8.69,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1345,16 +1375,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -1435,6 +1455,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-savant-1.5",
+          "name": "SubQ Savant 1.5",
+          "canonical": "subquadratic/subq-savant-1.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
@@ -1485,22 +1515,22 @@
           "promo": null
         },
         {
-          "model": "z-ai/glm-5.3-flash",
-          "name": "GLM-5.3 Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 4.57,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gemini-3.1-flash-lite",
           "name": "Gemini 3.1 Flash Lite",
           "canonical": "google/gemini-3.1-flash-lite",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 4.47,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "moonshotai/Kimi-K3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 4.01,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1526,7 +1556,7 @@
         },
         {
           "model": "deepseek/deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (latest)",
+          "name": "DeepSeek V4.1 Flash 1214 (latest)",
           "canonical": "deepseek/deepseek-v4.1-flash-1017",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
@@ -1541,16 +1571,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 3.87,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "moonshotai/Kimi-K3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 3.61,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1585,6 +1605,16 @@
           "promo": null
         },
         {
+          "model": "z-ai/glm-5.3-flash",
+          "name": "GLM-5.3 Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 2.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gemini-3.6-flash",
           "name": "Gemini 3.6 Flash",
           "canonical": "google/gemini-3.6-flash",
@@ -1601,16 +1631,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 2.49,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek-v4.1-flash-1214",
-          "name": "DeepSeek V4.1 Flash 1214",
-          "canonical": "deepseek/deepseek-v4.1-flash-1214",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 2.41,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1646,7 +1666,7 @@
       },
       "list_multiple": 10,
       "best_direct_multiple": 20,
-      "median_direct_multiple": 9.99,
+      "median_direct_multiple": 10,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
         "Peak pricing (Mon-Fri 01-04 & 06-10 UTC) doubles some DeepSeek rates; value uses standard rates."
@@ -1668,16 +1688,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 20,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 12.52,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1772,6 +1782,16 @@
           "promo": null
         },
         {
+          "model": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "canonical": "anthropic/claude-opus-5.6",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-sonnet-4-6",
           "name": "Claude Sonnet 4.6",
           "canonical": "anthropic/claude-sonnet-4.6",
@@ -1795,6 +1815,16 @@
           "model": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5",
           "canonical": "anthropic/claude-sonnet-5.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
+          "canonical": "anthropic/claude-sonnet-5.6",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 10,
@@ -1829,6 +1859,16 @@
           "list_multiple": 10,
           "direct_multiple": 10,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -1869,6 +1909,16 @@
           "list_multiple": 10,
           "direct_multiple": 10,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -2347,7 +2397,7 @@
           "canonical": "amazon/ergo-1.0",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
-          "direct_multiple": 8.87,
+          "direct_multiple": 8.69,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -2522,16 +2572,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -2612,6 +2652,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-savant-1.5",
+          "name": "SubQ Savant 1.5",
+          "canonical": "subquadratic/subq-savant-1.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
@@ -2662,22 +2712,22 @@
           "promo": null
         },
         {
-          "model": "z-ai/glm-5.3-flash",
-          "name": "GLM-5.3 Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 4.57,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gemini-3.1-flash-lite",
           "name": "Gemini 3.1 Flash Lite",
           "canonical": "google/gemini-3.1-flash-lite",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 4.47,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "moonshotai/Kimi-K3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 4.01,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -2703,7 +2753,7 @@
         },
         {
           "model": "deepseek/deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (latest)",
+          "name": "DeepSeek V4.1 Flash 1214 (latest)",
           "canonical": "deepseek/deepseek-v4.1-flash-1017",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
@@ -2718,16 +2768,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 3.87,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "moonshotai/Kimi-K3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 3.61,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -2762,6 +2802,16 @@
           "promo": null
         },
         {
+          "model": "z-ai/glm-5.3-flash",
+          "name": "GLM-5.3 Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 2.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gemini-3.6-flash",
           "name": "Gemini 3.6 Flash",
           "canonical": "google/gemini-3.6-flash",
@@ -2778,16 +2828,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 2.49,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek-v4.1-flash-1214",
-          "name": "DeepSeek V4.1 Flash 1214",
-          "canonical": "deepseek/deepseek-v4.1-flash-1214",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 2.41,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -2823,7 +2863,7 @@
       },
       "list_multiple": 5.5,
       "best_direct_multiple": 11,
-      "median_direct_multiple": 5.49,
+      "median_direct_multiple": 5.5,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
         "Peak pricing (Mon-Fri 01-04 & 06-10 UTC) doubles some DeepSeek rates; value uses standard rates."
@@ -2845,16 +2885,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 11,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 6.89,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -2949,6 +2979,16 @@
           "promo": null
         },
         {
+          "model": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "canonical": "anthropic/claude-opus-5.6",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 5.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-sonnet-4-6",
           "name": "Claude Sonnet 4.6",
           "canonical": "anthropic/claude-sonnet-4.6",
@@ -2972,6 +3012,16 @@
           "model": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5",
           "canonical": "anthropic/claude-sonnet-5.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 5.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
+          "canonical": "anthropic/claude-sonnet-5.6",
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 5.5,
@@ -3006,6 +3056,16 @@
           "list_multiple": 5.5,
           "direct_multiple": 5.5,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 5.5,
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -3046,6 +3106,16 @@
           "list_multiple": 5.5,
           "direct_multiple": 5.5,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 5.5,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -3509,16 +3579,6 @@
           "promo": null
         },
         {
-          "model": "amazon/ergo-1.0",
-          "name": "Ergo 1.0",
-          "canonical": "amazon/ergo-1.0",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 4.88,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "Qwen/Qwen3.8-Flash",
           "name": "Qwen 3.8 Flash",
           "canonical": "qwen/qwen3.8-flash",
@@ -3526,6 +3586,16 @@
           "list_multiple": 5.5,
           "direct_multiple": 4.88,
           "direct_source": "Venice AI",
+          "promo": null
+        },
+        {
+          "model": "amazon/ergo-1.0",
+          "name": "Ergo 1.0",
+          "canonical": "amazon/ergo-1.0",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 4.78,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -3699,16 +3769,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 2.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -3789,6 +3849,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-savant-1.5",
+          "name": "SubQ Savant 1.5",
+          "canonical": "subquadratic/subq-savant-1.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 2.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
@@ -3839,22 +3909,22 @@
           "promo": null
         },
         {
-          "model": "z-ai/glm-5.3-flash",
-          "name": "GLM-5.3 Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 2.51,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gemini-3.1-flash-lite",
           "name": "Gemini 3.1 Flash Lite",
           "canonical": "google/gemini-3.1-flash-lite",
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 2.46,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "moonshotai/Kimi-K3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 2.21,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -3880,7 +3950,7 @@
         },
         {
           "model": "deepseek/deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (latest)",
+          "name": "DeepSeek V4.1 Flash 1214 (latest)",
           "canonical": "deepseek/deepseek-v4.1-flash-1017",
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
@@ -3895,16 +3965,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 2.13,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "moonshotai/Kimi-K3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 1.99,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -3939,6 +3999,16 @@
           "promo": null
         },
         {
+          "model": "z-ai/glm-5.3-flash",
+          "name": "GLM-5.3 Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 1.38,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gemini-3.6-flash",
           "name": "Gemini 3.6 Flash",
           "canonical": "google/gemini-3.6-flash",
@@ -3955,16 +4025,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 1.37,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek-v4.1-flash-1214",
-          "name": "DeepSeek V4.1 Flash 1214",
-          "canonical": "deepseek/deepseek-v4.1-flash-1214",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 1.32,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4073,21 +4133,6 @@
           "promo": null
         },
         {
-          "model": "step-5",
-          "name": "Step 5",
-          "canonical": "stepfun/step-5",
-          "monthly_allowance_usd": 65,
-          "list_multiple": 3.25,
-          "direct_multiple": 3.25,
-          "direct_source": "OpenRouter",
-          "promo": {
-            "name": "Step 5",
-            "limited_time": true,
-            "limited_regions": false,
-            "is_new": true
-          }
-        },
-        {
           "model": "hy4-flash",
           "name": "Hy4 flash",
           "canonical": "tencent/hy4-flash",
@@ -4105,16 +4150,6 @@
           "list_multiple": 3.25,
           "direct_multiple": 2.42,
           "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro",
-          "canonical": "deepseek/deepseek-v4-pro",
-          "monthly_allowance_usd": 20,
-          "list_multiple": 1,
-          "direct_multiple": 2,
-          "direct_source": "OpenCode Go list",
           "promo": null
         },
         {
@@ -4145,16 +4180,6 @@
           "list_multiple": 1.75,
           "direct_multiple": 1.58,
           "direct_source": "Venice AI",
-          "promo": null
-        },
-        {
-          "model": "glm-5.3-flash",
-          "name": "GLM-5.3-Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": 65,
-          "list_multiple": 3.25,
-          "direct_multiple": 1.48,
-          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -4193,9 +4218,29 @@
           "promo": null
         },
         {
+          "model": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "canonical": "deepseek/deepseek-v4-pro",
+          "monthly_allowance_usd": 20,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": "OpenCode Go list",
+          "promo": null
+        },
+        {
           "model": "gemini-4-argon",
           "name": "Gemini 4 Argon",
           "canonical": "google/gemini-4-argon",
+          "monthly_allowance_usd": 20,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
           "monthly_allowance_usd": 20,
           "list_multiple": 1,
           "direct_multiple": 1,
@@ -4238,6 +4283,21 @@
           "promo": null
         },
         {
+          "model": "step-5",
+          "name": "Step 5",
+          "canonical": "stepfun/step-5",
+          "monthly_allowance_usd": 20,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": "OpenRouter",
+          "promo": {
+            "name": "Step 5",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
+        },
+        {
           "model": "qwen4-max",
           "name": "Qwen4 Max",
           "canonical": "qwen/qwen4-max",
@@ -4254,6 +4314,16 @@
           "monthly_allowance_usd": 20,
           "list_multiple": 1,
           "direct_multiple": 0.89,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "glm-5.3-flash",
+          "name": "GLM-5.3-Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": 65,
+          "list_multiple": 3.25,
+          "direct_multiple": 0.81,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4353,16 +4423,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": 20,
-          "list_multiple": 1,
-          "direct_multiple": 0.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-6-luna",
           "name": "GPT-6 Luna",
           "canonical": "openai/gpt-6-luna",
@@ -4388,7 +4448,7 @@
           "canonical": "moonshotai/kimi-k3",
           "monthly_allowance_usd": 20,
           "list_multiple": 1,
-          "direct_multiple": 0.36,
+          "direct_multiple": 0.4,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4497,21 +4557,6 @@
           "promo": null
         },
         {
-          "model": "step-5",
-          "name": "Step 5",
-          "canonical": "stepfun/step-5",
-          "monthly_allowance_usd": 180,
-          "list_multiple": 4.5,
-          "direct_multiple": 4.5,
-          "direct_source": "OpenRouter",
-          "promo": {
-            "name": "Step 5",
-            "limited_time": true,
-            "limited_regions": false,
-            "is_new": true
-          }
-        },
-        {
           "model": "minimax-m3",
           "name": "MiniMax-M3",
           "canonical": "minimax/minimax-m3",
@@ -4542,32 +4587,12 @@
           "promo": null
         },
         {
-          "model": "deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro",
-          "canonical": "deepseek/deepseek-v4-pro",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 1.5,
-          "direct_multiple": 3,
-          "direct_source": "OpenCode Go list",
-          "promo": null
-        },
-        {
           "model": "hy4-flash",
           "name": "Hy4 flash",
           "canonical": "tencent/hy4-flash",
           "monthly_allowance_usd": 200,
           "list_multiple": 5,
           "direct_multiple": 2.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "glm-5.3-flash",
-          "name": "GLM-5.3-Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": 180,
-          "list_multiple": 4.5,
-          "direct_multiple": 2.06,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4612,9 +4637,29 @@
           "promo": null
         },
         {
+          "model": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "canonical": "deepseek/deepseek-v4-pro",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenCode Go list",
+          "promo": null
+        },
+        {
           "model": "gemini-4-argon",
           "name": "Gemini 4 Argon",
           "canonical": "google/gemini-4-argon",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
           "monthly_allowance_usd": 60,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
@@ -4645,6 +4690,21 @@
           "direct_multiple": 1.5,
           "direct_source": "Command Code list",
           "promo": null
+        },
+        {
+          "model": "step-5",
+          "name": "Step 5",
+          "canonical": "stepfun/step-5",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": {
+            "name": "Step 5",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "grok-4.7",
@@ -4705,6 +4765,16 @@
             "limited_regions": false,
             "is_new": true
           }
+        },
+        {
+          "model": "glm-5.3-flash",
+          "name": "GLM-5.3-Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": 180,
+          "list_multiple": 4.5,
+          "direct_multiple": 1.13,
+          "direct_source": "OpenRouter",
+          "promo": null
         },
         {
           "model": "minimax-m3.1-flash",
@@ -4787,16 +4857,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-6-luna",
           "name": "GPT-6 Luna",
           "canonical": "openai/gpt-6-luna",
@@ -4807,22 +4867,22 @@
           "promo": null
         },
         {
+          "model": "kimi-k3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.6,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-6-luna-decision",
           "name": "GPT-6 Luna Decision",
           "canonical": "openai/gpt-6-luna",
           "monthly_allowance_usd": 40,
           "list_multiple": 1,
           "direct_multiple": 0.57,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "kimi-k3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.54,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -5051,16 +5111,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.88,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "claude-fable-5",
           "name": "Claude Fable 5",
           "canonical": "anthropic/claude-fable-5",
@@ -5151,6 +5201,16 @@
           "promo": null
         },
         {
+          "model": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "canonical": "anthropic/claude-opus-5.6",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-sonnet-4-6",
           "name": "Claude Sonnet 4.6",
           "canonical": "anthropic/claude-sonnet-4.6",
@@ -5174,6 +5234,16 @@
           "model": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5",
           "canonical": "anthropic/claude-sonnet-5.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
+          "canonical": "anthropic/claude-sonnet-5.6",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
@@ -5208,6 +5278,16 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -5248,6 +5328,16 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -5711,16 +5801,6 @@
           "promo": null
         },
         {
-          "model": "amazon/ergo-1.0",
-          "name": "Ergo 1.0",
-          "canonical": "amazon/ergo-1.0",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.33,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "Qwen/Qwen3.8-Flash",
           "name": "Qwen 3.8 Flash",
           "canonical": "qwen/qwen3.8-flash",
@@ -5728,6 +5808,16 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.33,
           "direct_source": "Venice AI",
+          "promo": null
+        },
+        {
+          "model": "amazon/ergo-1.0",
+          "name": "Ergo 1.0",
+          "canonical": "amazon/ergo-1.0",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.3,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -5921,16 +6011,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -6011,6 +6091,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-savant-1.5",
+          "name": "SubQ Savant 1.5",
+          "canonical": "subquadratic/subq-savant-1.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
@@ -6041,16 +6131,6 @@
           "promo": null
         },
         {
-          "model": "z-ai/glm-5.3-flash",
-          "name": "GLM-5.3 Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.69,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gemini-3.1-flash-lite",
           "name": "Gemini 3.1 Flash Lite",
           "canonical": "google/gemini-3.1-flash-lite",
@@ -6062,7 +6142,7 @@
         },
         {
           "model": "deepseek/deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (latest)",
+          "name": "DeepSeek V4.1 Flash 1214 (latest)",
           "canonical": "deepseek/deepseek-v4.1-flash-1017",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
@@ -6091,22 +6171,22 @@
           "promo": null
         },
         {
+          "model": "moonshotai/Kimi-K3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.6,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "thinkingmachines/inkling-2-small",
           "name": "Inkling 2 Small",
           "canonical": "thinkingmachines/inkling-2-small",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.58,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "moonshotai/Kimi-K3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.54,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -6141,6 +6221,16 @@
           "promo": null
         },
         {
+          "model": "z-ai/glm-5.3-flash",
+          "name": "GLM-5.3 Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.38,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gemini-3.6-flash",
           "name": "Gemini 3.6 Flash",
           "canonical": "google/gemini-3.6-flash",
@@ -6157,16 +6247,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.37,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek-v4.1-flash-1214",
-          "name": "DeepSeek V4.1 Flash 1214",
-          "canonical": "deepseek/deepseek-v4.1-flash-1214",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.36,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -6228,16 +6308,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.88,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "claude-fable-5",
           "name": "Claude Fable 5",
           "canonical": "anthropic/claude-fable-5",
@@ -6328,6 +6398,16 @@
           "promo": null
         },
         {
+          "model": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "canonical": "anthropic/claude-opus-5.6",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-sonnet-4-6",
           "name": "Claude Sonnet 4.6",
           "canonical": "anthropic/claude-sonnet-4.6",
@@ -6351,6 +6431,16 @@
           "model": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5",
           "canonical": "anthropic/claude-sonnet-5.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
+          "canonical": "anthropic/claude-sonnet-5.6",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
@@ -6385,6 +6475,16 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -6425,6 +6525,16 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -6888,16 +6998,6 @@
           "promo": null
         },
         {
-          "model": "amazon/ergo-1.0",
-          "name": "Ergo 1.0",
-          "canonical": "amazon/ergo-1.0",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.33,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "Qwen/Qwen3.8-Flash",
           "name": "Qwen 3.8 Flash",
           "canonical": "qwen/qwen3.8-flash",
@@ -6905,6 +7005,16 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.33,
           "direct_source": "Venice AI",
+          "promo": null
+        },
+        {
+          "model": "amazon/ergo-1.0",
+          "name": "Ergo 1.0",
+          "canonical": "amazon/ergo-1.0",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.3,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -7098,16 +7208,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -7188,6 +7288,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-savant-1.5",
+          "name": "SubQ Savant 1.5",
+          "canonical": "subquadratic/subq-savant-1.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
@@ -7218,16 +7328,6 @@
           "promo": null
         },
         {
-          "model": "z-ai/glm-5.3-flash",
-          "name": "GLM-5.3 Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.69,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gemini-3.1-flash-lite",
           "name": "Gemini 3.1 Flash Lite",
           "canonical": "google/gemini-3.1-flash-lite",
@@ -7239,7 +7339,7 @@
         },
         {
           "model": "deepseek/deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (latest)",
+          "name": "DeepSeek V4.1 Flash 1214 (latest)",
           "canonical": "deepseek/deepseek-v4.1-flash-1017",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
@@ -7268,22 +7368,22 @@
           "promo": null
         },
         {
+          "model": "moonshotai/Kimi-K3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.6,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "thinkingmachines/inkling-2-small",
           "name": "Inkling 2 Small",
           "canonical": "thinkingmachines/inkling-2-small",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.58,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "moonshotai/Kimi-K3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.54,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -7318,6 +7418,16 @@
           "promo": null
         },
         {
+          "model": "z-ai/glm-5.3-flash",
+          "name": "GLM-5.3 Flash",
+          "canonical": "z-ai/glm-5.3-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.38,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gemini-3.6-flash",
           "name": "Gemini 3.6 Flash",
           "canonical": "google/gemini-3.6-flash",
@@ -7334,16 +7444,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.37,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek-v4.1-flash-1214",
-          "name": "DeepSeek V4.1 Flash 1214",
-          "canonical": "deepseek/deepseek-v4.1-flash-1214",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.36,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -7401,16 +7501,6 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 2,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 1.25,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -7505,6 +7595,16 @@
           "promo": null
         },
         {
+          "model": "claude-opus-5-6",
+          "name": "Claude Opus 5.6",
+          "canonical": "anthropic/claude-opus-5.6",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-sonnet-4-6",
           "name": "Claude Sonnet 4.6",
           "canonical": "anthropic/claude-sonnet-4.6",
@@ -7528,6 +7628,16 @@
           "model": "claude-sonnet-5-5",
           "name": "Claude Sonnet 5.5",
           "canonical": "anthropic/claude-sonnet-5.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "claude-sonnet-5-6",
+          "name": "Claude Sonnet 5.6",
+          "canonical": "anthropic/claude-sonnet-5.6",
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 1,
@@ -7562,6 +7672,16 @@
           "list_multiple": 1,
           "direct_multiple": 1,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -7602,6 +7722,16 @@
           "list_multiple": 1,
           "direct_multiple": 1,
           "direct_source": null,
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -8055,16 +8185,6 @@
           "promo": null
         },
         {
-          "model": "amazon/ergo-1.0",
-          "name": "Ergo 1.0",
-          "canonical": "amazon/ergo-1.0",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 0.89,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "Qwen/Qwen3.8-Flash",
           "name": "Qwen 3.8 Flash",
           "canonical": "qwen/qwen3.8-flash",
@@ -8081,6 +8201,16 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 0.89,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "amazon/ergo-1.0",
+          "name": "Ergo 1.0",
+          "canonical": "amazon/ergo-1.0",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.87,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -8265,16 +8395,6 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 0.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -8365,6 +8485,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-savant-1.5",
+          "name": "SubQ Savant 1.5",
+          "canonical": "subquadratic/subq-savant-1.5",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
@@ -8395,16 +8525,6 @@
           "promo": null
         },
         {
-          "model": "z-ai/glm-5.3-flash",
-          "name": "GLM-5.3 Flash",
-          "canonical": "z-ai/glm-5.3-flash",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 0.46,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "gemini-3.1-flash-lite",
           "name": "Gemini 3.1 Flash Lite",
           "canonical": "google/gemini-3.1-flash-lite",
@@ -8416,7 +8536,7 @@
         },
         {
           "model": "deepseek/deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (latest)",
+          "name": "DeepSeek V4.1 Flash 1214 (latest)",
           "canonical": "deepseek/deepseek-v4.1-flash-1017",
           "monthly_allowance_usd": null,
           "list_multiple": 1,
@@ -8445,22 +8565,22 @@
           "promo": null
         },
         {
+          "model": "moonshotai/Kimi-K3",
+          "name": "Kimi K3",
+          "canonical": "moonshotai/kimi-k3",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.4,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "thinkingmachines/inkling-2-small",
           "name": "Inkling 2 Small",
           "canonical": "thinkingmachines/inkling-2-small",
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 0.39,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "moonshotai/Kimi-K3",
-          "name": "Kimi K3",
-          "canonical": "moonshotai/kimi-k3",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 0.36,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -8515,12 +8635,12 @@
           "promo": null
         },
         {
-          "model": "deepseek-v4.1-flash-1214",
-          "name": "DeepSeek V4.1 Flash 1214",
-          "canonical": "deepseek/deepseek-v4.1-flash-1214",
+          "model": "z-ai/glm-5.3-flash",
+          "name": "GLM-5.3 Flash",
+          "canonical": "z-ai/glm-5.3-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1,
-          "direct_multiple": 0.24,
+          "direct_multiple": 0.25,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -8601,6 +8721,15 @@
       "direct_vs_list_pct": 75
     },
     {
+      "canonical": "z-ai/glm-5.3-flash",
+      "model": "glm-5.3-flash",
+      "name": "GLM-5.3-Flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.00935,
+      "list_usd_per_m": 0.0374,
+      "direct_vs_list_pct": 75
+    },
+    {
       "canonical": "inclusionai/ling-3.1-flash",
       "model": "inclusionai/ling-3.1-flash",
       "name": "Ling 3.1 Flash",
@@ -8619,15 +8748,6 @@
       "direct_vs_list_pct": 64.6
     },
     {
-      "canonical": "moonshotai/kimi-k3",
-      "model": "kimi-k3",
-      "name": "Kimi K3",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.174596,
-      "list_usd_per_m": 0.483,
-      "direct_vs_list_pct": 63.9
-    },
-    {
       "canonical": "thinkingmachines/inkling-2-small",
       "model": "thinkingmachines/inkling-2-small",
       "name": "Inkling 2 Small",
@@ -8639,7 +8759,7 @@
     {
       "canonical": "deepseek/deepseek-v4.1-flash-1017",
       "model": "deepseek/deepseek-v4.1-flash",
-      "name": "DeepSeek V4.1 Flash (latest)",
+      "name": "DeepSeek V4.1 Flash 1214 (latest)",
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.00483,
       "list_usd_per_m": 0.01215,
@@ -8664,6 +8784,15 @@
       "direct_vs_list_pct": 60
     },
     {
+      "canonical": "moonshotai/kimi-k3",
+      "model": "kimi-k3",
+      "name": "Kimi K3",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.193802,
+      "list_usd_per_m": 0.483,
+      "direct_vs_list_pct": 59.9
+    },
+    {
       "canonical": "google/gemini-3.1-flash-lite",
       "model": "gemini-3.1-flash-lite",
       "name": "Gemini 3.1 Flash Lite",
@@ -8671,15 +8800,6 @@
       "direct_usd_per_m": 0.020542,
       "list_usd_per_m": 0.046,
       "direct_vs_list_pct": 55.3
-    },
-    {
-      "canonical": "z-ai/glm-5.3-flash",
-      "model": "glm-5.3-flash",
-      "name": "GLM-5.3-Flash",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.01708,
-      "list_usd_per_m": 0.0374,
-      "direct_vs_list_pct": 54.3
     },
     {
       "canonical": "google/gemini-3.5-flash",
@@ -8715,15 +8835,6 @@
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.085125,
       "list_usd_per_m": 0.17025,
-      "direct_vs_list_pct": 50
-    },
-    {
-      "canonical": "openai/gpt-5.6-luna",
-      "model": "gpt-5.6-luna",
-      "name": "GPT-5.6 Luna",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.016525,
-      "list_usd_per_m": 0.03305,
       "direct_vs_list_pct": 50
     },
     {
@@ -8823,6 +8934,15 @@
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.161,
       "list_usd_per_m": 0.322,
+      "direct_vs_list_pct": 50
+    },
+    {
+      "canonical": "subquadratic/subq-savant-1.5",
+      "model": "subquadratic/subq-savant-1.5",
+      "name": "SubQ Savant 1.5",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.00805,
+      "list_usd_per_m": 0.0161,
       "direct_vs_list_pct": 50
     },
     {

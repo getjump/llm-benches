@@ -7,6 +7,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const { preferAA, previousAA, carryForwardAA, carriedAsOf } = await import(
+  pathToFileURL(path.join(ROOT, "scripts", "fit_lib.mjs")).href
+);
 
 function flag(name) {
   const i = process.argv.indexOf(`--${name}`);
@@ -47,6 +50,8 @@ const CALIBRATION_FILE =
 const OUT = flag("out") ?? path.join(ROOT, "data", "fit.json");
 const PROVIDERS_OUT = flag("providers-out") ?? path.join(ROOT, "data", "providers.json");
 const SUBSCRIPTIONS_OUT = flag("subscriptions-out") ?? path.join(ROOT, "data", "subscriptions.json");
+const PREVIOUS = flag("previous") ?? path.join(ROOT, "data", "fit.json");
+const previousFit = fs.existsSync(PREVIOUS) ? JSON.parse(fs.readFileSync(PREVIOUS, "utf8")) : null;
 
 const { loadProfile, DEFAULT_ROLE_ORDER, resolveTokenMix, blendedPrice, bucketForRole, bucketFallback } = await import(
   pathToFileURL(path.join(MODELFIT_DIR, "src", "profile.js")).href
@@ -100,9 +105,10 @@ for (const entry of collected.providers?.openrouter?.models ?? []) {
     endpointPrices.set(entry.canonical, { price: entry.price, endpoint });
   }
 }
+const { models: carriedModels, carried: carriedAA } = carryForwardAA(catalog.models, previousAA(previousFit));
 const fitCatalog = {
   ...catalog,
-  models: catalog.models.map((model) => {
+  models: carriedModels.map((model) => {
     const priced = endpointPrices.get(model.id);
     if (!priced) return model;
     const price = {
@@ -163,13 +169,14 @@ function resolveTaskCost(model, effort, ctx) {
     return null;
   }
   const tc = Array.isArray(model.task_cost) ? model.task_cost : [];
+  const measured = (x) => ({ usd: x.usd, source: x.carried ? "aa_carried" : "aa", as_of: x.carried ? x.as_of : null });
   const exact = tc.find((x) => (x.effort ?? null) === (effort ?? null) && Number.isFinite(x.usd));
-  if (exact) return { usd: exact.usd, source: "aa" };
+  if (exact) return measured(exact);
   const neutral = tc.find((x) => (x.effort ?? null) === null && Number.isFinite(x.usd));
-  if (neutral) return { usd: neutral.usd, source: "aa" };
+  if (neutral) return measured(neutral);
   if (tc.length) {
     const cheapest = tc.filter((x) => Number.isFinite(x.usd)).sort((a, b) => a.usd - b.usd)[0];
-    if (cheapest) return { usd: cheapest.usd, source: "aa" };
+    if (cheapest) return measured(cheapest);
   }
   const tt = Array.isArray(model.task_tokens) ? model.task_tokens : [];
   const tExact = tt.find((x) => (x.effort ?? null) === (effort ?? null) && Number.isFinite(x.tokens) && x.tokens > 0);
@@ -199,12 +206,13 @@ function frontierIds(points, xKey, yKey) {
 }
 
 function globalPoint(model) {
-  const vals = model.axes?.["aa.intelligence"];
-  if (!Array.isArray(vals) || vals.length === 0) return null;
+  const vals = preferAA(model.axes?.["aa.intelligence"]);
+  if (vals.length === 0) return null;
+  const at = (e) => vals.find((v) => (v.effort ?? null) === (e ?? null)) ?? vals.find((v) => (v.effort ?? null) === null);
   const tc = Array.isArray(model.task_cost) ? model.task_cost : [];
   let efforts;
   if (tc.length > 0) {
-    efforts = [...new Set(tc.map((x) => x.effort ?? null))].filter((e) => valueAt(model, "aa.intelligence", e));
+    efforts = [...new Set(tc.map((x) => x.effort ?? null))].filter((e) => at(e));
   } else {
     efforts = [...new Set(vals.map((v) => v.effort ?? null))];
   }
@@ -212,7 +220,7 @@ function globalPoint(model) {
   let bestEffort = efforts[0];
   let bestVal = -Infinity;
   for (const e of efforts) {
-    const v = valueAt(model, "aa.intelligence", e);
+    const v = at(e);
     if (v && v.v > bestVal + 1e-9) {
       bestVal = v.v;
       bestEffort = e;
@@ -234,6 +242,7 @@ function globalPoint(model) {
     intelligence: round(bestVal, 4),
     cost_per_task_usd: round(cost.usd, 6),
     cost_source: cost.source,
+    aa_as_of: cost.as_of ?? undefined,
     effort: bestEffort,
     price_blended_usd: round(price, 6),
     endpoint_provider: model.endpoint_provider ?? null,
@@ -249,6 +258,7 @@ function compactCandidate(scored, model, roleCtx) {
     selector = null;
   }
   const iv = valueAt(model, "aa.intelligence", scored.effort);
+  const carriedOn = scored.task_cost_source === "aa" ? carriedAsOf(model) : null;
   return {
     id: model.id,
     name: model.name ?? model.id,
@@ -257,7 +267,8 @@ function compactCandidate(scored, model, roleCtx) {
     lo: round(scored.lo, 4),
     hi: round(scored.hi, 4),
     task_cost_usd: round(scored.task_cost_usd, 6),
-    task_cost_source: scored.task_cost_source ?? null,
+    task_cost_source: carriedOn ? "aa_carried" : scored.task_cost_source ?? null,
+    aa_as_of: carriedOn ?? undefined,
     price_blended_usd: round(scored.price, 6),
     endpoint_provider: model.endpoint_provider ?? null,
     effort: scored.effort ?? null,
@@ -306,7 +317,9 @@ for (const role of roleOrder) {
         price_blended_usd: round(pickScored.price, 6),
         endpoint_provider: pickModel?.endpoint_provider ?? null,
         task_cost_usd: round(pickScored.task_cost_usd, 6),
-        task_cost_source: pickScored.task_cost_source ?? null,
+        task_cost_source:
+          pickScored.task_cost_source === "aa" && carriedAsOf(pickModel) ? "aa_carried" : pickScored.task_cost_source ?? null,
+        aa_as_of: pickScored.task_cost_source === "aa" ? carriedAsOf(pickModel) ?? undefined : undefined,
         intelligence: pickIntel ? round(pickIntel.v, 4) : null,
         free: pickScored.free === true,
       }
@@ -325,6 +338,7 @@ for (const role of roleOrder) {
       intelligence: c.intelligence,
       cost_per_task_usd: c.task_cost_usd,
       cost_source: c.task_cost_source,
+      aa_as_of: c.aa_as_of,
       effort: c.effort,
       price_blended_usd: c.price_blended_usd,
       score: c.score,
@@ -537,12 +551,14 @@ const doc = {
     pick: "The modelfit pick uses two rules. With select=value, the pick is the model with the cheapest blended price among models within 3 score points of the best score. With select=best, the pick is the model with the highest score. Blended price uses the profile token mix: 4.5% uncached input, 95% cache read, 0.1% cache write and 0.4% output.",
     endpoint_pricing: "OpenRouter prices use the cheapest active endpoint that meets the role context and output limits and the omp OpenRouter routing order. The endpoint provider is shown next to each price when available. Models without a qualifying endpoint keep their catalog price.",
     intelligence: "The AA (Artificial Analysis) Intelligence Index at the chosen effort, on a 0 to 100 scale. The all-models chart uses, for each model, the effort with the highest measured intelligence among efforts that have a measured task cost. A role chart uses the effort that modelfit selects for that role.",
+    carried_aa: "Artificial Analysis drops older models from its leaderboard when a successor ships. For a model that is still on OpenRouter, the last measured AA Intelligence Index and cost per task from the previous export are kept, marked aa_carried, with the date they were measured in aa_as_of. The all-models chart prefers AA values at a named effort over the rounded index that OpenRouter reports.",
     cost_per_task: "Cost per task is computed in this order. First: AA measured cost per Intelligence Index task at the chosen effort, when available. Second: AA measured tokens per task times the blended list price. Third: calibrated tokens per task (median, from omp and opencode sessions) times the blended list price. Fourth: 1M tokens times the blended list price.",
     role_pareto: "A model is in the role Pareto set when no other eligible model has both a higher role score and a lower cost per task. Models with zero or missing cost are excluded.",
     chart_pareto: "A model is on the intelligence-cost frontier when no other plotted model has both a higher Intelligence Index and a lower cost per task. The log cost axis excludes zero-cost points.",
     calibration: "Tokens per task (median) is calibrated from local omp and opencode session stores. The calibration bucket follows the role: main, subagent, advisor or memory.",
     uncensored: "Venice AI uncensored and abliterated variants are scored against the benchmark axes of their base models and listed separately. Venice role picks use the modelfit venice-parreto profile. That profile includes only variants named uncensored or abliterated. OpenRouter catalog models whose names match uncensored but have no benchmark axes are listed and are not scored. Requirements are relaxed for a role only when no variant meets every requirement.",
   },
+  carried_aa: carriedAA,
   roles,
   uncensored,
   chart: {
@@ -553,6 +569,9 @@ const doc = {
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(doc, null, 2) + "\n");
+for (const c of carriedAA) {
+  console.log(`kept last AA data for ${c.id} from ${c.as_of} (${[c.intelligence && "intelligence", c.cost && "cost per task"].filter(Boolean).join(", ")})`);
+}
 console.log(
   `wrote ${path.relative(ROOT, OUT)}: ${roles.length} roles, ${globalPoints.length} chart points, ${globalFrontier.length} frontier models, ${doc.catalog_generated_at}`,
 );
