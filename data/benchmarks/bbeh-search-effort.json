@@ -4,11 +4,11 @@
   "id": "bbeh-search-effort",
   "title": "DeepSeek search and effort on BBEH Mini",
   "date": "2026-12-15",
-  "version": "2026-12-16",
-  "summary": "This benchmark measures how the accuracy of DeepSeek V4.1 Flash on BBEH Mini changes with reasoning effort, wider search and tree pruning, and what each configuration costs. It uses 100 tasks from five BBEH categories and the official BBEH scorer. It covers 84 configurations for each of the two model versions, 1017 and 1214, plus a 16k output-cap follow-up.",
+  "version": "2026-12-22",
+  "summary": "Does DeepSeek V4.1 Flash solve more tasks from BBEH Mini if it reasons longer or picks from several answers, and what does that cost? We ran 84 setups of each of its two versions, 1017 and 1214, on 100 tasks from five categories.",
   "provider": "OpenRouter (1017) and Inferact (1214)",
-  "cost_source": "Costs are estimates from pinned per-token rates. They are not provider-billed receipts.",
-  "comparability": "The benchmark has two DeepSeek V4.1 Flash versions and one 100-task BBEH Mini subset. Configurations within one model version are comparable. The 20-task screen is noisy. This benchmark does not rank different models or vendors.",
+  "cost_source": "Costs are estimates: token counts times fixed prices, not the bill.",
+  "comparability": "You can compare setups within one model version. Results on 20 tasks are rough. This benchmark does not rank different models or vendors.",
   "corpus": {
     "dataset": "BBEH Mini",
     "dataset_url": "https://github.com/google-deepmind/bbeh/tree/80d12ca916b7158f22293fcf3144f4d3d854d4be",
@@ -27,20 +27,20 @@
     "scorer": "official BBEH evaluate_correctness run locally; gold labels are never sent to the model"
   },
   "caveats": [
-    "BBEH Mini subset: 100 tasks, 20 per category, one sample per configuration. This is not the full BBEH leaderboard.",
-    "Only two DeepSeek V4.1 Flash versions are measured. No other models or vendors are measured.",
-    "Costs are estimates from pinned per-token rates. The 1017 rates are $0.026 input, $0.0013 cached input and $0.26 output per 1M tokens. The 1214 rates are $0.018 input, $0.0135 cached input and $0.45 output per 1M tokens. These costs are not provider-billed receipts.",
-    "Screen, holdout and finalist row costs use no-cache rates. They are cumulative per configuration. Shared calls therefore appear in more than one configuration. The full-campaign totals from the call journals count each call once. They cover the effort grid, the 16k follow-up and, for 1017, the 100-task search run.",
-    "The 84-configuration grid is screened on 20 tasks. Finalists are re-run on the other 80 tasks and reported on all 100 tasks.",
-    "Thinking effort is a requested parameter. The probe records reasoning tokens. It does not record whether the endpoint implements four distinct effort levels.",
+    "100 tasks from BBEH Mini, 20 per category, one attempt per setup. These are not the results of the full BBEH benchmark.",
+    "We tested two versions of DeepSeek V4.1 Flash and no other models.",
+    "Costs are estimates from token counts and fixed prices. The 1017 rates are $0.026 input, $0.0013 cached input and $0.26 output per 1M tokens. The 1214 rates are $0.018 input, $0.0135 cached input and $0.45 output per 1M tokens.",
+    "The cost of each setup is without the cache discount. Some setups share calls, and each of them counts the full cost of a shared call. The totals for all calls count each call once. They include the 84 setups, the runs with the 16,384-token limit and, for 1017, the search methods on 100 tasks.",
+    "All 84 setups ran on 20 tasks. Only the best ones also ran on the other 80.",
+    "We ask for a reasoning effort and count the reasoning tokens. We cannot tell whether the provider really treats all four levels differently.",
     "Task texts, gold answers and model outputs are not published."
   ],
   "findings": [
-    "On the 84 matched screen configurations (20 tasks each), 1214 has more correct answers than 1017 in 48 cells. 1017 has more correct answers in 6 cells. The two versions tie in 30 cells.",
-    "On 100 tasks, the best 1214 finalist (`4:1:off:off`) solves 68/100 correct answers at an estimated cost of $0.265. The best 1017 finalist (`8:1:off:off`) solves 62/100 correct answers at an estimated cost of $0.344.",
-    "The cheapest finalist in both versions is configuration `1:1:off:off`. It solves 58/100 correct answers for 1017 at an estimated cost of $0.038 and 59/100 correct answers for 1214 at an estimated cost of $0.066.",
-    "On the 100-task search comparison with version 1017, a single extended answer (`long`, 4096-token output cap) solves 60/100 correct answers at an estimated cost of $0.046. The other search arms solve fewer tasks: flat4 solves 43, tree3 solves 37, flat8 solves 36, tree2 solves 36, sc4 solves 35 and baseline solves 32. Tree pruning dropped correct drafts 114 times in 91 rounds that had a correct draft.",
-    "With a 16384-token output cap on the 20-task screen, the configurations that truncated at 4096 solve more tasks. Three examples follow. 1017 `1:1:max:max` goes from 5/20 to 13/20 correct answers. 1214 `4:1:high:high` goes from 10/20 to 14/20. 1017 `4:1:low:low` goes from 11/20 to 16/20. The `off` effort arms remain the cheapest."
+    "We ran 84 setups of both versions on the same 20 tasks. 1214 is better in 48 of them, 1017 in 6, and 30 are equal.",
+    "The best setup of 1214 (`4:1:off:off`) solves 68 of 100 tasks for about $0.265. The best setup of 1017 (`8:1:off:off`) solves 62 for about $0.344.",
+    "The cheapest setup is `1:1:off:off` for both versions. 1017 solves 58 of 100 tasks for about $0.038, and 1214 solves 59 for about $0.066.",
+    "With version 1017, one long answer (`long`, up to 4,096 tokens) solves 60 of 100 tasks for about $0.046. Methods that generate several short answers solve fewer: flat4 43, tree3 37, flat8 36, tree2 36, sc4 35. One short answer solves 32. The tree methods dropped correct drafts 114 times, in 91 rounds that had a correct draft.",
+    "Setups whose answers were cut at 4,096 tokens solve more tasks with a limit of 16,384. 1017 `1:1:max:max` goes from 5 to 13 of 20, 1214 `4:1:high:high` from 10 to 14, and 1017 `4:1:low:low` from 11 to 16. Setups with reasoning off are still the cheapest."
   ],
   "comparison": {
     "a": "1017",

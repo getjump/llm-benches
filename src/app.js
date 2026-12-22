@@ -244,13 +244,13 @@
         const c = el("div", "pick-card");
         c.append(
           el("h3", null, "Nothing fits"),
-          el("p", null, `In this run the cheapest model costs ${usd(cheap.cost_per_1k_tasks_usd)} per 1,000 tasks and the lowest false-alarm rate is ${pctf(alarm(quiet))}${strict ? " at the upper end of its interval" : ""}. Raise the budget or the false-alarm cap.`)
+          el("p", null, `In this run the cheapest model costs ${usd(cheap.cost_per_1k_tasks_usd)} per 1,000 tasks and the lowest false-alarm rate is ${pctf(alarm(quiet))}${strict ? " in the worst case" : ""}. Raise the budget or the false-alarm cap.`)
         );
         out.append(c);
         return;
       }
       const best = fits[0];
-      const bestNote = el("p", null, `${fits.length} of ${pool.length} complete models fit. False alarms ${pctf(alarm(best))}${strict ? " at the upper end of the 95% interval" : ""}.`);
+      const bestNote = el("p", null, `${fits.length} of ${pool.length} complete models fit. False alarms ${pctf(alarm(best))}${strict ? " in the worst case of the 95% range" : ""}.`);
       out.append(card(best, "main", "Best F1 within your limits", alarm, bestNote));
       const alt = fits
         .filter((m) => m !== best && m.cost_per_1k_tasks_usd < best.cost_per_1k_tasks_usd && verdict(run, m.id, best.id) === "tie")

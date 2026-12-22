@@ -6,7 +6,7 @@
   "source": "https://github.com/getjump/llm-benches",
   "description": "Independent LLM benchmarks graded by deterministic local checks, with provider-billed costs, Pareto frontiers and a machine-readable API.",
   "donate": {
-    "intro": "Every run here is paid out of pocket: this campaign alone cost about $25 in API calls, including one aborted attempt. Donations go straight into more models, more seeds and new benchmarks.",
+    "intro": "I pay for every run myself. The security fix benchmark cost about $25 in API calls, including one failed attempt. Donations pay for more models, more repeated runs and new benchmarks.",
     "crypto": [
       {
         "id": "evm",

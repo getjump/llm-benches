@@ -19,12 +19,12 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 const TOOLS = [
   {
     name: "list_tasks", title: "List kinds of work", annotations: READ_ONLY,
-    description: "Kinds of work this site has data for, with the benchmark behind each one, and the kinds of work it cannot answer.",
+    description: "Kinds of work this site has data for, with the benchmark used for each one, and the kinds of work without data.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "pick_model", title: "Pick a model for a job", annotations: READ_ONLY,
-    description: "Recommends an LLM for one kind of work: the cheapest model that the data cannot separate from the best score. Also returns all tied models and weaker, cheaper ones. Status is clear, tie or not_enough_data.",
+    description: "Recommends an LLM for one kind of work: the cheapest model among those tied for the best score. Also returns all tied models and weaker, cheaper ones. Status is clear, tie or not_enough_data.",
     inputSchema: {
       type: "object",
       properties: {

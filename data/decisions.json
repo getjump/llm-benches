@@ -6,10 +6,10 @@
   "price": "US dollars per 1,000 decisions of 1,000 input tokens each, from the lowest list price in the Vercel AI Gateway, OpenRouter and OpenCode Go catalogs. Free offers and temporary discounts are shown but not used for ranking. Token counts differ between vendors, so real bills differ too.",
   "match": "A benchmark result is linked to a catalog model only when the version is the same.",
   "scales": "The scores come from three tables that use different questions. Compare numbers inside one table only. There is no combined score.",
-  "pareto": "A model is on the Pareto line of a table when no model of that table has a higher score at the same or a lower price.",
+  "pareto": "A model is on the line of the chart (the Pareto line) when no model with the same or a lower price has a higher score in that table.",
   "value": "The cheapest model that is within 10 points of the best one in every table that lists it, with results in at least two tables.",
   "tasks": "Mean of the named public benchmarks as reported by Decision Index. The low-price model is the best one at up to $0.02 per 1,000 decisions. It is the pick when it is within 3 points of the best model; otherwise the best model is the pick. Models whose public score is more than 10 points above their full score are left out of these picks, because they may have been trained on the public benchmarks.",
-  "disagreement": "Marked when a model's place among the hosted models that both sources measured differs by 3 or more."
+  "disagreement": "We mark a model when the two benchmarks put it in places that differ by 3 or more, among the models that both measured."
  },
  "license": "Prices, picks and Pareto lines: CC BY 4.0. JevBench scores: CC BY 4.0, Benchmark Heaven. Decision Index scores stay under their publisher's terms.",
  "thresholds": {

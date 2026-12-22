@@ -2,10 +2,10 @@
   "schema": 1,
   "kind": "study",
   "id": "cheap-model-orchestration",
-  "title": "Can orchestration lift a cheap model on hard agent tasks?",
+  "title": "Can reviews and subagents make a cheap model solve hard tasks?",
   "date": "2026-12-22",
-  "version": "2026-12-22",
-  "summary": "DeepSeek V4.1 Flash 1214 ran 44 graded attempts on 9 hard agent tasks in six orchestration strategies, and was then tested as its own early-warning system, blind test writer and repairer. No strategy came near GPT-6.2 Sol: on the five Terminal-Bench 4.1 tasks the strategies together solved 5 of 24 attempts, Sol 23 of 25 on the public leaderboard. With 4 to 14 attempts per strategy, a gain of 10 to 15 points would not show. Sol was not run in this study.",
+  "version": "2026-12-22.2",
+  "summary": "We ran DeepSeek V4.1 Flash 1214 on 9 hard agent tasks in six ways: alone, with subagents, with a reviewer, with several drafts and so on. None came near GPT-6.2 Sol. On five Terminal-Bench 4.1 tasks DeepSeek solved 5 of 24 attempts, and Sol solved 23 of 25 on the public leaderboard. We made 44 attempts, 4 to 14 per strategy, so we could have missed a gain of 10 to 15 points. We did not run Sol ourselves.",
   "model": {
     "name": "DeepSeek V4.1 Flash 1214",
     "route": "omp 19.8.6, opencode-go/deepseek-v4.1-flash, reasoning effort max",
@@ -82,7 +82,7 @@
     {
       "id": "team",
       "name": "Team",
-      "description": "One session hands parts of the work to subagents.",
+      "description": "One session gives parts of the work to subagents.",
       "solved": 2,
       "attempts": 7,
       "ci95": [
@@ -141,7 +141,7 @@
     {
       "id": "stages",
       "name": "Stages",
-      "description": "Short sessions with an empty context; only files and notes carry over.",
+      "description": "Many short sessions. Each starts with an empty context and sees only the files and notes of the previous one.",
       "solved": 0,
       "attempts": 7,
       "ci95": [
@@ -162,7 +162,7 @@
     {
       "id": "tested",
       "name": "Tested",
-      "description": "Three drafts; a blind session that sees only the task writes executable checks; the draft with the best check output is kept and fixed.",
+      "description": "Three drafts; another session, which sees only the task, writes test scripts; the draft that passes the most is kept and fixed.",
       "solved": 2,
       "attempts": 4,
       "ci95": [
@@ -720,11 +720,11 @@
       "permutations_reaching": 29,
       "permutations": 300,
       "permutation_share": 0.097,
-      "note": "A logistic model fitted on all 47 jev answers, leaving each task out in turn, orders 18 of 20 pairs at 80% of the work. Shuffled labels reach that in 29 of 300 tries."
+      "note": "We also trained a simple formula on all 47 jev answers and tested it on tasks it had not seen. At 80% of the work it gets 18 of 20 pairs right, but with random labels that happens in 29 of 300 tries."
     },
     "behavior": {
       "source": "public/early-behavior-note.json",
-      "note": "Simple counts in the first 30,000 characters of the record (commands, doubt sentences, error outputs) order between 30% and 62% of the same 20 pairs."
+      "note": "Counting commands, doubts or errors in the first 30,000 characters of the record gets 30% to 62% of the pairs right."
     },
     "random_band": {
       "pairs": 20,
@@ -777,7 +777,7 @@
     "source": "analysis/doubts_score.py, through analysis/study_numbers.py",
     "rows": [
       {
-        "name": "Open doubt at the failure point",
+        "name": "Unchecked doubt about the thing that failed",
         "unit": "attempts",
         "solved": [
           5,
@@ -902,8 +902,8 @@
   "repair": {
     "source": "analysis/repair_score.py; one DeepSeek session per case and arm, the same check scripts before and after",
     "arms": {
-      "check": "Fix the result so that the failing blind checks pass.",
-      "review": "The result fails the task's tests; re-read the task and fix it. No checks shown."
+      "check": "Fix the result so that the failing test scripts pass.",
+      "review": "The result fails the task's tests; re-read the task and fix it. The model does not see the scripts."
     },
     "cases": [
       {

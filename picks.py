@@ -9,51 +9,51 @@ MIN_MODELS = 5
 
 COMMON = [
     "A tie means the data does not show a difference. It does not prove that the models are equal.",
-    "With many models in a table, the top score is partly luck. Test two or three candidates on your own work.",
+    "When many models are compared, the top score is partly luck. Try two or three of them on your own work.",
 ]
 TASKS = [
     {
         "id": "coding-agent", "name": "Coding agents", "hint": "An agent that works in a terminal: edits code, runs commands, fixes systems",
         "bench": "terminal-bench", "version": "4.1", "benchmark": "Terminal-Bench 4.1", "measure": "Tasks solved", "unit": "percent",
-        "cost_kind": "usd_per_solved", "cost_label": "Bill per solved task",
-        "test": "Difference of two solve rates with a 95% interval, treating the attempts as independent. All models ran the same tasks, so the real uncertainty on these tasks is somewhat smaller and a few ties may be real differences.",
+        "cost_kind": "usd_per_solved", "cost_label": "Cost per solved task",
+        "test": "we compare two solve rates and call it a tie when the 95% interval of their difference includes zero. We treat the attempts as independent, although all models ran the same tasks. This makes the interval a little too wide, so a few of the ties may be real differences.",
         "caveats": [
-            "The score belongs to a model together with its agent program and reasoning level. Different vendors use different programs.",
-            "The tasks are terminal work. The result may not carry over to your repository.",
-            "The public table also has routers and older models. This list has only the models this site tracks.",
+            "The score is for a model together with the agent program and reasoning level it ran with. Vendors use different agent programs.",
+            "All tasks are done in a terminal. Results in your repository may differ.",
+            "The public leaderboard also has older models and routers. We list only the models this site tracks.",
         ],
     },
     {
         "id": "security-fix", "name": "Fix security bugs", "hint": "Find and fix one bug in given code, without false alarms",
         "bench": "secfix", "benchmark": "Security fix benchmark v2, main run", "measure": "F1", "unit": "f1",
-        "cost_kind": "usd_per_accepted_fix", "cost_label": "Bill per accepted fix",
-        "test": "Bootstrap over cases, 4,000 draws per model, 95% interval of the F1 difference.",
-        "caveats": ["Our own run with thinking turned off. A model with thinking on can do better and costs more."],
+        "cost_kind": "usd_per_accepted_fix", "cost_label": "Cost per accepted fix",
+        "test": "we draw the test cases at random 4,000 times, with repeats, and recompute F1 each time. It is a tie when the 95% interval of the difference includes zero.",
+        "caveats": ["This is our own run with thinking turned off. With thinking on, a model may score higher and will cost more."],
     },
     {
         "id": "hard-questions", "name": "Hard science questions", "hint": "Graduate-level questions in physics, chemistry and biology, without tools",
         "bench": "gpqa-diamond", "version": "Epoch", "benchmark": "GPQA Diamond by Epoch AI", "measure": "Correct answers", "unit": "percent",
-        "cost_kind": "list_price", "cost_label": "List price, 1M in + 3M out",
-        "test": "Difference of two scores with a 95% interval from the standard errors that Epoch AI publishes.",
+        "cost_kind": "list_price", "cost_label": "Price of 1M input + 3M output tokens",
+        "test": "Epoch AI publishes a standard error for each score. It is a tie when the 95% interval of the difference includes zero.",
         "caveats": [
-            "The best models answer almost everything here, so this benchmark no longer separates them.",
-            "The list price does not show how many tokens a model spends on thinking.",
+            "The best models answer almost every question, so this benchmark says little about which of them is better.",
+            "The price is per token. It does not show how many tokens a model spends on thinking.",
         ],
     },
     {
         "id": "chat", "name": "Chat answers people prefer", "hint": "People vote for one of two anonymous answers",
         "bench": "lmarena-text", "benchmark": "LMArena Text", "measure": "Rating", "unit": "elo",
-        "cost_kind": "list_price", "cost_label": "List price, 1M in + 3M out",
-        "test": "Difference of two ratings with a 95% interval from the intervals that LMArena publishes, treated as independent.",
+        "cost_kind": "list_price", "cost_label": "Price of 1M input + 3M output tokens",
+        "test": "LMArena publishes an interval for each rating. It is a tie when the 95% interval of the difference includes zero. We treat the ratings as independent.",
         "caveats": ["Votes show what people like. They do not show whether the answer is correct."],
     },
 ]
 NOT_COVERED = [
-    {"id": "classification", "name": "Classification and routing", "why": "The public tables of decision models have no error intervals, so ties cannot be computed. Scores and prices are on the Decision models page.", "see": "/decisions/"},
-    {"id": "tool-calling", "name": "Tool calling", "why": "No table with a sample size and terms that let us republish it."},
-    {"id": "data-extraction", "name": "Data extraction", "why": "No table with a sample size and terms that let us republish it."},
-    {"id": "long-documents", "name": "Long documents", "why": "No table with a sample size and terms that let us republish it."},
-    {"id": "code-review", "name": "Code review", "why": "The security fix benchmark covers one part of it. We have no data on review in general.", "see": "/benchmarks/secfix-v2/"},
+    {"id": "classification", "name": "Classification and routing", "why": "The public tables for this work have no error margins, so we cannot tell a tie from a real difference. Scores and prices are on the Decision models page.", "see": "/decisions/"},
+    {"id": "tool-calling", "name": "Tool calling", "why": "We found no public results that state the number of tests and allow us to republish them."},
+    {"id": "data-extraction", "name": "Data extraction", "why": "We found no public results that state the number of tests and allow us to republish them."},
+    {"id": "long-documents", "name": "Long documents", "why": "We found no public results that state the number of tests and allow us to republish them."},
+    {"id": "code-review", "name": "Code review", "why": "We test only one part of it: finding and fixing security bugs.", "see": "/benchmarks/secfix-v2/"},
     {"id": "translation", "name": "Translation", "why": "No data on this site."},
     {"id": "writing", "name": "Writing", "why": "No data on this site beyond the chat votes."},
     {"id": "images", "name": "Images as input", "why": "No data on this site."},
@@ -71,6 +71,16 @@ def standard_error(row):
         return float(m[1])
     m = re.search(r"95% CI ([\d.]+)-([\d.]+)", note)
     return (float(m[2]) - float(m[1])) / (2 * Z95) if m else None
+
+
+def plain_setup(text):
+    """Reader wording for the setup note of a leaderboard row."""
+    if not text:
+        return text
+    text = re.sub(r"\breasoning=(\w+)", r"\1 reasoning", text)
+    text = re.sub(r"\beffort (\w+)", r"\1 reasoning effort", text)
+    text = text.replace("; pass@1 mean", "").replace("style control (arena default view)", "default leaderboard view")
+    return text.replace("; ", ", ")
 
 
 def tied(a, b):
@@ -124,7 +134,7 @@ def table_rows(task, scores, models):
             "id": m["id"], "model": name, "vendor": m["vendor"], "openrouter": m["openrouter"],
             "score": r["score"], "se": round(standard_error(r), 3), "trials": r.get("trials"), "solved": r.get("solved"),
             "cost_usd": round(bill, 4) if bill else m["price"]["blended_usd"] if task["cost_kind"] == "list_price" else None,
-            "setup": r.get("variant"), "source_url": r["source_url"],
+            "setup": plain_setup(r.get("variant")), "source_url": r["source_url"],
         })
     return out
 
@@ -144,7 +154,7 @@ def secfix_rows(arm, pairs, models, base):
         out.append({
             "id": m["id"], "model": m["name"], "vendor": info.get("vendor"), "openrouter": info.get("openrouter"),
             "score": round(m["recon"]["f1"], 4), "se": None, "trials": None, "solved": m["recon"]["confirmed"],
-            "cost_usd": m["derived"]["cost_per_accepted_fix_usd"], "setup": "thinking off, OpenRouter",
+            "cost_usd": m["derived"]["cost_per_accepted_fix_usd"], "setup": "thinking off, through OpenRouter",
             "source_url": f"{base}/models/{m['id']}/#run-{arm['id']}", "tied_with": sorted(ties[m["id"]]),
         })
     return out
@@ -158,7 +168,7 @@ def picks_doc(scores, models, bench, pairs, base, version, generated):
             tasks.append(summarize(task, rows))
     return {
         "schema": SCHEMA, "version": version, "generated_at": generated, "page": f"{base}/pick/",
-        "how_to_read": "best has the highest score. tied lists best and every model whose difference from it is within the 95% interval. cheapest_tied is the lowest cost in that list. cost_front lists, from cheap to expensive, the models that no cheaper model beats. status is tie or clear.",
+        "how_to_read": "best is the model with the highest score. tied lists best and every model too close to it to call at 95% confidence. cheapest_tied is the cheapest model in that list. cost_front lists, from cheap to expensive, the models that no cheaper model beats. status is tie or clear.",
         "license": "Picks: CC BY 4.0. Scores stay under their publishers' terms; each row links its source.",
         "tasks": tasks, "not_covered": NOT_COVERED,
     }

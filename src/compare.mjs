@@ -9,7 +9,7 @@ const score = (unit, x) => (unit === "percent" ? `${x.toFixed(1)}%` : x.toFixed(
 export function comparisonHtml(doc, a, b) {
   const kinds = Object.fromEntries(doc.tasks.map((t) => [t.id, t.cost_kind]));
   const { shared } = compare(doc, a, b);
-  if (!shared.length) return '<p class="cmp-empty">No table on this site has results for both models. That is not a tie: the data to compare them is missing.</p>';
+  if (!shared.length) return '<p class="cmp-empty">No table on this site has results for both models, so we cannot compare them.</p>';
   const rows = shared.map((s) => {
     const cell = (r, win) =>
       `<td class="${win ? "win" : "text"}"><a href="${esc(r.source_url)}">${score(s.unit, r.score)}</a><span class="cmp-cost">${money(r.cost_usd)} ${COST[kinds[s.task]]}</span></td>`;
