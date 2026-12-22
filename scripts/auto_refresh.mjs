@@ -10,7 +10,11 @@
 //      and the overall index gets a new frozen version.
 //   2. Roles, providers and subscriptions (scripts/export_modelfit.mjs). Kept only when role
 //      picks, Pareto sets, the frontier, the model list or the subscription ranking changed.
-//   3. If anything was kept: changelog entry, scripts/gate.sh, commit of data/ only, push to
+//   3. Decision models (scripts/refresh_decisions.py). Kept when anything except the version and
+//      the source release changed. A suspicious change holds back data/decisions.json only: a 3x
+//      price jump, a lost price, a 3-point score change, a lost score, a measured model that left
+//      every catalog, a pick without a model, or a new Decision Index version.
+//   4. If anything was kept: changelog entry, scripts/gate.sh, commit of data/ only, push to
 //      main, wrangler deploy, and a check that the live JSON matches the build.
 // Publishing stops, and a report is written, when the new data looks wrong: a cost that moved
 // from measured to estimated, a 3x cost jump, a 3-point intelligence jump, a new AA index
@@ -24,7 +28,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { fitDiff, formatDiff, scoresDiff, changelogEntry } = await import(pathToFileURL(path.join(ROOT, "scripts", "fit_lib.mjs")).href);
+const { fitDiff, formatDiff, scoresDiff, decisionsDiff, changelogEntry } = await import(pathToFileURL(path.join(ROOT, "scripts", "fit_lib.mjs")).href);
 
 const argv = process.argv.slice(2);
 const has = (name) => argv.includes(`--${name}`);
@@ -168,16 +172,49 @@ try {
     }
   }
 
-  if (!scores?.significant && !fit) {
+  // 3. decision models
+  let decisions = null;
+  let held = null;
+  const decisionNotes = [];
+  const decisionsFile = "data/decisions.json";
+  const dr = run(PY, ["scripts/refresh_decisions.py", ...(has("accept-alarms") ? ["--force"] : [])], { allowFail: true, timeout: 5 * 60 * 1000 });
+  if (dr.status !== 0) {
+    decisionNotes.push(`decision models not refreshed: ${dr.out.trim().split("\n").at(-1)}`);
+    restore(decisionsFile);
+  } else {
+    decisions = decisionsDiff(headJson(decisionsFile), readJson(decisionsFile));
+    for (const l of decisions.lines) say(`decisions: ${l}`);
+    for (const a of decisions.alarms) say(`ALARM decisions: ${a}`);
+    if (!decisions.significant) {
+      say("decisions: no changes");
+      restore(decisionsFile);
+      decisions = null;
+    } else if (decisions.alarms.length && !has("accept-alarms")) {
+      held = `Decision models not published: ${decisions.alarms.length} alarm(s). ${decisions.alarms[0]}. To publish them and accept every other alarm: cd "${ROOT}" && git fetch -q origin && git reset -q --hard origin/main && node scripts/auto_refresh.mjs --accept-alarms --notify`;
+      restore(decisionsFile);
+      decisions = null;
+    }
+    const prefix = "not in decision-map.json:";
+    const unmapped = (dr.out.split("\n").find((l) => l.startsWith(prefix)) ?? "").slice(prefix.length).split(",").map((x) => x.trim()).filter(Boolean);
+    const seenFile = path.join(STATE, "unmapped-decisions.json");
+    const seen = new Set(fs.existsSync(seenFile) ? JSON.parse(fs.readFileSync(seenFile, "utf8")) : []);
+    const fresh = unmapped.filter((x) => !seen.has(x));
+    if (fresh.length) decisionNotes.push(`new decision models in the catalogs, not in data/external/decision-map.json (add them to show them on /decisions/): ${fresh.join(", ")}`);
+    if (!has("dry-run")) fs.writeFileSync(seenFile, JSON.stringify([...new Set([...seen, ...unmapped])].sort(), null, 1) + "\n");
+  }
+  notes.push(...decisionNotes);
+
+  if (!scores?.significant && !fit && !decisions) {
     for (const n of notes) say(`note: ${n}`);
+    if (held) finish("needs review", [held, ...notes].join(" "), { notifyTitle: "llm-benches: update needs review", dedupe: true });
     finish("no changes", notes.length ? `Nothing to publish. ${notes.join(" ")}` : "Nothing to publish.", notes.length ? { notifyTitle: "llm-benches auto refresh", dedupe: true } : {});
   }
 
-  // 3. changelog, gate, commit, push, deploy
+  // 4. changelog, gate, commit, push, deploy
   const fitNow = readJson("data/fit.json");
   const names = new Map((fitNow.chart?.points ?? []).map((p) => [p.id, p.name]));
   const changelog = readJson("data/changelog.json");
-  const entry = changelogEntry(today, { scores, overallVersion, fit, names, rankingChanged }, new Set(changelog.entries.map((e) => e.id)));
+  const entry = changelogEntry(today, { scores, overallVersion, fit, names, rankingChanged, decisions }, new Set(changelog.entries.map((e) => e.id)));
   changelog.entries.unshift(entry);
   fs.writeFileSync(path.join(ROOT, "data", "changelog.json"), JSON.stringify(changelog, null, 2) + "\n");
   say(`changelog: ${entry.id}: ${entry.body}`);
@@ -192,14 +229,14 @@ try {
   for (const n of notes) say(`note: ${n}`);
   for (const a of alarms) say(`ALARM ${a}`);
 
-  const summary = entry.body;
+  const summary = [entry.body, held, ...decisionNotes].filter(Boolean).join(" ");
   if (alarms.length && !has("accept-alarms")) {
     finish("needs review", `Not published: ${alarms.length} alarm(s). ${alarms[0]}. Would publish: ${summary} To publish anyway: cd "${ROOT}" && git fetch -q origin && git reset -q --hard origin/main && node scripts/auto_refresh.mjs --accept-alarms --notify`, { notifyTitle: "llm-benches: update needs review", dedupe: true });
   }
   if (has("dry-run")) finish("dry run", `Would publish: ${summary}`);
 
   git("add", "--", "data");
-  const msg = `data: automatic refresh ${today}\n\n${summary}\n`;
+  const msg = `data: automatic refresh ${today}\n\n${entry.body}\n`;
   const commit = spawnSync("git", ["commit", "-q", "-F", "-"], { cwd: ROOT, input: msg, encoding: "utf8" });
   if (commit.status !== 0) throw new Error(`git commit failed: ${commit.stderr || commit.stdout}`);
   const sha = git("rev-parse", "HEAD");
@@ -211,7 +248,7 @@ try {
   const url = dep.out.match(/https:\/\/[0-9a-f]+\.llm-benches\.pages\.dev/)?.[0];
   say(`deployed ${url ?? "(no deployment url in wrangler output)"}`);
 
-  const files = ["api/v1/index.json", "api/v1/fit.json", "api/v1/overall.json"];
+  const files = ["api/v1/index.json", "api/v1/fit.json", "api/v1/overall.json", "api/v1/decisions.json", "api/v1/presets/decisions.json"];
   const local = Object.fromEntries(files.map((f) => [f, crypto.createHash("sha256").update(fs.readFileSync(path.join(ROOT, "public", f))).digest("hex")]));
   let mismatch = files;
   for (let i = 0; i < 6 && mismatch.length; i++) {

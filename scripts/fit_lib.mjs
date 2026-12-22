@@ -170,8 +170,71 @@ export function scoresDiff(oldDoc, newDoc) {
 
 const listNames = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] ?? "");
 
+const DECISION_SCALES = { decision_index: "Decision Index", jevbench_e2: "JevBench epoch 2", jevbench_e1: "JevBench epoch 1" };
+const DECISION_PRICE_JUMP = 3;
+const DECISION_SCORE_JUMP = 3;
+
+// decisionsDiff: what a refresh of data/decisions.json changes. lines go to the changelog,
+// alarms hold the new file back until a person has read the report.
+export function decisionsDiff(oldDoc, newDoc) {
+  const lines = [];
+  const alarms = [];
+  const a = new Map(oldDoc.models.map((m) => [m.id, m]));
+  const b = new Map(newDoc.models.map((m) => [m.id, m]));
+  const name = (id) => (b.get(id) ?? a.get(id))?.name ?? id ?? "none";
+  const some = (xs) => (xs.length > 5 ? `${xs.slice(0, 5).join("; ")}; and ${xs.length - 5} more` : xs.join("; "));
+  const measured = (m) => Object.values(m.scores).some((v) => v !== null);
+  const added = [...b.keys()].filter((id) => !a.has(id));
+  const removed = [...a.keys()].filter((id) => !b.has(id));
+  if (added.length) lines.push(`New decision models: ${some(added.map(name))}.`);
+  if (removed.length) lines.push(`Decision models no longer in any catalog: ${some(removed.map(name))}.`);
+  for (const id of removed) if (measured(a.get(id))) alarms.push(`${name(id)}: a measured model left every catalog`);
+  const prices = [];
+  const scores = [];
+  for (const [id, m] of b) {
+    const old = a.get(id);
+    if (!old) continue;
+    const before = old.price.usd_per_1k || null;
+    const after = m.price.usd_per_1k || null;
+    if (before !== after) {
+      prices.push(`${m.name}, ${before ? `$${before}` : "no paid price"} to ${after ? `$${after}` : "no paid price"}`);
+      if (before && !after) alarms.push(`${m.name}: the paid price disappeared (was $${before} per 1,000 decisions)`);
+      else if (before && Math.max(before / after, after / before) >= DECISION_PRICE_JUMP) alarms.push(`${m.name}: price $${before} -> $${after} per 1,000 decisions`);
+    }
+    for (const [key, label] of Object.entries(DECISION_SCALES)) {
+      const x = old.scores[key];
+      const y = m.scores[key];
+      if (x === y) continue;
+      scores.push(`${m.name} in ${label}, ${x ?? "no score"} to ${y ?? "no score"}`);
+      if (x !== null && (y === null || Math.abs(y - x) >= DECISION_SCORE_JUMP)) alarms.push(`${m.name}: ${label} ${x} -> ${y ?? "no score"}`);
+    }
+  }
+  if (prices.length) lines.push(`Prices per 1,000 decisions: ${some(prices)}.`);
+  if (scores.length) lines.push(`Decision model scores: ${some(scores)}.`);
+  const picks = (doc) => new Map([
+    ["the model to start with", doc.picks.value],
+    ["low latency", doc.picks.latency],
+    ["calibration", doc.picks.calibration.e2],
+    ["audio", doc.picks.media],
+    ...Object.entries(DECISION_SCALES).map(([k, label]) => [`the highest ${label} score`, doc.picks.accuracy[k]]),
+    ...doc.budgets.flatMap((l) => Object.entries(DECISION_SCALES).map(([k, label]) => [`up to $${l.max_usd_per_1k} in ${label}`, l.best[k]])),
+    ...doc.tasks.map((t) => [`"${t.label}"`, t.pick]),
+  ]);
+  const was = picks(oldDoc);
+  const now = picks(newDoc);
+  const moved = [...now].filter(([k, id]) => was.get(k) !== id);
+  if (moved.length) lines.push(`Decision picks: ${some(moved.map(([k, id]) => `${k}, now ${name(id)} (was ${name(was.get(k))})`))}.`);
+  for (const [k, id] of moved) if (!id) alarms.push(`no pick for ${k} (was ${name(was.get(k))})`);
+  const source = (doc) => doc.sources.find((s) => s.id === "decision_index").name;
+  if (source(oldDoc) !== source(newDoc)) alarms.push(`new benchmark version: ${source(oldDoc)} -> ${source(newDoc)}`);
+  const data = ({ version, sources, ...rest }) => JSON.stringify(rest);
+  const significant = alarms.length > 0 || data(oldDoc) !== data(newDoc);
+  if (significant && !lines.length) lines.push("Decision models: catalog details, task scores or the list of open models changed.");
+  return { lines, alarms, significant };
+}
+
 // changelogEntry: the changelog item for one automatic refresh, in plain sentences.
-export function changelogEntry(date, { scores = null, overallVersion = null, fit = null, names = new Map(), rankingChanged = false }, takenIds = new Set()) {
+export function changelogEntry(date, { scores = null, overallVersion = null, fit = null, names = new Map(), rankingChanged = false, decisions = null }, takenIds = new Set()) {
   const body = [];
   if (scores?.significant) {
     const byFam = new Map();
@@ -190,13 +253,16 @@ export function changelogEntry(date, { scores = null, overallVersion = null, fit
     else if (c.kind === "frontier") body.push(`Intelligence-cost frontier: ${listNames(c.after.map(name))}.`);
   }
   if (rankingChanged) body.push("The subscription value ranking changed.");
+  if (decisions && (fit || rankingChanged) && !body.length) body.push("Prices and role data refreshed from the modelfit catalog.");
+  body.push(...(decisions?.lines ?? []));
+  const onlyDecisions = decisions && !scores?.significant && !fit && !rankingChanged;
   let id = `${date}-auto-refresh`;
   for (let n = 2; takenIds.has(id); n++) id = `${date}-auto-refresh-${n}`;
   return {
     id,
     date,
-    title: scores?.significant ? "Data refresh: overall index, roles and prices" : "Data refresh: roles and prices",
+    title: scores?.significant ? "Data refresh: overall index, roles and prices" : onlyDecisions ? "Data refresh: decision models" : "Data refresh: roles and prices",
     body: body.join(" ") || "Prices and role data refreshed from the modelfit catalog.",
-    url: scores?.significant ? "/overall/" : "/roles/",
+    url: scores?.significant ? "/overall/" : onlyDecisions ? "/decisions/" : "/roles/",
   };
 }

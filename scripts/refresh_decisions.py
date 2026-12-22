@@ -147,6 +147,8 @@ def build(raw, mapping, jb, jb_name, di_v, di_i, today):
             if o["usd_per_1k"]:
                 per_1k.append(o["usd_per_1k"])
         now = min(per_1k) if per_1k else None
+        if promo and now and now >= promo["standard_usd_per_m"] * TOKENS / 1000:
+            promo = None
         price = {
             "usd_per_1k": max(now, promo["standard_usd_per_m"] * TOKENS / 1000) if promo and now else now,
             "current_usd_per_1k": now,

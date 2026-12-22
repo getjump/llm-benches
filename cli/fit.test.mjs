@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ROLES = join(ROOT, "public", "roles", "index.html");
 const LIB = join(ROOT, "scripts", "fit_lib.mjs");
-const { preferAA, previousAA, carryForwardAA, carriedAsOf, fitDiff, scoresDiff, changelogEntry } = await import(pathToFileURL(LIB).href);
+const { preferAA, previousAA, carryForwardAA, carriedAsOf, fitDiff, scoresDiff, decisionsDiff, changelogEntry } = await import(pathToFileURL(LIB).href);
 
 const PREV = {
   catalog_generated_at: "2026-12-21T05:39:33Z",
@@ -113,4 +113,55 @@ test("changelogEntry writes plain sentences and a free id", () => {
   assert.equal(e.url, "/overall/");
   assert.match(e.body, /version 2026-12-23\. New results: Claude Opus 5\.6 in terminal-bench 4\.1\./);
   assert.match(e.body, /Role slow: the pick is now Y \(was X\)\./);
+});
+
+const DEC = JSON.parse(readFileSync(join(ROOT, "data", "decisions.json"), "utf8"));
+const decisionModel = (doc, id) => doc.models.find((m) => m.id === id);
+
+test("decisionsDiff ignores a new date and source release", () => {
+  const next = structuredClone(DEC);
+  next.version = "2099-01-01";
+  next.sources[0].release = "v9";
+  next.sources[0].sha256 = "0";
+  assert.deepEqual(decisionsDiff(DEC, next), { lines: [], alarms: [], significant: false });
+});
+
+test("decisionsDiff reports small changes without an alarm", () => {
+  const next = structuredClone(DEC);
+  const m = next.models.find((x) => x.price.usd_per_1k && x.scores.decision_index !== null);
+  m.price.usd_per_1k *= 1.5;
+  m.scores.decision_index += 1;
+  next.tasks[0].pick = next.models.find((x) => x.id !== next.tasks[0].pick).id;
+  const d = decisionsDiff(DEC, next);
+  assert.deepEqual(d.alarms, []);
+  assert.equal(d.lines.length, 3);
+  assert.ok(d.lines[0].includes(m.name));
+});
+
+test("decisionsDiff raises an alarm for each suspicious change", () => {
+  const paid = DEC.models.filter((m) => m.price.usd_per_1k && m.scores.decision_index !== null).map((m) => m.id);
+  const cases = [
+    [(d) => (decisionModel(d, paid[0]).price.usd_per_1k *= 3), /price \$/],
+    [(d) => (decisionModel(d, paid[0]).price.usd_per_1k /= 4), /price \$/],
+    [(d) => (decisionModel(d, paid[0]).price.usd_per_1k = null), /paid price disappeared/],
+    [(d) => (decisionModel(d, paid[0]).scores.decision_index -= 5), /Decision Index/],
+    [(d) => (decisionModel(d, paid[0]).scores.decision_index = null), /no score/],
+    [(d) => (d.models = d.models.filter((m) => m.id !== paid[0])), /left every catalog/],
+    [(d) => (d.picks.media = null), /no pick for audio/],
+    [(d) => (d.sources.find((s) => s.id === "decision_index").name = "Decision Index 9"), /new benchmark version/],
+  ];
+  for (const [change, expected] of cases) {
+    const next = structuredClone(DEC);
+    change(next);
+    assert.match(decisionsDiff(DEC, next).alarms.join("; "), expected);
+  }
+});
+
+test("changelogEntry points to /decisions/ when only decision models changed", () => {
+  const decisions = { lines: ["Prices per 1,000 decisions: A, $0.1 to $0.2."] };
+  const e = changelogEntry("2026-12-23", { decisions });
+  assert.equal(e.url, "/decisions/");
+  assert.equal(e.title, "Data refresh: decision models");
+  assert.equal(e.body, decisions.lines[0]);
+  assert.equal(changelogEntry("2026-12-23", { fit: { changes: [] }, decisions }).url, "/roles/");
 });
