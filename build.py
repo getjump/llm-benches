@@ -6294,7 +6294,7 @@ def catalog_pages(ctx, benches, primary_payload, archives):
     )
 
 
-def job_rows(ctx, roles, dec, subs_doc):
+def job_rows(ctx, roles, dec):
     """Rows of the home page board: what to use for a job, and what to use when the price matters."""
     rows = []
 
@@ -6307,11 +6307,11 @@ def job_rows(ctx, roles, dec, subs_doc):
         for job, hint, best, value, index in (
             ("Write code", "Agents that edit a repository", "coding", "coding_value", "coding"),
             ("Think hard", "Planning, analysis, difficult questions", "reasoning", "reasoning_value", "overall"),
-            ("Run cheap steps", "Search, extraction, simple edits", None, "cheap", "coding"),
+            ("Run cheap steps", "Search, extraction, simple edits", "coding", "cheap", "coding"),
         ):
-            top = ranked(ranks[best]["candidates"][0], index) if best else None
-            low = [ranked(c, index) for c in ranks[value]["candidates"]]
-            rows.append({"job": job, "hint": hint, "best": top, "value": low[0], "next": low[1] if len(low) > 1 else None, "why": ("/overall/", "Full ranking")})
+            top = ranked(ranks[best]["candidates"][0], index)
+            low = ranked(ranks[value]["candidates"][0], index)
+            rows.append({"job": job, "hint": hint, "best": top, "value": low, "why": ("/overall/", "Full ranking")})
     if dec:
         by_id = {m["id"]: m for m in dec["models"]}
 
@@ -6323,17 +6323,8 @@ def job_rows(ctx, roles, dec, subs_doc):
         if picks.get("value") and picks["accuracy"].get("decision_index"):
             rows.append({
                 "job": "Route and classify", "hint": "Pick one of the given options", "best": decider(picks["accuracy"]["decision_index"]),
-                "value": decider(picks["value"]), "next": None, "why": ("/decisions/", "All decision models"),
+                "value": decider(picks["value"]), "why": ("/decisions/", "All decision models"),
             })
-    if subs_doc and subs_doc.get("subscriptions"):
-        plans = [
-            {"id": x["id"], "name": subscription_label(x), "score": None, "unit": "", "cost": f'${x.get("price_usd", 0):g} a month, buys up to {fmt_multiple(x.get("best_direct_multiple"))} that in API usage', "slug": None, "href": None}
-            for x in subs_doc["subscriptions"][:2]
-        ]
-        rows.append({
-            "job": "Pay a fixed monthly price", "hint": f'{len(subs_doc["subscriptions"])} coding plans compared. Some vendors are missing', "best": None,
-            "value": plans[0], "next": plans[1] if len(plans) > 1 else None, "why": ("/subscriptions/", "All plans"),
-        })
     return rows
 
 
@@ -6354,12 +6345,9 @@ def job_table(rows):
             cell = '<span class="pick-line">The same model. Every cheaper one has an index below 70.</span>'
         else:
             cell = job_pick(value)
-            if not x["best"] and x["next"]:
-                cell += f'<span class="pick-line">Next: {esc(x["next"]["name"])}, {esc(x["next"]["cost"])}</span>'
-        best = job_pick(x["best"]) if x["best"] else '<span class="pick-line">Chosen by price only</span>'
         out.append(
             f'<tr><th scope="row"><span class="job-name">{esc(x["job"])}</span><span class="job-hint">{esc(x["hint"])}</span>'
-            f'<a class="job-why" href="{x["why"][0]}">{esc(x["why"][1])}</a></th><td data-label="Best result">{best}</td><td data-label="Best for the money">{cell}</td></tr>'
+            f'<a class="job-why" href="{x["why"][0]}">{esc(x["why"][1])}</a></th><td data-label="Best result">{job_pick(x["best"])}</td><td data-label="Best for the money">{cell}</td></tr>'
         )
     return (
         '<table class="jobs"><caption class="sr-only">Which model to use for each job</caption>'
@@ -6368,12 +6356,23 @@ def job_table(rows):
     )
 
 
+def plan_note(subs_doc):
+    plans = (subs_doc or {}).get("subscriptions") or []
+    if not plans:
+        return ""
+    top = plans[0]
+    return (
+        f'<p class="mat-note"><b>Prefer a fixed monthly price?</b> {esc(subscription_label(top))} gives the most usage for its price: ${top.get("price_usd", 0):g} a month '
+        f'for up to {fmt_multiple(top.get("best_direct_multiple"))} that amount in API usage. <a href="/subscriptions/">Compare {len(plans)} coding plans</a>.</p>'
+    )
+
+
 def home_page(ctx, benches, roles, ov, subs_doc, dec):
     base = ctx["base"]
     version = ov["version"] or ctx["data_version"]
     day = datetime.strptime(version[:10], "%Y-%m-%d")
     month = day.strftime("%B %Y")
-    rows = job_rows(ctx, roles, dec, subs_doc)
+    rows = job_rows(ctx, roles, dec)
     first = rows[0]["best"] if rows else None
     scored = sum(1 for m in ov["models"] if m["indexes"]["overall"]["score"] is not None)
     scored_coding = sum(1 for m in ov["models"] if m["indexes"]["coding"]["score"] is not None)
@@ -6391,6 +6390,7 @@ def home_page(ctx, benches, roles, ov, subs_doc, dec):
     <h1>Which model should I use?</h1>
     <p class="lead">Find your job in the table. Scores and prices are from {day.day} {month}.</p>
     {job_table(rows)}
+    {plan_note(subs_doc)}
     <p class="mat-note">The index runs from 0 to 100. An index of 70 means that, on average, the model scores better than 70% of the other models in a benchmark. "Best for the money" is the cheapest model with an index of at least 70, or at least 50 for cheap steps. Writing code and cheap steps use the coding index, which covers {scored_coding} models{missing}. Hard thinking uses the overall index, which covers {scored}.</p>
     <p class="mat-note">A gap of a few points means little: try both models on your own work. <a href="/overall/#method">How the index is built</a>. <a href="/pick/">Ties</a> lists the models whose scores are too close to call.</p>
   </div>
@@ -6419,7 +6419,7 @@ def home_page(ctx, benches, roles, ov, subs_doc, dec):
         desc = f"{first['name']} is the top pick for coding. " + desc
     og = og_card(
         "og/home.png", month, ["Which model", "should I use?"], "One pick per job, with the score and the price",
-        [(x["job"], clip_name((x["best"] or x["value"])["name"]), (x["best"] or x["value"])["cost"].replace(" in + 3M out", "")) for x in rows[:3]], ctx["host"],
+        [(x["job"], clip_name(x[k]["name"]), x[k]["cost"].replace(" in + 3M out", "")) for x, k in zip(rows, ("best", "best", "value"))], ctx["host"],
     )
     site_ld = {"@context": "https://schema.org", "@type": "WebSite", "name": ctx["site"]["title"], "url": base + "/", "description": desc}
     write_page(ctx, "/", title, desc, body, og, jsonld=[site_ld], lastmod=ctx["data_version"])
