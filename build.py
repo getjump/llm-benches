@@ -5238,6 +5238,9 @@ def decision_cards(doc, by_id):
 
 def decisions_page(ctx, doc):
     by_id = {m["id"]: m for m in doc["models"]}
+    bad = [m["url"] for m in doc["open_models"] if not re.fullmatch(r"https://huggingface\.co/[\w.-]+/[\w.-]+/?", m["url"])]
+    if bad:
+        raise SystemExit(f"decisions.json: unexpected model URL {bad[0]!r}")
     lim = doc["thresholds"]
     measured = [m for m in doc["models"] if any(v is not None for v in m["scores"].values())]
     src = {s["id"]: s for s in doc["sources"]}

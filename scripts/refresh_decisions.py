@@ -263,7 +263,7 @@ def build(raw, mapping, jb, jb_name, di_v, di_i, today):
     for v in sorted(di_v["models"], key=lambda m: -(m["v"] or 0)):
         meta = (di_detail.get(v["engine"]) or {}).get("meta") or {}
         url = meta.get("model_url")
-        if v["engine"] in hosted_engines or not url or not re.search(r"huggingface\.co/[^/]+/[^/]+", url) or v["v"] is None:
+        if v["engine"] in hosted_engines or not url or not re.fullmatch(r"https://huggingface\.co/[\w.-]+/[\w.-]+/?", url) or v["v"] is None:
             continue
         open_models.append({
             "engine": v["engine"], "name": v["name"], "url": url, "score": v["v"], "public": v["pub"], "public_gap": rnd(v["pub"] - v["v"]),

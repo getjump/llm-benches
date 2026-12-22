@@ -48,6 +48,10 @@ test("a temporary discount does not change the ranking price", () => {
   }
 });
 
+test("links to models that you run yourself go to Hugging Face over https", () => {
+  for (const m of doc.open_models) assert.match(m.url, /^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+\/?$/);
+});
+
 test("a model has a score in one JevBench epoch at most", () => {
   for (const m of doc.models) assert.ok(m.scores.jevbench_e1 === null || m.scores.jevbench_e2 === null, m.id);
 });
