@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-models-moved",
+      "date": "2026-12-22",
+      "title": "The model table is now in the security benchmark",
+      "body": "The Models page listed results of one benchmark only, the security one. The table is now on the page of that benchmark, and the old address leads there. Pages of single models keep their addresses.",
+      "url": "/benchmarks/secfix-v2/#models"
+    },
+    {
       "id": "2026-12-22-command-code-limits",
       "date": "2026-12-22",
       "title": "Correction: Command Code limits",
@@ -159,7 +166,7 @@
       "date": "2026-12-04",
       "title": "Model pages, head-to-head tests, badges and a budget picker",
       "body": "A page per model and per pair of models with a bootstrap test of the F1 gap, README badges, a picker that finds the best model under a budget and a false-alarm cap, dated API files and this feed.",
-      "url": "/models/"
+      "url": "/benchmarks/secfix-v2/#models"
     },
     {
       "id": "2026-12-04-secfix-v2",

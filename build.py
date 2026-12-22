@@ -1532,7 +1532,7 @@ def model_page(ctx, e):
     jump = ", ".join(f'<a href="#run-{a["id"]}">{esc(a["id"])}</a>' for a, _ in runs)
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/models/">Models</a></p>
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="{SECFIX_URL}">Security fixes</a> / {esc(e["name"])}</p>
   <p class="eyebrow">{esc(vlabel(e["vendor"]))}{", <code>" + esc(e["openrouter"]) + "</code>" if e["openrouter"] else ""}</p>
   <h1>{esc(e["name"])}</h1>
   <p class="lead">{esc(lead)}</p>
@@ -1563,7 +1563,7 @@ def model_page(ctx, e):
         title = f'{e["name"]} security bug-fix results: F1 {fmt_f(m0["recon"]["f1"])}, #{rank} of {n}'
     else:
         title = f'{e["name"]}: security bug-fix benchmark results'
-    crumbs = [("Models", "/models/"), (e["name"], model_url(e["id"]))]
+    crumbs = [("Security fixes", SECFIX_URL), (e["name"], model_url(e["id"]))]
     write_page(ctx, model_url(e["id"]), title, desc, body, og, crumbs=crumbs, robots=None if m0["complete"] else "noindex,follow", lastmod=bench_day(bench))
 
 
@@ -1810,19 +1810,17 @@ def compare_index(ctx):
     write_page(ctx, "/compare/", "Compare LLMs side by side: scores, costs and ties", desc, body, og, crumbs=[("Compare", "/compare/")], lastmod=doc["version"][:10])
 
 
-def models_index(ctx):
+def render_models_table(ctx):
     bench, cat = ctx["bench"], ctx["catalog"]
     arms = bench["arms"]
     head = (
         '<th scope="col" class="text"><button type="button" class="sort" data-type="text">Model</button></th>'
-        '<th scope="col" class="text"><button type="button" class="sort" data-type="text">Vendor</button></th>'
         + "".join(f'<th scope="col" class="num" title="F1 and rank in the {esc(a["id"])} run"><button type="button" class="sort" data-type="num">{esc(a["id"])}</button></th>' for a in arms)
     )
     rows = []
     for e in sorted(cat.values(), key=lambda e: e["name"].lower()):
         cells = [
-            f'<th scope="row" class="text" data-v="{esc(e["name"].lower())}"><a class="mname" href="{model_url(e["id"])}">{esc(e["name"])}</a></th>',
-            f'<td class="text" data-v="{esc((e["vendor"] or "").lower())}">{esc(vlabel(e["vendor"]))}</td>',
+            f'<th scope="row" class="text" data-v="{esc(e["name"].lower())}"><div class="model"><a class="mname" href="{model_url(e["id"])}">{esc(e["name"])}</a><span class="vendor">{esc(vlabel(e["vendor"]))}</span></div></th>',
         ]
         runs = {a["id"]: m for a, m in e["runs"]}
         for a in arms:
@@ -1835,24 +1833,16 @@ def models_index(ctx):
                 rank, n = run_rank(a, m)
                 cells.append(f'<td class="num" data-v="{f1(m):.4f}"><a href="{model_url(e["id"])}#run-{a["id"]}">{fmt_f(f1(m))}</a><span class="of"> #{rank}/{n}</span></td>')
         rows.append(f'<tr>{"".join(cells)}</tr>')
-    body = f"""
-<section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / Models</p>
-  <h1>All {len(cat)} models</h1>
-  <p class="lead">F1 and rank of each model in our security fix benchmark. F1 goes from 0 to 1 and falls with missed bugs and false alarms. Each run has its own set of tasks, so compare models within one column only.</p>
-</section>
-<section class="wrap block">
-  <div class="table-wrap"><table class="results models-index"><caption class="sr-only">Models and their F1 per run</caption>
-  <thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
-  <p class="fine">Click a header to sort. Comparisons of two models: <a href="/compare/#security">every pair</a>.</p>
-</section>"""
-    lead_arm = arms[0]
-    podium = [m for m in lead_arm["models"] if m["complete"]][:3]
-    og = og_card(
-        "og/models.png", "Models", [f"{len(cat)} models tested", "on security bug fixing"], f'Top of the {lead_arm["id"]} run by F1',
-        [(f"#{i + 1}", m["name"], f"F1 {fmt_f(f1(m))}") for i, m in enumerate(podium)], f'{ctx["host"]}/models/',
-    )
-    write_page(ctx, "/models/", f"{len(cat)} LLMs tested on fixing security bugs: F1 and rank", f"F1 and rank for {len(cat)} LLMs on the security bug-fix benchmark, run by run. Each model has a page with false alarms, cost and comparisons with other models.", body, og, crumbs=[("Models", "/models/")], lastmod=bench_day(bench))
+    return f"""
+  <section class="results wrap" id="models" aria-labelledby="models-h">
+    <div class="section-head">
+      <h2 id="models-h">All {len(cat)} models</h2>
+      <p class="caveat">F1 and rank in each run. Each run has its own set of tasks, so compare models within one column only.</p>
+    </div>
+    <div class="table-wrap"><table class="results"><caption class="sr-only">Models and their F1 per run</caption>
+    <thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+    <p class="fine">Click a model to see its false alarms, cost and comparisons with other models. To compare two models, see <a href="/compare/#security">every pair</a>.</p>
+  </section>"""
 
 
 def load_changelog():
@@ -2051,12 +2041,15 @@ def indexable_pairs(bench):
 BENCH_SHORT = {"secfix-v2": "Security fixes", "bbeh-search-effort": "Reasoning effort", "cheap-model-orchestration": "Cheap model study"}
 
 
+SECFIX_URL = "/benchmarks/secfix-v2/"
+
+
 def nav_groups(ctx):
     own = [(f'/benchmarks/{b["id"]}/', BENCH_SHORT.get(b["id"], b["title"])) for b in ctx["benches"]]
     own += [(f'/studies/{s["id"]}/', BENCH_SHORT.get(s["id"], s["title"])) for s in ctx["studies"]]
     return [
         ("Choose a model", [("/", "By job"), ("/pick/", "Ties"), ("/compare/", "Compare two"), ("/overall/", "Rankings"), ("/cost-per-task/", "Cost per task"), ("/roles/", "Agent roles"), ("/decisions/", "Decision models"), ("/subscriptions/", "Subscriptions")]),
-        ("Our benchmarks", [("/benchmarks/", "Overview"), *own, ("/models/", "Models")]),
+        ("Our benchmarks", [("/benchmarks/", "Overview"), *own]),
         ("Data", [("/data/", "API and files"), ("/changelog/", "Changelog")]),
     ]
 
@@ -2072,6 +2065,8 @@ def nav_html(ctx, path):
     def state(href):
         if path == href:
             return "page"
+        if path.startswith("/models/") and href == SECFIX_URL:
+            return "true"
         return "true" if href not in ("/", "/benchmarks/") and path.startswith(href) else ""
 
     active = next((i for i, (_, pages) in enumerate(groups) if any(state(href) for href, _ in pages)), None)
@@ -2135,7 +2130,7 @@ def not_found_page(ctx):
     body = """
 <section class="hero wrap page-hero">
   <h1>Page not found</h1>
-  <p class="lead">Nothing lives at this address. Benchmarks are listed on the <a href="/benchmarks/">benchmarks page</a>; model pages are under <a href="/models/">/models/</a>, pairwise comparisons under <a href="/compare/">/compare/</a>.</p>
+  <p class="lead">Nothing lives at this address. Benchmarks are listed on the <a href="/benchmarks/">benchmarks page</a>; pages of single models are linked from the <a href="/benchmarks/secfix-v2/#models">security benchmark</a>, pairwise comparisons are under <a href="/compare/">/compare/</a>.</p>
   <p class="fine"><a href="/">Which model to use</a>, <a href="/benchmarks/">all benchmarks</a>, <a href="/overall/">rankings</a></p>
 </section>"""
     write_page(ctx, "/404.html", "Page not found - LLM Benches", "This page does not exist on LLM Benches.", body, robots="noindex")
@@ -4577,6 +4572,7 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
   <p class="fine">Terms used on this page. F1 is a number from 0 to 1 that combines precision and recall. Precision is accepted fixes divided by bug claims. Recall is accepted fixes divided by cases that contain the bug. Higher F1 is better. A seed is one repeated attempt at the same case: the answer can differ each time. A test program accepts or rejects each fix. In the run "Without the check" the model does not get this program. A model is on the Pareto frontier when no other model in the same run is cheaper per 1,000 tasks and has a higher F1.</p>
   <nav class="bench-nav" aria-label="Benchmark sections">
     <a href="#results">Results</a>
+    {'<a href="#models">All models</a>' if bid == "secfix-v2" else ""}
     <a href="#pick">Pick a model</a>
     <a href="#method">Method</a>
     <a href="#api">API</a>
@@ -4594,10 +4590,10 @@ def bench_page(ctx, bench, payload, pairs, archive_name, og):
     {panels}
     <p class="fine">Hover a point or a column header to see details. Click a column header to sort the table. Picks follow the rules in the <a href="#api">API</a> section.</p>
     <div class="endpoints more-links">
-      <a class="endpoint" href="/models/"><code>All models</code><span>A page per model: every run, intervals, head-to-head tests and a badge</span></a>
       <a class="endpoint" href="/compare/"><code>Head to head</code><span>{sum(len(v) for v in pairs.values())} comparisons of two models from the same run</span></a>
     </div>
   </section>
+{render_models_table(ctx) if bid == "secfix-v2" else ""}
   <section class="pick wrap" id="pick" aria-labelledby="pick-h">
     <div class="section-head">
       <h2 id="pick-h">Pick a model for your budget</h2>
@@ -6516,7 +6512,6 @@ def main():
         model_page(ctx, e)
     for key, entries in sorted(pairs.items()):
         vs_page(ctx, key, entries)
-    models_index(ctx)
     overall_page(ctx, ov, ov_archive)
     if fit:
         roles_page(ctx, fit)
@@ -6538,7 +6533,7 @@ def main():
     (OUT / ".well-known" / "api-catalog").write_text(json.dumps(api_catalog(base), indent=2) + "\n")
     for icon in ("favicon.svg", "favicon.ico", "apple-touch-icon.png"):
         shutil.copyfile(SRC / "icons" / icon, OUT / icon)
-    for name in ("_headers", "robots.txt", "llms.txt"):
+    for name in ("_headers", "_redirects", "robots.txt", "llms.txt"):
         src = SRC / name
         if src.exists():
             text = src.read_text().replace("$url", base)

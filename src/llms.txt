@@ -24,7 +24,6 @@ All data is static JSON. No key.
 - [Security fix benchmark v2]($url/benchmarks/secfix-v2.md): bug fixes checked by a program, false alarms, real cost
 - [Reasoning effort and search on BBEH Mini]($url/benchmarks/bbeh-search-effort.md): DeepSeek V4.1 Flash, estimated cost
 - [Can reviews and subagents make a cheap model solve hard tasks]($url/studies/cheap-model-orchestration.md): study
-- [Models]($url/models.md)
 
 ## Data
 
