@@ -2758,6 +2758,24 @@ def place_fit_labels(pts, label_ids, pos, bounds, muted=(), lines=(), reserved=(
             taken.append(box)
             cls = muted_cls if m["id"] in muted else "pt-label"
             out.append(f'<text class="{cls}" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{esc(m["name"])}</text>')
+        elif m["id"] not in muted:
+            far = sorted(
+                ((cx + dx, cy + dy, anchor) for dy in (-52, 56, -68, 72, -84, 88, -100, 104) for dx, anchor in ((24, "start"), (-24, "end"), (60, "start"), (-60, "end"))),
+                key=lambda s: math.hypot(s[0] - cx, s[1] - cy),
+            )
+            for tx, ty, anchor in far:
+                x0 = tx if anchor == "start" else tx - w
+                box = (x0, ty - h + 2, x0 + w, ty + 3)
+                if box[0] < x_min or box[2] > x_max or box[1] < y_min - 8 or box[3] > y_max or hits(box, m["id"]) or crosses(box):
+                    continue
+                ex = box[0] if anchor == "start" else box[2]
+                ey = box[3] + 1 if ty < cy else box[1] - 1
+                d = math.hypot(ex - cx, ey - cy)
+                sx, sy = cx + (ex - cx) * 7 / d, cy + (ey - cy) * 7 / d
+                taken.append(box)
+                out.append(f'<line class="pt-leader" x1="{sx:.1f}" y1="{sy:.1f}" x2="{ex:.1f}" y2="{ey:.1f}"/>')
+                out.append(f'<text class="pt-label" x="{tx:.1f}" y="{ty:.1f}" text-anchor="{anchor}">{esc(m["name"])}</text>')
+                break
     return out
 
 

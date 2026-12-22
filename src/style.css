@@ -429,6 +429,7 @@ table.matrix tbody tr:hover > th { background: var(--accent-wash); }
 .fit-stop-b { stop-color: var(--accent); stop-opacity: 0; }
 .chart-svg .pt-pick { fill: var(--ink); }
 .chart-svg .pick-ring { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: 0.38; pointer-events: none; }
+.chart-svg .pt-leader { stroke: var(--ink-2); stroke-width: 1; opacity: 0.6; pointer-events: none; }
 .key-pick { fill: var(--ink); }
 .fit-role-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 12px 0 4px; align-items: start; }
 .fit-pick-card { margin: 0; }

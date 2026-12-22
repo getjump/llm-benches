@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const LIB = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "fit_lib.mjs");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROLES = join(ROOT, "public", "roles", "index.html");
+const LIB = join(ROOT, "scripts", "fit_lib.mjs");
 const { preferAA, previousAA, carryForwardAA, carriedAsOf, fitDiff } = await import(pathToFileURL(LIB).href);
 
 const PREV = {
@@ -74,4 +77,16 @@ test("fitDiff treats carried AA values as measured", () => {
   const next = structuredClone(PREV);
   next.chart.points[0] = { ...next.chart.points[0], cost_source: "aa_carried", aa_as_of: PREV.catalog_generated_at };
   assert.deepEqual(fitDiff(PREV, next).alarms, []);
+});
+
+test("every frontier model on the all-models chart of /roles/ has a label", { skip: existsSync(ROLES) ? false : "public/ is not built" }, () => {
+  const page = readFileSync(ROLES, "utf8");
+  const start = page.indexOf('id="run-all"');
+  const open = page.indexOf('<svg class="chart-svg', start);
+  const svg = page.slice(open, page.indexOf("</svg>", open));
+  const fit = JSON.parse(readFileSync(join(ROOT, "data", "fit.json"), "utf8"));
+  const names = new Map(fit.chart.points.map((p) => [p.id, p.name]));
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const missing = fit.chart.frontier.map((id) => names.get(id)).filter((n) => !svg.includes(`>${esc(n)}</text>`));
+  assert.deepEqual(missing, []);
 });
