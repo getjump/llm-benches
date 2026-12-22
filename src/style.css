@@ -640,3 +640,16 @@ table.fit-pareto th.text { min-width: 150px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 table.matrix td.mx a { min-width: 28px; line-height: 30px; }
 @media (max-width: 760px) { .foot .foot-inner { padding-top: 20px; padding-bottom: 24px; } }
+
+.pick-jump { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; }
+.pick-jump a { display: block; padding: 7px 12px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface); font-size: 14px; }
+.pick-table .sub-sub { display: block; margin-top: 2px; font: 400 12.5px/1.4 var(--sans); color: var(--muted); }
+.pick-table .sub-sub code { font-size: 12px; padding: 0; background: none; }
+.pick-table .tag { display: inline-block; margin: 1px 0; }
+.cmp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0 0 16px; max-width: 720px; }
+.cmp-form label { display: grid; gap: 5px; font-size: 14px; color: var(--ink-2); }
+.cmp-form select { width: 100%; padding: 10px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: 16px var(--sans); }
+.cmp-form noscript { grid-column: 1 / -1; }
+table.cmp th[scope="row"], table.cmp td { text-align: left; vertical-align: top; }
+.cmp-cost { display: block; font: 400 12.5px/1.4 var(--sans); color: var(--muted); }
+.cmp-empty { padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

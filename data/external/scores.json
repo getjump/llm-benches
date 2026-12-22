@@ -1,5 +1,5 @@
 {
- "version": "2026-12-22",
+ "version": "2026-12-22.2",
  "collected": "2026-12-22",
  "note": "Live tables (Terminal-Bench 4.1, Vals Terminal-Bench 4.0, Epoch GPQA Diamond, LMArena Text) collected on 2026-12-22 by scripts/refresh_scores.py; archived tables (Terminal-Bench 4.0, Vals 2.1 and 2.0, Vals SWE-bench Verified) collected on 2026-12-04. Third-party numbers stay under their publishers' terms; every row links its source.",
  "families": [
@@ -2156,6 +2156,21 @@
    "solved": 217
   },
   {
+   "model": "Claude Opus 5.6",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Claude Code, reasoning=max",
+   "score": 70.3,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-21",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 3719.35,
+   "trials": 330,
+   "solved": 232
+  },
+  {
    "model": "Claude Sonnet 5.5",
    "bench": "terminal-bench",
    "version": "4.1",
@@ -2169,6 +2184,21 @@
    "cost_usd": 7333.64,
    "trials": 330,
    "solved": 211
+  },
+  {
+   "model": "Claude Sonnet 5.6",
+   "bench": "terminal-bench",
+   "version": "4.1",
+   "variant": "Claude Code, reasoning=max",
+   "score": 69.4,
+   "unit": "percent",
+   "source_url": "https://hub.harborframework.com/datasets/terminal-bench/terminal-bench/latest",
+   "source_kind": "official-leaderboard",
+   "published": "2026-12-21",
+   "notes": "Harbor Hub official TB 4.1 leaderboard (same data as tbench.ai); published = model release date column.",
+   "cost_usd": 1671,
+   "trials": 330,
+   "solved": 229
   },
   {
    "model": "DeepSeek V4 Pro 0813",

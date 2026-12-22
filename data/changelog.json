@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-picks",
+      "date": "2026-12-22",
+      "title": "Picks with ties, and an MCP server",
+      "body": "The Ties page shows the best model for coding agents, security fixes, science questions and chat, and marks every model that the data cannot separate from it. The same answers are in /api/v1/picks.json and in an MCP server at /mcp with three tools: list_tasks, pick_model and compare_models. It says when there is not enough data.",
+      "url": "/pick/"
+    },
+    {
+      "id": "2026-12-22-compare",
+      "date": "2026-12-22",
+      "title": "Compare two models, cost per solved task, OpenCode Go limits",
+      "body": "The Compare page now takes any two models and shows scores, costs and the error margin for each kind of work. Cost per task lists models by the bill for one solved Terminal-Bench 4.1 task. A new page has the OpenCode Go limits per model for a month, a week and 5 hours. Claude Opus 5.6 and Claude Sonnet 5.6 are added.",
+      "url": "/compare/"
+    },
+    {
       "id": "2026-12-22-new-home",
       "date": "2026-12-22",
       "title": "New home page: which model to use for a job",

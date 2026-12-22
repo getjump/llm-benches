@@ -8,10 +8,15 @@ All data is static JSON, CORS open, no key.
 
 - [Model per job]($url/index.md): which model to use for coding, hard reasoning, cheap steps, routing and classification, and which flat-fee plan
 - [Picks as JSON]($url/api/v1/presets/roles.json): five candidates per ranking (`coding`, `reasoning`, `coding_value`, `reasoning_value`, `cheap`) with scores, prices and OpenRouter ids. Best coding model: `.rankings.coding.candidates[0].openrouter`
+- [Ties by kind of work]($url/pick.md): best model for coding agents, security fixes, science questions and chat, with the models the data cannot separate from it. JSON: [picks.json]($url/api/v1/picks.json)
+- MCP server: `$url/mcp` (Streamable HTTP, no key), tools `list_tasks`, `pick_model`, `compare_models`
+- [Compare two models]($url/compare.md): scores, cost and error margin for each kind of work
+- [Cost per solved task]($url/cost-per-task.md): bill of a Terminal-Bench 4.1 run divided by solved tasks
 - [Rankings]($url/overall.md): all models by the overall, coding and general index, with prices
 - [Agent roles]($url/roles.md): models for omp and opencode roles by intelligence and cost per task
 - [Decision models]($url/decisions.md): models that pick from given options. In code: [presets]($url/api/v1/presets/decisions.json), `tasks.<task>.pick.refs.<gateway>.id`
 - [Subscriptions]($url/subscriptions.md): AI coding plans ranked by included usage at API prices
+- [OpenCode Go limits]($url/subscriptions/opencode-go.md): limits per model for a month, a week and 5 hours
 
 ## Our own benchmarks
 
@@ -19,7 +24,7 @@ All data is static JSON, CORS open, no key.
 - [Security fix benchmark v2]($url/benchmarks/secfix-v2.md): bug fixes graded by local code, false alarms, billed cost
 - [Reasoning effort and search on BBEH Mini]($url/benchmarks/bbeh-search-effort.md): DeepSeek V4.1 Flash, estimated cost
 - [Can orchestration lift a cheap model]($url/studies/cheap-model-orchestration.md): study
-- [Models]($url/models.md) and [head-to-head tests]($url/compare.md)
+- [Models]($url/models.md)
 
 ## Data
 

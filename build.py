@@ -14,10 +14,12 @@ import statistics
 import subprocess
 import urllib.parse
 from datetime import datetime, timezone
+from decimal import ROUND_HALF_UP, Decimal
 from email.utils import format_datetime
 from pathlib import Path
 from string import Template
 
+import picks
 from page_markdown import md_path, page_markdown
 
 try:
@@ -1647,13 +1649,18 @@ def vs_page(ctx, key, entries):
     desc = vs_sentence(first)
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/compare/">Head to head</a></p>
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/compare/">Compare</a></p>
   <h1><a class="h-link" href="{model_url(A["id"])}">{esc(A["name"])}</a> <span class="vs">vs</span> <a class="h-link" href="{model_url(B["id"])}">{esc(B["name"])}</a></h1>
   <p class="lead">{esc(desc)}</p>
 </section>
 {"".join(sections)}
+<section class="wrap block" id="other" aria-labelledby="other-h">
+  <h2 id="other-h">Other kinds of work</h2>
+  {compare_table(ctx["picks"], *key)}
+  <p class="fine">A tie means the data does not show a difference. <a href="/compare/?a={esc(key[0])}&amp;b={esc(key[1])}">Change the models</a></p>
+</section>
 <section class="wrap block">
-  <p class="fine">More: <a href="{model_url(A["id"])}">all results for {esc(A["name"])}</a>, <a href="{model_url(B["id"])}">all results for {esc(B["name"])}</a>, <a href="/compare/">every pair</a>. Method: the difference is a bootstrap over resampled cases, 4,000 draws per model, the same test that marks ties with #1 on the main page.</p>
+  <p class="fine">More: <a href="{model_url(A["id"])}">all results for {esc(A["name"])}</a>, <a href="{model_url(B["id"])}">all results for {esc(B["name"])}</a>, <a href="/compare/#security">every tested pair</a>. Method: the difference is a bootstrap over resampled cases, 4,000 draws per model, the same test that marks ties with #1 on the main page.</p>
 </section>"""
     a, b, t = first["a"], first["b"], first["test"]
     if t["verdict"] == "tie":
@@ -1669,9 +1676,19 @@ def vs_page(ctx, key, entries):
          ("False alarms", f'{a["recon"]["false_positive"]} / {b["recon"]["false_positive"]}'), ("Per 1k tasks", f"{fmt_k(per_1k(a))} / {fmt_k(per_1k(b))}")],
         f'{ctx["host"]}{vs_url(a["id"], b["id"])}',
         )
-    crumbs = [("Head to head", "/compare/"), (f'{A["name"]} vs {B["name"]}', vs_url(*key))]
+    crumbs = [("Compare", "/compare/"), (f'{A["name"]} vs {B["name"]}', vs_url(*key))]
     robots = None if key in ctx["indexable"] else "noindex,follow"
     write_page(ctx, vs_url(*key), title, desc, body, og, crumbs=crumbs, robots=robots, lastmod=bench_day(ctx["bench"]))
+
+
+POPULAR_PAIRS = [
+    ("claude-opus-5.6", "gpt-6.3-astra"), ("claude-opus-5.6", "claude-sonnet-5.6"), ("claude-opus-5.6", "claude-fable-5.2"), ("claude-opus-5.5", "claude-opus-5.6"),
+    ("gpt-6.3-astra", "gemini-4-neon"), ("gpt-6.2-sol", "gpt-6.3-astra"), ("deepseek-v4.1-flash-1214", "glm-5.3-flash"), ("claude-opus-5.6", "kimi-k3.1-pro"), ("claude-haiku-5.5", "gpt-6-luna"),
+]
+
+
+def by_vendor(doc, mid):
+    return next(r["vendor"] for t in doc["tasks"] for r in t["rows"] if r["id"] == mid)
 
 
 def matrix(arm, pairs):
@@ -1701,31 +1718,51 @@ def matrix(arm, pairs):
 
 
 def compare_index(ctx):
-    bench, pairs = ctx["bench"], ctx["pairs"]
+    bench, pairs, doc = ctx["bench"], ctx["pairs"], ctx["picks"]
     blocks = []
     for arm in bench["arms"]:
         mx = matrix(arm, pairs)
-        if not mx:
-            continue
-        blocks.append(f"""
-<section class="wrap block" id="run-{arm["id"]}" aria-labelledby="h-{arm["id"]}">
-  <h2 id="h-{arm["id"]}">{esc(arm["label"])} <span class="of">{esc(arm["id"])} run</span></h2>
-  {mx}
-</section>""")
+        if mx:
+            blocks.append(f'<h3 id="run-{arm["id"]}">{esc(arm["label"])} <span class="of">{esc(arm["id"])} run</span></h3>{mx}')
     n = sum(len(v) for v in pairs.values())
+    names = dict(pick_models(doc))
+    leaders = [i for i in doc["tasks"][0]["tied"]]
+    a, b = leaders[0], next((i for i in leaders if by_vendor(doc, i) != by_vendor(doc, leaders[0])), leaders[-1])
+
+    def options(chosen):
+        return "".join(f'<option value="{esc(i)}"{" selected" if i == chosen else ""}>{esc(name)}</option>' for i, name in names.items())
+
+    popular = []
+    for x, y in POPULAR_PAIRS:
+        if x in names and y in names and any({x, y} <= {r["id"] for r in t["rows"]} for t in doc["tasks"]):
+            popular.append(f'<li><a href="/compare/?a={esc(x)}&amp;b={esc(y)}">{esc(names[x])} vs {esc(names[y])}</a></li>')
+    popular_html = f'<h2>Often compared</h2><ul class="pick-jump">{"".join(popular)}</ul>' if popular else ""
     body = f"""
 <section class="hero wrap page-hero">
-  <p class="crumbs"><a href="/">llm-benches</a> / Head to head</p>
-  <h1>Pairwise F1 tests within each run</h1>
-  <p class="lead">Every pair of complete models in the same run has a bootstrap test of the F1 difference. The tables on this page have {n} tests in all. In a row, '+' means the row model has a higher F1 at 95% confidence. '&minus;' means the row model has a lower F1 at 95% confidence. '=' means the 95% interval of the F1 difference includes zero. Click a cell to open the comparison page for that pair.</p>
-  <ul class="mx-legend"><li><span class="mx-key v-ahead">+</span>Ahead at 95%</li><li><span class="mx-key v-behind">&minus;</span>Behind at 95%</li><li><span class="mx-key v-tie">=</span>Within noise</li></ul>
+  <h1>Compare two LLMs side by side</h1>
+  <p class="lead">Choose two of {len(names)} models. You see their scores and costs for each kind of work, and whether the difference is real or within the error margin.</p>
+  <form class="cmp-form" id="compare" method="get" action="/compare/">
+    <label>First model <select name="a">{options(a)}</select></label>
+    <label>Second model <select name="b">{options(b)}</select></label>
+    <noscript><p>The choice needs JavaScript. All data is in <a href="{API}/picks.json">picks.json</a>.</p></noscript>
+  </form>
+  <div id="compare-out" aria-live="polite">{compare_table(doc, a, b)}</div>
+  <p class="fine">A tie means the data does not show a difference. It does not prove that the models are equal. Scores belong to a model with its agent program and reasoning level, so they may differ in your setup. <a href="/pick/">How each kind of work is tested</a></p>
+  {popular_html}
 </section>
-{"".join(blocks)}"""
+<section class="wrap block" id="security" aria-labelledby="security-h">
+  <h2 id="security-h">All {n} tests on security bugs</h2>
+  <p>Every pair of models in the same run of our security fix benchmark has a bootstrap test of the F1 difference. A sign belongs to the model in the row. Click it to open the full comparison of that pair.</p>
+  <ul class="mx-legend"><li><span class="mx-key v-ahead">+</span>Ahead at 95%</li><li><span class="mx-key v-behind">&minus;</span>Behind at 95%</li><li><span class="mx-key v-tie">=</span>Within noise</li></ul>
+  {"".join(blocks)}
+</section>
+<script type="module" src="{ctx["compare_js"]}"></script>"""
     og = og_card(
-        "og/compare.png", "Head to head", ["Which difference is real,", "and which is noise"], "Pairwise F1 tests for models in the same run",
-        [("Pairs tested", str(n)), ("Models", str(len(ctx["catalog"]))), ("Interval", "95%")], f'{ctx["host"]}/compare/',
+        "og/compare.png", "Compare", ["Two models side by side,", "with ties marked"], "Scores, costs and the error margin for each kind of work",
+        [("Models", str(len(names))), ("Kinds of work", str(len(doc["tasks"]))), ("Interval", "95%")], f'{ctx["host"]}/compare/',
     )
-    write_page(ctx, "/compare/", "Compare LLMs head to head on security bug fixing", f"Which model is really better at fixing security bugs? {n} pairwise tests with 95% intervals show which differences are real and which are noise.", body, og, crumbs=[("Head to head", "/compare/")], lastmod=bench_day(bench))
+    desc = f"Choose two of {len(names)} LLMs and compare scores and real costs for coding, security, science and chat. Shows when a difference is only noise."
+    write_page(ctx, "/compare/", "Compare LLMs side by side: scores, cost and real ties", desc, body, og, crumbs=[("Compare", "/compare/")], lastmod=doc["version"][:10])
 
 
 def models_index(ctx):
@@ -1762,7 +1799,7 @@ def models_index(ctx):
 <section class="wrap block">
   <div class="table-wrap"><table class="results models-index"><caption class="sr-only">Models and their F1 per run</caption>
   <thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
-  <p class="fine">Click a header to sort. Head-to-head tests within each run: <a href="/compare/">every pair</a>.</p>
+  <p class="fine">Click a header to sort. Head-to-head tests within each run: <a href="/compare/#security">every pair</a>.</p>
 </section>"""
     lead_arm = arms[0]
     podium = [m for m in lead_arm["models"] if m["complete"]][:3]
@@ -1973,8 +2010,8 @@ def nav_groups(ctx):
     own = [(f'/benchmarks/{b["id"]}/', BENCH_SHORT.get(b["id"], b["title"])) for b in ctx["benches"]]
     own += [(f'/studies/{s["id"]}/', BENCH_SHORT.get(s["id"], s["title"])) for s in ctx["studies"]]
     return [
-        ("Choose a model", [("/", "By job"), ("/overall/", "Rankings"), ("/roles/", "Agent roles"), ("/decisions/", "Decision models"), ("/subscriptions/", "Subscriptions")]),
-        ("Our benchmarks", [("/benchmarks/", "Overview"), *own, ("/models/", "Models"), ("/compare/", "Head to head")]),
+        ("Choose a model", [("/", "By job"), ("/pick/", "Ties"), ("/compare/", "Compare two"), ("/overall/", "Rankings"), ("/cost-per-task/", "Cost per task"), ("/roles/", "Agent roles"), ("/decisions/", "Decision models"), ("/subscriptions/", "Subscriptions")]),
+        ("Our benchmarks", [("/benchmarks/", "Overview"), *own, ("/models/", "Models")]),
         ("Data", [("/data/", "API and files"), ("/changelog/", "Changelog")]),
     ]
 
@@ -3419,7 +3456,7 @@ def roles_page(ctx, fit):
     desc = (
         f"Which model to use for each coding-agent role: main, implementation, cheap helper, planning. {len(points)} models by intelligence and cost per task."
     )
-    title = "Best model for each coding-agent role, by cost per task"
+    title = "Best model for OpenCode and omp by role, with cost per task"
     role_picks = {role["name"]: role.get("pick") for role in roles}
     og = og_card(
         "og/roles.png", f'Agent roles, {(fit.get("catalog_generated_at") or "")[:10]}', ["Which model", "for which agent role"],
@@ -3865,6 +3902,7 @@ def subscriptions_page(ctx, subs_doc, providers_doc):
   <p class="eyebrow">Updated {esc((subs_doc.get('generated_at') or '')[:10])}</p>
   <h1>AI coding subscription value compared with direct API prices</h1>
   <p class="lead">Each plan is compared with direct payment at OpenRouter prices and at provider API prices. The value multiple is the included usage, valued at direct prices, divided by the monthly plan price. A multiple of 2 means the included usage has a direct-price value of twice the monthly plan price.</p>
+  <p><a href="/subscriptions/opencode-go/">OpenCode Go limits for each model</a></p>
   {stats_html}
   <p class="fine">From {len(subs)} plans across {len({s.get('provider') for s in subs})} providers: {esc(", ".join(sorted({s.get("provider_label") or s.get("provider") for s in subs})))}. Data: <a href="/api/v1/subscriptions.json">subscriptions.json</a>, <a href="/api/v1/providers.json">providers.json</a>; model fit in <a href="/roles/">Roles</a> and <a href="/overall/">Overall index</a>.</p>
 </section>
@@ -5637,7 +5675,7 @@ def decisions_page(ctx, doc):
   <p class="fine">{esc(doc["license"])}</p>
   <p class="fine">JevBench file: <code>{esc(src["jevbench"]["file"])}</code>, SHA-256 <code>{esc(src["jevbench"]["sha256"][:16])}</code>, read on {esc(doc["version"])}.</p>
 </section>"""
-    title = f"Decision models compared: accuracy and price, {len(measured)} measured"
+    title = f"Decision model leaderboard: accuracy and price, {len(measured)} measured"
     start = by_id[doc["picks"]["value"]]["name"] if doc["picks"]["value"] else measured[0]["name"]
     desc = f"Which decision model to use for routing, ranking and moderation: {len(measured)} models by accuracy and price per 1,000 decisions. Start with {start}."
     picks = doc["picks"]
@@ -5660,6 +5698,323 @@ def decisions_page(ctx, doc):
     )
     ds.pop("license")
     write_page(ctx, "/decisions/", title, desc, body, og, crumbs=[("Decision models", "/decisions/")], jsonld=[ds], lastmod=doc["version"])
+
+
+def js_fixed(x, digits):
+    """Rounds halves up, as toFixed in JavaScript does, so that the page and its script print the same number."""
+    return str(Decimal(x).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP))
+
+
+def pick_money(x):
+    if x is None:
+        return "no price"
+    return f"${int(js_fixed(x, 0)):,}" if x >= 100 else f"${js_fixed(x, 2)}" if x >= 0.1 or x == 0 else f"${js_fixed(x, 4)}"
+
+
+PICK_COST = {"usd_per_solved": "per solved task", "usd_per_accepted_fix": "per accepted fix", "list_price": "per 1M in + 3M out"}
+
+
+def pick_score(task, value):
+    return js_fixed(value, 3 if task["unit"] == "f1" else 1) + ("%" if task["unit"] == "percent" else "")
+
+
+def pick_margin(task, row):
+    return "" if row["se"] is None else f' <span class="of">&plusmn;{1.96 * row["se"]:.1f}</span>'
+
+
+def compare_table(doc, a, b):
+    """The same markup as src/compare.mjs draws. A test compares the two."""
+    names, rows = {}, []
+    for t in doc["tasks"]:
+        by_id = {r["id"]: r for r in t["rows"]}
+        if a not in by_id or b not in by_id:
+            continue
+        x, y = by_id[a], by_id[b]
+        names[a], names[b] = x["model"], y["model"]
+        same = picks.tied(x, y)
+        ahead = x if x["score"] > y["score"] else y
+        text = "Unknown" if same is None else "Tie" if same else f'{ahead["model"]} is ahead'
+        gap = pick_score(t, abs(float(js_fixed(x["score"] - y["score"], 4)))).replace("%", " points")
+        if x["se"] is not None and y["se"] is not None:
+            gap += f', margin {js_fixed(float(js_fixed(1.96 * math.hypot(x["se"], y["se"]), 2)), 1)}'
+
+        def cell(r, win):
+            return (
+                f'<td class="{"win" if win else "text"}"><a href="{esc(r["source_url"])}">{pick_score(t, r["score"])}</a>'
+                f'<span class="cmp-cost">{pick_money(r["cost_usd"])} {PICK_COST[t["cost_kind"]]}</span></td>'
+            )
+
+        rows.append(
+            f'<tr><th scope="row">{esc(t["name"])}<span class="cmp-cost">{esc(t["benchmark"])}, {esc(t["measure"].lower())}</span></th>'
+            f'{cell(x, same is False and ahead is x)}{cell(y, same is False and ahead is y)}'
+            f'<td class="text"><b>{esc(text)}</b><span class="cmp-cost">difference {gap}</span></td></tr>'
+        )
+    if not rows:
+        return '<p class="cmp-empty">No table on this site has results for both models. That is not a tie: the data to compare them is missing.</p>'
+    return (
+        f'<div class="table-wrap"><table class="h2h cmp"><thead><tr><th scope="col">Kind of work</th><th scope="col">{esc(names[a])}</th>'
+        f'<th scope="col">{esc(names[b])}</th><th scope="col">Result</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+    )
+
+
+def pick_models(doc):
+    out = {}
+    for t in doc["tasks"]:
+        for r in t["rows"]:
+            out.setdefault(r["id"], r["model"])
+    return sorted(out.items(), key=lambda x: x[1].lower())
+
+
+def pick_link(ctx, row):
+    return f'<a class="mname" href="{model_url(row["id"])}">{esc(row["model"])}</a>' if row["id"] in ctx["catalog"] else f'<span class="mname">{esc(row["model"])}</span>'
+
+
+def pick_verdict(t):
+    by_id = {r["id"]: r for r in t["rows"]}
+    best = by_id[t["best"]]
+    unit = PICK_COST[t["cost_kind"]]
+    if t["status"] == "clear":
+        return f'{best["model"]} is ahead of all {len(t["rows"]) - 1} other models by more than the error margin. It costs {pick_money(best["cost_usd"])} {unit}.'
+    cheap = by_id[t["cheapest_tied"]] if t["cheapest_tied"] else None
+    text = f'{len(t["tied"])} of {len(t["rows"])} models are within the error margin of the best score.'
+    if cheap:
+        text += f' The cheapest of them is {cheap["model"]}: {pick_money(cheap["cost_usd"])} {unit}.'
+    return text
+
+
+def pick_section(ctx, t):
+    group = set(t["tied"])
+    shown = [r for r in t["rows"] if r["id"] in group or r["id"] in t["cost_front"]]
+    top = t["rows"][0]
+    rows = []
+    for r in shown:
+        if r["id"] == t["best"]:
+            tag, note = ("tag-front", "Best score")
+        elif r["id"] in group:
+            tag, note = ("tag-tie", "Tie")
+        else:
+            tag, note = ("", f'{pick_score(t, top["score"] - r["score"]).replace("%", " points")} lower, cheaper')
+        cheap = ' <span class="tag tag-front">Lowest cost in the tie</span>' if r["id"] == t["cheapest_tied"] and t["status"] == "tie" else ""
+        rows.append(
+            f'<tr><th scope="row" class="text">{pick_link(ctx, r)}<span class="sub-sub">{esc(r["setup"] or "")}</span></th>'
+            f'<td class="num"><a href="{esc(r["source_url"])}">{pick_score(t, r["score"])}</a>{pick_margin(t, r)}</td>'
+            f'<td class="num">{pick_money(r["cost_usd"])}</td><td class="text"><span class="tag {tag}">{esc(note)}</span>{cheap}</td></tr>'
+        )
+    rest = len(t["rows"]) - len(shown)
+    more = f' {rest} more models score lower and do not cost less than a better one; they are in <a href="{API}/picks.json">picks.json</a>.' if rest else ""
+    if t["id"] == "coding-agent":
+        more += ' <a href="/cost-per-task/">All models by cost per solved task</a>.'
+    return f"""
+<section class="wrap block" id="{t["id"]}" aria-labelledby="{t["id"]}-h">
+  <h2 id="{t["id"]}-h">{esc(t["name"])}</h2>
+  <p class="run-blurb">{esc(pick_verdict(t))}</p>
+  <div class="table-wrap"><table class="results pick-table"><caption class="sr-only">{esc(t["name"])}: best, tied and cheaper models</caption>
+  <thead><tr><th scope="col" class="text">Model</th><th scope="col" class="num">{esc(t["measure"])}</th><th scope="col" class="num">{esc(t["cost_label"])}</th><th scope="col" class="text">Against the best</th></tr></thead>
+  <tbody>{"".join(rows)}</tbody></table></div>
+  <p class="fine">{esc(t["hint"])}. Data: {esc(t["benchmark"])}, {len(t["rows"])} models.{more}</p>
+  <p class="fine">Tie test: {esc(t["test"])} {esc(" ".join(t["caveats"][: -len(picks.COMMON)]))}</p>
+</section>"""
+
+
+def mcp_card(base):
+    return f"""<div class="code-grid">
+    <div class="code-card">
+      <div class="code-head"><span>Claude Code</span><button type="button" class="copy" data-copy-from="snip-mcp-claude">Copy</button></div>
+<pre id="snip-mcp-claude" tabindex="0"><code>claude mcp add --transport http llm-benches {esc(base)}/mcp</code></pre>
+    </div>
+    <div class="code-card">
+      <div class="code-head"><span>Without MCP</span><button type="button" class="copy" data-copy-from="snip-picks">Copy</button></div>
+<pre id="snip-picks" tabindex="0"><code>curl -s {esc(base)}{API}/picks.json | jq '.tasks[] | {{id, status, tied, cheapest_tied}}'</code></pre>
+    </div>
+  </div>"""
+
+
+def pick_page(ctx, doc):
+    ties = sum(1 for t in doc["tasks"] if t["status"] == "tie")
+    gaps = "".join(
+        f'<li><b>{esc(g["name"])}.</b> {esc(g["why"])}{f""" <a href="{g["see"]}">Open the page</a>""" if g.get("see") else ""}</li>' for g in doc["not_covered"]
+    )
+    body = f"""
+<section class="hero wrap page-hero">
+  <h1>Best model by kind of work, with ties</h1>
+  <p class="lead">A leaderboard always has a first place, even when the data cannot tell the first model from the fifth. Here such models are marked as a tie, so you can take the cheapest one.</p>
+  <ul class="pick-jump">{"".join(f'<li><a href="#{t["id"]}">{esc(t["name"])}</a></li>' for t in doc["tasks"])}</ul>
+  <p class="fine">{esc(" ".join(picks.COMMON))} Data from {esc(doc["version"][:10])}.</p>
+</section>
+{"".join(pick_section(ctx, t) for t in doc["tasks"])}
+<section class="wrap block" id="no-data" aria-labelledby="no-data-h">
+  <h2 id="no-data-h">Where we have no answer</h2>
+  <ul>{gaps}</ul>
+</section>
+<section class="wrap block" id="agents" aria-labelledby="agents-h">
+  <h2 id="agents-h">Ask from your agent</h2>
+  <p>The MCP server at <code>{esc(ctx["base"])}/mcp</code> gives the same answers. It has three tools: <code>list_tasks</code>, <code>pick_model</code> and <code>compare_models</code>. It needs no key and does not store what you ask.</p>
+  {mcp_card(ctx["base"])}
+</section>"""
+    first = doc["tasks"][0]
+    lead = next(r for r in first["rows"] if r["id"] == first["best"])
+    desc = f"Which LLM is really best for coding agents, security fixes, science questions and chat. Models within the error margin are marked as ties, with the cheapest one named."
+    og = og_card(
+        "og/pick.png", f'Picks, {doc["version"][:10]}', ["Best model by job,", "with ties marked"], "When the data cannot separate two models, take the cheaper one",
+        [(t["name"], f'{len(t["tied"])} models tied' if t["status"] == "tie" else clip_name(t["rows"][0]["model"], 18), "") for t in doc["tasks"][:3]], f'{ctx["host"]}/pick/',
+    )
+    ds = dataset_ld(ctx, "LLM picks by kind of work with statistical ties", desc, "/pick/", doc["version"][:10], [(f"{API}/picks.json", "application/json")],
+                    ["score", "standard error", "statistical tie with the best score", "cost"], ["best LLM", "LLM comparison", "statistical tie", "LLM cost"], "95% interval of the difference between two scores")
+    write_page(ctx, "/pick/", "Best LLM for coding, security, science and chat, with ties", desc, body, og, crumbs=[("Picks with ties", "/pick/")], jsonld=[ds], lastmod=doc["version"][:10])
+
+
+def cost_chart(t):
+    pts = [{**r, "name": r["model"]} for r in t["rows"] if r["cost_usd"]]
+    W, H = 720, 400
+    ml, mr, mt, mb = 52, 28, 18, 46
+    lo, hi = min(p["cost_usd"] for p in pts) / 1.6, max(p["cost_usd"] for p in pts) * 1.6
+    top = math.ceil(max(p["score"] for p in pts) / 20) * 20
+    pw, ph = W - ml - mr, H - mt - mb
+
+    def pos(p):
+        return ml + (math.log10(p["cost_usd"]) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * pw, mt + ph - p["score"] / top * ph
+
+    out = svg_open("cost-task", W, H, "Tasks solved against the bill per solved task")
+    for y in range(0, top + 1, 20):
+        yy = mt + ph - y / top * ph
+        out.append(f'<line class="{"axis" if y == 0 else "grid"}" x1="{ml}" x2="{W - mr}" y1="{yy:.1f}" y2="{yy:.1f}"/><text class="tick" x="{ml - 8}" y="{yy + 4:.1f}" text-anchor="end">{y}%</text>')
+    for tick in nice_log_ticks(lo, hi):
+        xx = pos({"cost_usd": tick, "score": 0})[0]
+        out.append(f'<line class="grid" x1="{xx:.1f}" x2="{xx:.1f}" y1="{mt}" y2="{mt + ph}"/><text class="tick" x="{xx:.1f}" y="{mt + ph + 18}" text-anchor="middle">{esc(fmt_tick(tick))}</text>')
+    out.append(f'<text class="axis-label" x="{ml + pw / 2:.1f}" y="{H - 6}" text-anchor="middle">Bill per solved task, USD, log scale</text>')
+    out.append(f'<text class="axis-label" x="14" y="{mt + ph / 2:.1f}" text-anchor="middle" transform="rotate(-90 14 {mt + ph / 2:.1f})">Tasks solved</text>')
+    front = [p for i in t["cost_front"] for p in pts if p["id"] == i]
+    out.append('<polyline class="frontier" points="' + " ".join(f"{pos(p)[0]:.1f},{pos(p)[1]:.1f}" for p in front) + '"/>')
+    strong = set(t["cost_front"])
+    for p in sorted(pts, key=lambda p: p["id"] in strong):
+        x, y = pos(p)
+        out.append(f'<circle class="pt {"pt-front" if p["id"] in strong else "pt-dom"}" cx="{x:.1f}" cy="{y:.1f}" r="5"/>')
+    near = {i for i in t["tied"] if i not in strong}
+    out.extend(place_fit_labels(pts, strong | near, pos, (ml - 6, mt, W - 4, mt + ph), near, [[pos(p) for p in front]]))
+    for p in pts:
+        x, y = pos(p)
+        aria = f'{p["model"]}: {p["score"]:.1f}% solved, {pick_money(p["cost_usd"])} per solved task'
+        out.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="13" tabindex="0" role="img" aria-label="{esc(aria)}" {tip_attr(p["model"], [["Solved", f"""{p["score"]:.1f}%"""], ["Per solved task", pick_money(p["cost_usd"])], ["Setup", p["setup"] or ""]])}/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def cost_page(ctx, doc):
+    t = next((t for t in doc["tasks"] if t["id"] == "coding-agent"), None)
+    if not t:
+        return
+    by_id = {r["id"]: r for r in t["rows"]}
+    rows = sorted((r for r in t["rows"] if r["cost_usd"]), key=lambda r: r["cost_usd"])
+    front = [by_id[i] for i in t["cost_front"]]
+    best, cheap_tie = by_id[t["best"]], by_id[t["cheapest_tied"]]
+    trs = []
+    for r in rows:
+        tag = '<span class="tag tag-front">No cheaper model is better</span>' if r["id"] in t["cost_front"] else ""
+        if r["id"] in t["tied"] and r is not best:
+            tag += ' <span class="tag tag-tie">Tie with the best</span>'
+        trs.append(
+            f'<tr><th scope="row" class="text" data-v="{esc(r["model"].lower())}">{pick_link(ctx, r)}<span class="sub-sub">{esc(r["setup"] or "")}</span></th>'
+            f'<td class="num" data-v="{r["cost_usd"]}">{pick_money(r["cost_usd"])}</td><td class="num" data-v="{r["score"]}"><a href="{esc(r["source_url"])}">{r["score"]:.1f}%</a>{pick_margin(t, r)}</td>'
+            f'<td class="num" data-v="{r["cost_usd"] * r["solved"] / r["trials"]:.4f}">{pick_money(r["cost_usd"] * r["solved"] / r["trials"])}</td><td class="text">{tag}</td></tr>'
+        )
+    steps = "".join(
+        f'<li><b>{esc(r["model"])}</b>: {pick_money(r["cost_usd"])} per solved task, {r["score"]:.1f}% solved</li>' for r in front
+    )
+    body = f"""
+<section class="hero wrap page-hero">
+  <h1>What one solved coding task costs</h1>
+  <p class="lead">The price per token does not show what a job costs: models use different numbers of tokens and fail at different rates. This page divides the bill of a whole Terminal-Bench 4.1 run by the number of solved tasks.</p>
+  <p>{esc(best["model"])} solves the most, {best["score"]:.1f}%, for {pick_money(best["cost_usd"])} per solved task. {esc(cheap_tie["model"])} is within the error margin of it and costs {pick_money(cheap_tie["cost_usd"])}. {esc(rows[0]["model"])} has the lowest bill, {pick_money(rows[0]["cost_usd"])}, and solves {rows[0]["score"]:.1f}%.</p>
+</section>
+<section class="wrap block" aria-labelledby="steps-h">
+  <h2 id="steps-h">More money, more solved tasks</h2>
+  <p>For each of these models, no cheaper model has a higher score. The order is from cheap to expensive. Small steps in the score may be noise.</p>
+  <ol>{steps}</ol>
+  <figure class="chart"><figcaption><span class="chart-title">Tasks solved against the bill per solved task</span></figcaption>{cost_chart(t)}</figure>
+</section>
+<section class="wrap block" id="table" aria-labelledby="table-h">
+  <h2 id="table-h">All {len(rows)} models</h2>
+  <div class="table-wrap"><table class="results pick-table"><caption class="sr-only">Models by bill per solved task</caption><thead><tr>
+  <th scope="col" class="text"><button type="button" class="sort" data-type="text">Model</button></th><th scope="col" class="num"><button type="button" class="sort" data-type="num">Per solved task</button></th>
+  <th scope="col" class="num"><button type="button" class="sort" data-type="num">Solved</button></th><th scope="col" class="num"><button type="button" class="sort" data-type="num">Per attempt</button></th><th scope="col" class="text">Note</th>
+  </tr></thead><tbody>{"".join(trs)}</tbody></table></div>
+  <p class="fine">Click a header to sort. The bills are the run costs that the Terminal-Bench leaderboard publishes; each score links to it. For each model the table has its best result.</p>
+</section>
+<section class="wrap block" id="limits" aria-labelledby="limits-h">
+  <h2 id="limits-h">How to read the numbers</h2>
+  <ul>{"".join(f"<li>{esc(c)}</li>" for c in t["caveats"])}<li>These are hard terminal tasks with long sessions. A small edit in your repository costs much less. Use the ratio between two models, not the amount.</li></ul>
+  <p>For everyday sessions, <a href="/roles/">Agent roles</a> has the cost per task with token counts from real use. Data: <a href="{API}/picks.json">picks.json</a>.</p>
+</section>"""
+    desc = f"Bill per solved task for {len(rows)} LLMs on Terminal-Bench 4.1, from {pick_money(rows[0]['cost_usd'])} to {pick_money(rows[-1]['cost_usd'])}. Shows which cheaper models match the best one."
+    og = og_card(
+        "og/cost-per-task.png", "Terminal-Bench 4.1", ["What one solved", "coding task costs"], "The bill of the whole run, divided by the solved tasks",
+        [(clip_name(r["model"]), pick_money(r["cost_usd"]), f'{r["score"]:.1f}% solved') for r in (rows[0], cheap_tie, best)], f'{ctx["host"]}/cost-per-task/',
+    )
+    ds = dataset_ld(ctx, "LLM cost per solved coding task", desc, "/cost-per-task/", doc["version"][:10], [(f"{API}/picks.json", "application/json")],
+                    ["bill per solved task USD", "tasks solved percent"], ["LLM cost per task", "Terminal-Bench 4.1", "coding agent cost"], "Published run cost divided by the number of solved tasks")
+    write_page(ctx, "/cost-per-task/", f"LLM cost per task: {len(rows)} models on Terminal-Bench 4.1", desc, body, og, crumbs=[("Cost per task", "/cost-per-task/")], jsonld=[ds], lastmod=doc["version"][:10])
+
+
+def opencode_go_page(ctx, subs_doc):
+    plans = {x["plan_key"]: x for x in subs_doc["subscriptions"] if x["provider"] == "opencode-go"}
+    if not {"go", "go-plus", "go-teams"} <= set(plans):
+        return
+    go, plus, teams = plans["go"], plans["go-plus"], plans["go-teams"]
+    limits = {k: {m["model"]: m for m in p["models"]} for k, p in plans.items()}
+    five, week = go["included"]["five_hour_fraction"], go["included"]["weekly_fraction"]
+    day = (subs_doc.get("generated_at") or "")[:10]
+    models = sorted(go["models"], key=lambda m: (-m["direct_multiple"], -m["monthly_allowance_usd"], m["name"].lower()))
+    rows = []
+    for m in models:
+        cap = m["monthly_allowance_usd"]
+        up, team = (limits[k].get(m["model"], {}).get("monthly_allowance_usd") for k in ("go-plus", "go-teams"))
+        rows.append(
+            f'<tr><th scope="row" class="text" data-v="{esc(m["name"].lower())}"><span class="mname">{esc(m["name"])}</span><span class="sub-sub"><code>opencode-go/{esc(m["model"])}</code></span></th>'
+            f'<td class="num" data-v="{cap}">${cap:g}</td><td class="num" data-v="{cap * week}">${cap * week:g}</td><td class="num" data-v="{cap * five}">${cap * five:g}</td>'
+            f'<td class="num" data-v="{up or 0}">{f"${up:g}" if up else "-"}</td><td class="num" data-v="{team or 0}">{f"${team:g}" if team else "-"}</td>'
+            f'<td class="num" data-v="{m["direct_multiple"]}">{fmt_multiple(m["direct_multiple"])}</td></tr>'
+        )
+    good = [m for m in models if m["direct_multiple"] >= 2]
+    loss = [m for m in models if m["direct_multiple"] < 1 and not m["model"].endswith("-fast")]
+    top = models[0]
+    ratio = [limits["go-plus"][m["model"]]["monthly_allowance_usd"] / m["monthly_allowance_usd"] for m in models if m["model"] in limits["go-plus"]]
+    better = sum(1 for r in ratio if r > 4)
+    worse = sum(1 for r in ratio if r < 4)
+    faq = [
+        ("Does each model have its own limit?", "No. All paid models take from one allowance, so a change of model does not give you a new limit. The number in the table is for a month with that model alone. The same dollar of usage takes 6 times more of the allowance on a model with a $10 limit than on a model with a $60 limit."),
+        ("What are the 5-hour and weekly limits?", f"The 5-hour limit is {five:.0%} of the monthly allowance. The window starts with your first request. The weekly limit is {week:.0%} and resets on Monday at 00:00 UTC."),
+        ("What happens at the limit?", "Free models continue to work. You can also turn on Use balance, and OpenCode then takes the money from your prepaid balance. On Go Teams this option starts turned on."),
+        ("Is Go Plus better value than Go?", f"Go Plus costs 4 times as much. Of the {len(ratio)} models in both plans, {better} get more than 4 times the limit, {worse} get less, and {len(ratio) - better - worse} get exactly 4 times. Take Go Plus when you reach the limits of Go, not for a lower price per token."),
+    ]
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / <a href="/subscriptions/">Subscriptions</a> / OpenCode Go</p>
+  <p class="eyebrow">Limits checked {esc(day)}</p>
+  <h1>OpenCode Go limits per model</h1>
+  <p class="lead">OpenCode Go costs ${go["price_usd"]:g} a month. How much you get for it depends on the model: from ${min(m["monthly_allowance_usd"] for m in models):g} to ${max(m["monthly_allowance_usd"] for m in models):g} of usage.</p>
+  <p>{esc(top["name"])} gives the most: ${top["monthly_allowance_usd"]:g} of usage, {fmt_multiple(top["direct_multiple"])} the price of the plan. For {len(good)} of {len(models)} paid models the plan is worth at least twice its price. For {len(loss)} models it is cheaper to pay another provider directly: {esc(", ".join(m["name"] for m in loss))}.</p>
+</section>
+<section class="wrap block" id="limits" aria-labelledby="limits-h">
+  <h2 id="limits-h">Limits in dollars of usage</h2>
+  <div class="table-wrap"><table class="results pick-table"><caption class="sr-only">OpenCode Go usage limits per model</caption><thead><tr>
+  <th scope="col" class="text"><button type="button" class="sort" data-type="text">Model</button></th><th scope="col" class="num"><button type="button" class="sort" data-type="num">Go, month</button></th>
+  <th scope="col" class="num"><button type="button" class="sort" data-type="num">Go, week</button></th><th scope="col" class="num"><button type="button" class="sort" data-type="num">Go, 5 hours</button></th>
+  <th scope="col" class="num"><button type="button" class="sort" data-type="num">Go Plus, month</button></th><th scope="col" class="num"><button type="button" class="sort" data-type="num">Go Teams, month</button></th>
+  <th scope="col" class="num"><button type="button" class="sort" data-type="num">Go value</button></th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+  <p class="fine">Click a header to sort. The limits are counted at the token prices of OpenCode. Go value is the monthly limit at the lowest direct price we found for the same model, divided by ${go["price_usd"]:g}. It assumes that you use the whole limit on that one model. For a Fast version, the direct price is the one for normal speed. Free models are not in the table. Go Plus costs ${plus["price_usd"]:g} a month and Go Teams ${teams["price_usd"]:g} per member a month.</p>
+</section>
+<section class="wrap block" id="rules" aria-labelledby="rules-h">
+  <h2 id="rules-h">How the limits work</h2>
+  {"".join(f'<h3>{esc(q)}</h3><p>{esc(a)}</p>' for q, a in faq)}
+  <p class="fine">Sources: <a href="https://opencode.ai/docs/go/" rel="noopener">OpenCode Go documentation</a> and the <a href="https://opencode.ai/inference/go/v1/models" rel="noopener">model list</a> with the limits. This site is not connected with OpenCode. Compare with <a href="/subscriptions/">other coding plans</a>, or see <a href="/roles/">which model to use for each OpenCode role</a>. Data: <a href="{API}/subscriptions.json">subscriptions.json</a>.</p>
+</section>"""
+    faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}
+    desc = f"OpenCode Go limits for {len(models)} models per month, week and 5 hours, next to Go Plus and Go Teams, and what each limit is worth at direct API prices."
+    og = og_card(
+        "og/opencode-go.png", f"OpenCode Go, {day}", ["OpenCode Go limits", "per model"], f'What ${go["price_usd"]:g} a month buys, in dollars of usage',
+        [(clip_name(m["name"]), f'${m["monthly_allowance_usd"]:g}', "a month") for m in (models[0], models[len(models) // 4], models[-1])], f'{ctx["host"]}/subscriptions/opencode-go/',
+    )
+    write_page(ctx, "/subscriptions/opencode-go/", "OpenCode Go limits per model and what they are worth", desc, body, og, crumbs=[("Subscriptions", "/subscriptions/"), ("OpenCode Go", "/subscriptions/opencode-go/")], jsonld=[faq_ld], lastmod=day)
 
 
 def catalog_pages(ctx, benches, primary_payload, archives):
@@ -5742,6 +6097,7 @@ def catalog_pages(ctx, benches, primary_payload, archives):
 </section>"""
     api_rows = [
         endpoint_row(f"{api_base}/index.json", "GET /api/v1/index.json", "Benchmarks and endpoints"),
+        endpoint_row(f"{api_base}/picks.json", "GET /api/v1/picks.json", "Best, tied and cheapest models per kind of work, with error margins and costs"),
         endpoint_row(f"{api_base}/overall.json", "GET /api/v1/overall.json", "Cross-benchmark index with per-family scores, prices and Pareto frontiers"),
         endpoint_row(f"{api_base}/overall.csv", "GET /api/v1/overall.csv", "The same index as CSV"),
         endpoint_row(f"{api_base}/presets/roles.json", "GET /api/v1/presets/roles.json", "Model roles for coding agents from the overall index, quality and value profiles"),
@@ -5820,8 +6176,13 @@ def catalog_pages(ctx, benches, primary_payload, archives):
     body = f"""
 <section class="hero wrap page-hero">
   <h1>API and data files</h1>
-  <p class="lead">Every number on this site is a static JSON or CSV file. No key, no rate limit, open CORS. Our own benchmark data is CC BY 4.0; third-party scores keep the terms of their publishers.</p>
+  <p class="lead">Every number on this site is a static JSON or CSV file. No key, no rate limit, open CORS. The MCP server reads the same files. Our own benchmark data is CC BY 4.0; third-party scores keep the terms of their publishers.</p>
   <p>For programs and agents: <a href="/api/v1/openapi.json">OpenAPI description</a>, <a href="/llms.txt">llms.txt</a>, and a Markdown copy of every page: replace the last slash of its address with <code>.md</code>.</p>
+</section>
+<section class="wrap block" id="mcp" aria-labelledby="mcp-h">
+  <h2 id="mcp-h">MCP server</h2>
+  <p>Add <code>{esc(base)}/mcp</code> to an MCP client, and your agent can ask which model to use. No key. Tools: <code>list_tasks</code>, <code>pick_model</code>, <code>compare_models</code>. An answer is <code>clear</code>, <code>tie</code> or <code>not_enough_data</code>. We count calls and do not store arguments.</p>
+  {mcp_card(base)}
 </section>
 <section class="wrap block" id="recipes" aria-labelledby="recipes-h">
   <h2 id="recipes-h">Ready to copy</h2>
@@ -5959,7 +6320,7 @@ def home_page(ctx, benches, roles, ov, subs_doc, dec):
     <p class="lead">Find your job in the table. Scores and prices are from {day.day} {month}.</p>
     {job_table(rows)}
     <p class="mat-note">Best for the money means the lowest cost with an index of 70 or more, or 50 or more for cheap steps. The overall index covers {scored} models. The coding index covers {scored_coding}{missing}.</p>
-    <p class="mat-note">Both indexes are average percentiles across public leaderboards and our own runs. They have no error interval, so treat a gap of a few points as a tie and test both models on your own work. <a href="/overall/#method">How the index is built</a></p>
+    <p class="mat-note">Both indexes are average percentiles across public leaderboards and our own runs. They have no error interval, so treat a gap of a few points as a tie and test both models on your own work. <a href="/overall/#method">How the index is built</a>. Where the data has error margins, <a href="/pick/">Ties</a> shows which models it cannot separate.</p>
   </div>
 </section>
 <section class="wrap block" id="benchmarks" aria-labelledby="own-h">
@@ -5974,7 +6335,7 @@ def home_page(ctx, benches, roles, ov, subs_doc, dec):
     <div class="code-head"><span>Best coding model right now</span><button type="button" class="copy" data-copy-from="snip-pick">Copy</button></div>
 <pre id="snip-pick" tabindex="0"><code>curl -s {esc(base)}{API}/presets/roles.json | jq -r '.rankings.coding.candidates[0].openrouter'</code></pre>
   </div>
-  <p><a href="/data/">All endpoints, CSV files and the command-line client</a></p>
+  <p>The <a href="/data/#mcp">MCP server</a> lets an agent ask the same question and says when models are tied. <a href="/data/">All endpoints, CSV files and the command-line client</a></p>
 </section>
 <section class="support wrap block" id="support" aria-labelledby="support-h">
   <h2 id="support-h">Support the benchmarks</h2>
@@ -5994,6 +6355,7 @@ def home_page(ctx, benches, roles, ov, subs_doc, dec):
 
 OPENAPI_NOTES = {
     "index": "Benchmarks, studies, frozen versions and all endpoints",
+    "picks": "Best, tied and cheapest models per kind of work, with the kinds of work that have no data",
     "overall": "Cross-benchmark index with scores, prices and Pareto frontiers",
     "roles": "Which model to use per job: five candidates per ranking",
     "decision_presets": "Which decision model to call for a task, need or price limit",
@@ -6137,6 +6499,9 @@ def main():
     if ov["version"]:
         payloads["presets/roles.json"] = roles_doc(ov, base, generated)
         idx["endpoints"].update({"roles": f"{base}{API}/presets/roles.json", "cli": f"{base}/cli/llm-benches.mjs"})
+    picks_doc = picks.picks_doc(usable_rows(load_scores(), Registry()), ov["models"], bench, pairs, base, ov["version"] or generated[:10], generated)
+    payloads["picks.json"] = picks_doc
+    idx["endpoints"].update({"picks": f"{base}{API}/picks.json", "mcp": f"{base}/mcp"})
     fit_path = DATA / "fit.json"
     fit = json.loads(fit_path.read_text()) if fit_path.exists() else None
     if fit:
@@ -6212,6 +6577,8 @@ def main():
     font = asset("fonts/archivo.woff2")
     css, js = asset("style.css", {"$font": font}), asset("app.js")
     asset("posthog-1.457.11.js")  # posthog-js slim build (MIT), imported by app.js on the production host
+    picks_js = asset("picks.mjs")
+    compare_js = asset("compare.mjs", {"./picks.mjs": picks_js})
     host = base.split("://", 1)[-1]
     bench_stats_all = [bench_stats(b) for b in benches]
     og_benches = {}
@@ -6244,6 +6611,7 @@ def main():
         },
     }
     ctx["study_archives"] = study_archives
+    ctx.update(picks=picks_doc, compare_js=compare_js)
     home_page(ctx, benches, payloads.get("presets/roles.json"), ov, subs_doc, dec)
     catalog_pages(ctx, benches, payloads, archives)
     for s in studies:
@@ -6270,8 +6638,11 @@ def main():
         roles_page(ctx, fit)
     if subs_doc:
         subscriptions_page(ctx, subs_doc, providers_doc or {})
+        opencode_go_page(ctx, subs_doc)
     if dec:
         decisions_page(ctx, dec)
+    pick_page(ctx, picks_doc)
+    cost_page(ctx, picks_doc)
     compare_index(ctx)
     changes = load_changelog()
     changelog_page(ctx, changes)
