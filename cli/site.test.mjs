@@ -80,3 +80,9 @@ test("the home page names the same coding model as the roles file", { skip }, ()
   const row = html("/").match(/job-name">Write code[\s\S]*?<\/tr>/)[0];
   assert.ok(row.includes(top.openrouter), top.openrouter);
 });
+
+test("the /*.md header rule leaves the type to Cloudflare, so a missing page is not labelled as Markdown", { skip }, () => {
+  const rule = read("_headers").split("\n\n").find((block) => block.startsWith("/*.md\n"));
+  assert.ok(rule);
+  assert.doesNotMatch(rule, /content-type/i);
+});
