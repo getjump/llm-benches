@@ -433,6 +433,7 @@ table.matrix tbody tr:hover > th { background: var(--accent-wash); }
 .key-pick { fill: var(--ink); }
 .fit-role-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; margin: 12px 0 4px; align-items: start; }
 .fit-pick-card { margin: 0; }
+.dec-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 12px; }
 .fit-pareto-wrap { min-width: 0; }
 .fit-h3 { font-size: 1rem; margin: 0 0 6px; }
 table.fit-pareto { font-size: 13px; }

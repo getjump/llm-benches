@@ -30,3 +30,4 @@ Runs within one benchmark use different harness revisions. Compare models within
 
 - [Subscriptions](https://bench.getjump.me/subscriptions/): AI coding subscription value ranking vs direct API and OpenRouter prices; provider Pareto models.
 - API: https://bench.getjump.me/api/v1/subscriptions.json and https://bench.getjump.me/api/v1/providers.json (per provider: /api/v1/providers/{provider}.json).
+- [Decision models](https://bench.getjump.me/decisions/): models that pick from given options; JevBench and Decision Index scores, prices per 1,000 decisions, Pareto lines, picks per task and per price limit. API: https://bench.getjump.me/api/v1/decisions.json.

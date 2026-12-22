@@ -1,0 +1,4031 @@
+{
+ "schema": 1,
+ "version": "2026-12-22",
+ "scope": "Decision models: they pick from options that you supply and return a probability for each option. Only models with a public API price are ranked by price.",
+ "method": {
+  "price": "US dollars per 1,000 decisions of 1,000 input tokens each, from the lowest list price in the Vercel AI Gateway, OpenRouter and OpenCode Go catalogs. Free offers and temporary discounts are shown but not used for ranking. Token counts differ between vendors, so real bills differ too.",
+  "match": "A benchmark result is linked to a catalog model only when the version is the same.",
+  "scales": "The scores come from three tables that use different questions. Compare numbers inside one table only. There is no combined score.",
+  "pareto": "A model is on the Pareto line of a table when no model of that table has a higher score at the same or a lower price.",
+  "value": "The cheapest model that is within 10 points of the best one in every table that lists it, with results in at least two tables.",
+  "tasks": "Mean of the named public benchmarks as reported by Decision Index. The low-price model is the best one at up to $0.02 per 1,000 decisions. It is the pick when it is within 3 points of the best model; otherwise the best model is the pick. Models whose public score is more than 10 points above their full score are left out of these picks, because they may have been trained on the public benchmarks.",
+  "disagreement": "Marked when a model's place among the hosted models that both sources measured differs by 3 or more."
+ },
+ "license": "Prices, picks and Pareto lines: CC BY 4.0. JevBench scores: CC BY 4.0, Benchmark Heaven. Decision Index scores stay under their publisher's terms.",
+ "thresholds": {
+  "tokens": 1000,
+  "near_best": 10,
+  "task_near": 3,
+  "task_budget": 0.02,
+  "max_public_gap": 10,
+  "rank_shift": 3,
+  "tie_band": 0.9
+ },
+ "sources": [
+  {
+   "id": "jevbench",
+   "name": "JevBench",
+   "by": "Benchmark Heaven",
+   "url": "https://benchmarkheaven.com/jev-models",
+   "release": "v1.8.55",
+   "file": "jevbench-v1.8.55-alldata.json",
+   "sha256": "d33a0a46ae37c76649f7be5f22f0c009d008d2262678b4e358b4174ab6037769",
+   "systems": 443,
+   "verdict": "attribution-required",
+   "note": "Aggregate exports are CC BY 4.0. Scores are rounded here."
+  },
+  {
+   "id": "decision_index",
+   "name": "Decision Index 0.4.1",
+   "by": "multimodalart",
+   "url": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+   "release": "2026-12-21",
+   "sha256": "a61647761d49e1d20179e181b92b65dc46eb2e016d3fa23330bc28af17f8954f",
+   "systems": 407,
+   "verdict": "unclear",
+   "note": "The test kit is MIT. No licence for the results was found."
+  },
+  {
+   "id": "artificial_analysis",
+   "name": "Artificial Analysis Decision Index",
+   "by": "Artificial Analysis",
+   "url": "https://artificialanalysis.ai/evaluations/artificial-analysis-decision-index",
+   "verdict": "no",
+   "note": "Linked only. Its terms do not allow automated collection and republication, so no numbers are copied."
+  }
+ ],
+ "models": [
+  {
+   "id": "mammoth-1",
+   "name": "Mammoth 1",
+   "vendor": "Baseten",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "baseten/mammoth-1",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": 16384,
+     "inputs": null,
+     "name": "Mammoth-1",
+     "open": null,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "openrouter",
+     "id": "baseten/mammoth-1",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 16384,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Mammoth 1",
+     "open": true,
+     "usd_per_1k": 0.1
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.1,
+    "current_usd_per_1k": 0.1,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 16384,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "mammoth-1",
+    "name": "baselabs mammoth-1 (27B)",
+    "intelligence": 76.2,
+    "calibration": 94.3,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-22",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "mammoth-1",
+    "score": 68.44,
+    "public": 75.34,
+    "rank": 41,
+    "public_gap": 6.9,
+    "tasks": {
+     "intent": 95.8,
+     "tools": 93.0,
+     "ranking": 61.0,
+     "grounding": 88.3,
+     "sentiment": 79.6,
+     "contracts": 88.8,
+     "phishing": 97.1,
+     "reasoning": 76.8
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 68.44,
+    "jevbench_e1": 76.2,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": [
+    "decision_index"
+   ]
+  },
+  {
+   "id": "pplx-decider-v1.2",
+   "name": "Perplexity Decider v1.2",
+   "vendor": "Perplexity",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "perplexity/pplx-decider-v1.2",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Decider V1.2 27B",
+     "open": null,
+     "usd_per_1k": 0.02
+    },
+    {
+     "catalog": "openrouter",
+     "id": "perplexity/pplx-decider-v1.2",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Decider V1.2",
+     "open": true,
+     "usd_per_1k": 0.02
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.02,
+    "current_usd_per_1k": 0.02,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "pplx-decider-v1.2",
+    "name": "pplx-decider-v1.2 (Perplexity, Qwen3.8-27B full fine-tune, marker readout, self-hosted)",
+    "intelligence": 71.7,
+    "calibration": 90.0,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-20",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "pplx-decider-v1.2",
+    "score": 67.98,
+    "public": 67.74,
+    "rank": 47,
+    "public_gap": -0.2,
+    "tasks": {
+     "intent": 92.7,
+     "tools": 91.8,
+     "ranking": 60.0,
+     "grounding": 85.3,
+     "sentiment": 71.8,
+     "contracts": 77.4,
+     "phishing": 74.7,
+     "reasoning": 70.7
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 67.98,
+    "jevbench_e1": 71.7,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": [
+    "decision_index",
+    "jevbench_e1"
+   ]
+  },
+  {
+   "id": "pplx-decider-v1.3",
+   "name": "Perplexity Decider v1.3",
+   "vendor": "Perplexity",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "perplexity/pplx-decider-v1.3",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Decider V1.3",
+     "open": null,
+     "usd_per_1k": 0.02
+    },
+    {
+     "catalog": "openrouter",
+     "id": "perplexity/pplx-decider-v1.3:free",
+     "usd_per_m": 0.0,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Decider V1.3 (free)",
+     "open": false,
+     "usd_per_1k": 0.0
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.02,
+    "current_usd_per_1k": 0.02,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": true,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e2",
+    "key": "pplx-decider-v1.3",
+    "name": "pplx-decider-v1.3",
+    "intelligence": 57.9,
+    "calibration": 85.5,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-12-18",
+    "ranked": true,
+    "use_cases": {
+     "model_routing": {
+      "score": 75.0,
+      "n": 135
+     },
+     "search_retrieval": {
+      "score": 83.0,
+      "n": 59
+     },
+     "customer_support": {
+      "score": 29.0,
+      "n": 69
+     },
+     "llm_guardrails": {
+      "score": 70.0,
+      "n": 47
+     },
+     "moderation_trust_safety": {
+      "score": 71.0,
+      "n": 57
+     },
+     "financial_crime": {
+      "score": 44.0,
+      "n": 58
+     },
+     "legal_compliance": {
+      "score": 30.0,
+      "n": 61
+     },
+     "recruiting": {
+      "score": 34.0,
+      "n": 73
+     }
+    }
+   },
+   "decision_index": {
+    "engine": "pplx-decider-v1.3",
+    "score": 67.67,
+    "public": 69.72,
+    "rank": 51,
+    "public_gap": 2.0,
+    "tasks": {
+     "intent": 93.5,
+     "tools": 92.1,
+     "ranking": 59.8,
+     "grounding": 85.1,
+     "sentiment": 76.0,
+     "contracts": 81.7,
+     "phishing": 82.3,
+     "reasoning": 73.9
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 67.67,
+    "jevbench_e1": null,
+    "jevbench_e2": 57.9
+   },
+   "disagreement": null,
+   "pareto": [
+    "jevbench_e2"
+   ]
+  },
+  {
+   "id": "jev-1.16",
+   "name": "Jev 1.16",
+   "vendor": "TypeSafe AI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "typesafe-ai/jev-1.16.0",
+     "usd_per_m": 0.021,
+     "usd_per_request": null,
+     "context": 32000,
+     "inputs": null,
+     "name": "Jev 1.16.0",
+     "open": null,
+     "usd_per_1k": 0.021
+    },
+    {
+     "catalog": "openrouter",
+     "id": "typesafe/jev-1.16",
+     "usd_per_m": 0.021,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Jev 1.16",
+     "open": false,
+     "usd_per_1k": 0.021
+    },
+    {
+     "catalog": "opencode-go",
+     "id": "jev-1.16",
+     "usd_per_m": 0.021,
+     "usd_per_request": null,
+     "context": null,
+     "inputs": null,
+     "name": "Jev 1.16",
+     "open": null,
+     "usd_per_1k": 0.021
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.021,
+    "promo_until": "2026-12-31",
+    "promo_source": "https://docs.typesafe.ai/models",
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32000,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e2",
+    "key": "jev-1.16.0",
+    "name": "Jev 1.16.0 (TypeSafe AI)",
+    "intelligence": 62.8,
+    "calibration": 90.4,
+    "p50_s": 0.156,
+    "p95_s": 0.183,
+    "hosted": true,
+    "measured_on": "2026-12-17",
+    "ranked": true,
+    "use_cases": {
+     "model_routing": {
+      "score": 81.0,
+      "n": 135
+     },
+     "search_retrieval": {
+      "score": 76.0,
+      "n": 59
+     },
+     "customer_support": {
+      "score": 74.0,
+      "n": 69
+     },
+     "llm_guardrails": {
+      "score": 75.0,
+      "n": 47
+     },
+     "moderation_trust_safety": {
+      "score": 73.0,
+      "n": 57
+     },
+     "financial_crime": {
+      "score": 47.0,
+      "n": 58
+     },
+     "legal_compliance": {
+      "score": 41.0,
+      "n": 61
+     },
+     "recruiting": {
+      "score": 43.0,
+      "n": 73
+     }
+    }
+   },
+   "decision_index": {
+    "engine": "jev",
+    "score": 66.25,
+    "public": 64.57,
+    "rank": 67,
+    "public_gap": -1.7,
+    "tasks": {
+     "intent": 85.6,
+     "tools": 88.2,
+     "ranking": 56.8,
+     "grounding": 78.6,
+     "sentiment": 64.3,
+     "contracts": 70.4,
+     "phishing": 84.9,
+     "reasoning": 84.9
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 66.25,
+    "jevbench_e1": null,
+    "jevbench_e2": 62.8
+   },
+   "disagreement": null,
+   "pareto": [
+    "jevbench_e2"
+   ]
+  },
+  {
+   "id": "clef-2",
+   "name": "Clef 2",
+   "vendor": "Cloudflare",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "cloudflare/clef-2",
+     "usd_per_m": 0.24,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65536,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Clef 2",
+     "open": true,
+     "usd_per_1k": 0.24
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.24,
+    "current_usd_per_1k": 0.24,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e2",
+    "key": "clef-2",
+    "name": "Cloudflare Clef-2",
+    "intelligence": 46.7,
+    "calibration": 75.5,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-12-14",
+    "ranked": true,
+    "use_cases": {
+     "model_routing": {
+      "score": 62.0,
+      "n": 135
+     },
+     "search_retrieval": {
+      "score": 72.0,
+      "n": 53
+     },
+     "customer_support": {
+      "score": 7.0,
+      "n": 69
+     },
+     "llm_guardrails": {
+      "score": 62.0,
+      "n": 52
+     },
+     "moderation_trust_safety": {
+      "score": 29.0,
+      "n": 51
+     },
+     "financial_crime": {
+      "score": 36.0,
+      "n": 58
+     },
+     "legal_compliance": {
+      "score": 28.0,
+      "n": 55
+     },
+     "recruiting": {
+      "score": 21.0,
+      "n": 68
+     }
+    }
+   },
+   "decision_index": {
+    "engine": "clef-2",
+    "score": 61.73,
+    "public": 76.8,
+    "rank": 96,
+    "public_gap": 15.1,
+    "tasks": {
+     "intent": 97.5,
+     "tools": 96.8,
+     "ranking": 61.6,
+     "grounding": 84.6,
+     "sentiment": 66.4,
+     "contracts": 89.6,
+     "phishing": 99.8,
+     "reasoning": 86.4
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 61.73,
+    "jevbench_e1": null,
+    "jevbench_e2": 46.7
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "elephant-1",
+   "name": "Elephant 1",
+   "vendor": "Baseten",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "baseten/elephant-1",
+     "usd_per_m": 0.035,
+     "usd_per_request": null,
+     "context": 16384,
+     "inputs": null,
+     "name": "Elephant-1",
+     "open": null,
+     "usd_per_1k": 0.035
+    },
+    {
+     "catalog": "openrouter",
+     "id": "baseten/elephant-1",
+     "usd_per_m": 0.035,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 16384,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Elephant 1",
+     "open": true,
+     "usd_per_1k": 0.035
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.035,
+    "current_usd_per_1k": 0.035,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 16384,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "elephant-1",
+    "name": "baselabs elephant-1 (9B)",
+    "intelligence": 55.8,
+    "calibration": 84.7,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-22",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "elephant-1-baselabs",
+    "score": 60.26,
+    "public": 72.24,
+    "rank": 105,
+    "public_gap": 12.0,
+    "tasks": {
+     "intent": 95.1,
+     "tools": 92.9,
+     "ranking": 59.1,
+     "grounding": 87.6,
+     "sentiment": 78.9,
+     "contracts": 87.2,
+     "phishing": 96.9,
+     "reasoning": 68.1
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 60.26,
+    "jevbench_e1": 55.8,
+    "jevbench_e2": null
+   },
+   "disagreement": {
+    "decision_index_rank": 3,
+    "jevbench_rank": 7,
+    "of": 12,
+    "pool": "e1"
+   },
+   "pareto": []
+  },
+  {
+   "id": "jev-1.14",
+   "name": "Jev 1.14",
+   "vendor": "TypeSafe AI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "typesafe-ai/jev-1.14.0",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "context": 32000,
+     "inputs": null,
+     "name": "Jev 1.14.0",
+     "open": null,
+     "usd_per_1k": 0.042
+    },
+    {
+     "catalog": "openrouter",
+     "id": "typesafe/jev-1.14",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Jev 1.14",
+     "open": false,
+     "usd_per_1k": 0.042
+    },
+    {
+     "catalog": "opencode-go",
+     "id": "jev-1.14",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "context": null,
+     "inputs": null,
+     "name": "Jev 1.14",
+     "open": null,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32000,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e1",
+    "key": "jev-1.14.0",
+    "name": "Jev 1.14.0 (TypeSafe AI)",
+    "intelligence": 59.9,
+    "calibration": 90.1,
+    "p50_s": 0.227,
+    "p95_s": 0.352,
+    "hosted": true,
+    "measured_on": "2026-10-16",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "jev-1.14.0",
+    "score": 60.24,
+    "public": 60.7,
+    "rank": 106,
+    "public_gap": 0.5,
+    "tasks": {
+     "intent": 85.1,
+     "tools": 88.2,
+     "ranking": 56.4,
+     "grounding": 75.9,
+     "sentiment": 64.8,
+     "contracts": 71.7,
+     "phishing": 83.8,
+     "reasoning": 83.6
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 60.24,
+    "jevbench_e1": 59.9,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "jev-1.13",
+   "name": "Jev 1.13",
+   "vendor": "TypeSafe AI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "typesafe-ai/jev-1.13.0",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "context": 32000,
+     "inputs": null,
+     "name": "Jev 1.13.0",
+     "open": null,
+     "usd_per_1k": 0.042
+    },
+    {
+     "catalog": "openrouter",
+     "id": "typesafe/jev-1.13",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Jev 1.13",
+     "open": false,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32000,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e1",
+    "key": "jev-1.13.0",
+    "name": "Jev 1.13.0 (TypeSafe AI)",
+    "intelligence": 63.6,
+    "calibration": 90.6,
+    "p50_s": 0.243,
+    "p95_s": 0.311,
+    "hosted": true,
+    "measured_on": "2026-10-05",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "jev-1.13.0",
+    "score": 59.22,
+    "public": 57.96,
+    "rank": 118,
+    "public_gap": -1.3,
+    "tasks": {
+     "intent": 84.5,
+     "tools": 88.3,
+     "ranking": 56.0,
+     "grounding": 74.7,
+     "sentiment": 60.4,
+     "contracts": 68.9,
+     "phishing": 62.5,
+     "reasoning": 84.7
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 59.22,
+    "jevbench_e1": 63.6,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "span-02",
+   "name": "Span-02",
+   "vendor": "Respan",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "respan/span-02",
+     "usd_per_m": 0.01,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 131072,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Span-02",
+     "open": false,
+     "usd_per_1k": 0.01
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.01,
+    "current_usd_per_1k": 0.01,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 131072,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "respan-span-02",
+    "name": "Respan Span-02",
+    "intelligence": 60.9,
+    "calibration": 77.8,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-14",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "span-02",
+    "score": 59.07,
+    "public": 63.62,
+    "rank": 121,
+    "public_gap": 4.5,
+    "tasks": {
+     "intent": 89.1,
+     "tools": 87.8,
+     "ranking": 57.0,
+     "grounding": 80.8,
+     "sentiment": 68.0,
+     "contracts": 72.3,
+     "phishing": 81.2,
+     "reasoning": 69.2
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 59.07,
+    "jevbench_e1": 60.9,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": [
+    "decision_index",
+    "jevbench_e1"
+   ]
+  },
+  {
+   "id": "pplx-decider-flash-v1.3",
+   "name": "Perplexity Decider Flash v1.3",
+   "vendor": "Perplexity",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "perplexity/pplx-decider-flash-v1.3",
+     "usd_per_m": 0.01,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Decider Flash V1.3",
+     "open": null,
+     "usd_per_1k": 0.01
+    },
+    {
+     "catalog": "openrouter",
+     "id": "perplexity/pplx-decider-flash-v1.3:free",
+     "usd_per_m": 0.0,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Decider Flash V1.3 (free)",
+     "open": false,
+     "usd_per_1k": 0.0
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.01,
+    "current_usd_per_1k": 0.01,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": true,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e2",
+    "key": "pplx-decider-flash-v1.3",
+    "name": "pplx-decider-flash-v1.3",
+    "intelligence": 38.5,
+    "calibration": 73.1,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-12-18",
+    "ranked": true,
+    "use_cases": {
+     "model_routing": {
+      "score": 68.0,
+      "n": 135
+     },
+     "search_retrieval": {
+      "score": 63.0,
+      "n": 59
+     },
+     "customer_support": {
+      "score": 23.0,
+      "n": 69
+     },
+     "llm_guardrails": {
+      "score": 54.0,
+      "n": 47
+     },
+     "moderation_trust_safety": {
+      "score": 15.0,
+      "n": 57
+     },
+     "financial_crime": {
+      "score": 15.0,
+      "n": 58
+     },
+     "legal_compliance": {
+      "score": 18.0,
+      "n": 61
+     },
+     "recruiting": {
+      "score": 29.0,
+      "n": 73
+     }
+    }
+   },
+   "decision_index": {
+    "engine": "pplx-decider-flash-v1.3",
+    "score": 55.14,
+    "public": 63.35,
+    "rank": 158,
+    "public_gap": 8.2,
+    "tasks": {
+     "intent": 92.4,
+     "tools": 90.8,
+     "ranking": 58.1,
+     "grounding": 84.8,
+     "sentiment": 73.0,
+     "contracts": 78.3,
+     "phishing": 74.7,
+     "reasoning": 62.5
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 55.14,
+    "jevbench_e1": null,
+    "jevbench_e2": 38.5
+   },
+   "disagreement": null,
+   "pareto": [
+    "jevbench_e2"
+   ]
+  },
+  {
+   "id": "clef",
+   "name": "Clef",
+   "vendor": "Cloudflare",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "cloudflare/clef",
+     "usd_per_m": 0.192,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65537,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Clef",
+     "open": true,
+     "usd_per_1k": 0.192
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.192,
+    "current_usd_per_1k": 0.192,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65537,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "clef",
+    "name": "Clef (Cloudflare, Qwen3.8-27B post-train with a joint schema head, multimodal, measured on text)",
+    "intelligence": 59.1,
+    "calibration": 91.6,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-04",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "clef",
+    "score": 54.92,
+    "public": 61.71,
+    "rank": 159,
+    "public_gap": 6.8,
+    "tasks": {
+     "intent": 95.7,
+     "tools": 87.6,
+     "ranking": 58.0,
+     "grounding": 72.6,
+     "sentiment": 62.9,
+     "contracts": 82.6,
+     "phishing": 79.3,
+     "reasoning": 62.7
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 54.92,
+    "jevbench_e1": 59.1,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "pplx-decider-flash-v1.2",
+   "name": "Perplexity Decider Flash v1.2",
+   "vendor": "Perplexity",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "perplexity/pplx-decider-flash-v1.2",
+     "usd_per_m": 0.01,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Decider Flash V1.2 4B",
+     "open": null,
+     "usd_per_1k": 0.01
+    },
+    {
+     "catalog": "openrouter",
+     "id": "perplexity/pplx-decider-flash-v1.2",
+     "usd_per_m": 0.01,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Decider Flash V1.2",
+     "open": true,
+     "usd_per_1k": 0.01
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.01,
+    "current_usd_per_1k": 0.01,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "pplx-decider-flash-v1.2",
+    "name": "pplx-decider-flash-v1.2 (Perplexity, Qwen3.5-4B full fine-tune, marker readout, self-hosted)",
+    "intelligence": 45.5,
+    "calibration": 78.0,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-19",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "pplx-decider-flash-v1.2",
+    "score": 54.29,
+    "public": 60.06,
+    "rank": 163,
+    "public_gap": 5.8,
+    "tasks": {
+     "intent": 91.7,
+     "tools": 90.6,
+     "ranking": 56.2,
+     "grounding": 84.3,
+     "sentiment": 67.6,
+     "contracts": 71.6,
+     "phishing": 72.5,
+     "reasoning": 59.0
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 54.29,
+    "jevbench_e1": 45.5,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "clef-omni",
+   "name": "Clef Omni",
+   "vendor": "Cloudflare",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "cloudflare/clef-omni",
+     "usd_per_m": 0.15,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65536,
+     "inputs": [
+      "text",
+      "image",
+      "audio",
+      "video"
+     ],
+     "name": "Clef Omni",
+     "open": true,
+     "usd_per_1k": 0.15
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.15,
+    "current_usd_per_1k": 0.15,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": [
+    "text",
+    "image",
+    "audio",
+    "video"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "clef-omni",
+    "name": "Clef-omni",
+    "intelligence": 34.5,
+    "calibration": 82.2,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-10",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "clef-omni",
+    "score": 45.04,
+    "public": 56.54,
+    "rank": 224,
+    "public_gap": 11.5,
+    "tasks": {
+     "intent": 95.9,
+     "tools": 80.8,
+     "ranking": 55.8,
+     "grounding": 48.5,
+     "sentiment": 57.4,
+     "contracts": 83.3,
+     "phishing": 72.5,
+     "reasoning": 61.7
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 45.04,
+    "jevbench_e1": 34.5,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "clef-flash",
+   "name": "Clef Flash",
+   "vendor": "Cloudflare",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "cloudflare/clef-flash",
+     "usd_per_m": 0.038,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 24576,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Clef Flash",
+     "open": true,
+     "usd_per_1k": 0.038
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.038,
+    "current_usd_per_1k": 0.038,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 24576,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "clef-flash",
+    "name": "Clef-Flash (Cloudflare, Qwen3.5-9B post-train with a joint schema head, multimodal, measured on text)",
+    "intelligence": 42.2,
+    "calibration": 85.5,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-04",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "clef-flash",
+    "score": 44.43,
+    "public": 56.15,
+    "rank": 227,
+    "public_gap": 11.7,
+    "tasks": {
+     "intent": 78.9,
+     "tools": 85.7,
+     "ranking": 54.0,
+     "grounding": 48.4,
+     "sentiment": 57.6,
+     "contracts": 85.4,
+     "phishing": 75.0,
+     "reasoning": 61.9
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 44.43,
+    "jevbench_e1": 42.2,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "joey-1",
+   "name": "Joey 1",
+   "vendor": "Baseten",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "baseten/joey-1",
+     "usd_per_m": 0.01,
+     "usd_per_request": null,
+     "context": 16384,
+     "inputs": null,
+     "name": "Joey-1",
+     "open": null,
+     "usd_per_1k": 0.01
+    },
+    {
+     "catalog": "openrouter",
+     "id": "baseten/joey-1",
+     "usd_per_m": 0.01,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 16384,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Joey 1",
+     "open": true,
+     "usd_per_1k": 0.01
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.01,
+    "current_usd_per_1k": 0.01,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 16384,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "joey-1",
+    "name": "baselabs joey-1 (2B)",
+    "intelligence": 23.5,
+    "calibration": 87.3,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-29",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "joey-1",
+    "score": 35.91,
+    "public": 63.3,
+    "rank": 269,
+    "public_gap": 27.4,
+    "tasks": {
+     "intent": 94.2,
+     "tools": 91.1,
+     "ranking": 53.5,
+     "grounding": 84.6,
+     "sentiment": 74.7,
+     "contracts": 84.6,
+     "phishing": 93.8,
+     "reasoning": 51.7
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 35.91,
+    "jevbench_e1": 23.5,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "tev1-4b-experimental",
+   "name": "Tev1 4B Experimental",
+   "vendor": "Together",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "togethercomputer/tev1-4b-experimental",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 32768,
+     "inputs": [
+      "text"
+     ],
+     "name": "Tev1 4B Experimental",
+     "open": true,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32768,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": true,
+   "jevbench": null,
+   "decision_index": {
+    "engine": "tev1-4b",
+    "score": 33.73,
+    "public": 29.51,
+    "rank": 285,
+    "public_gap": -4.2,
+    "tasks": {
+     "intent": null,
+     "tools": null,
+     "ranking": 50.7,
+     "grounding": 57.2,
+     "sentiment": 48.1,
+     "contracts": 62.9,
+     "phishing": 50.6,
+     "reasoning": 50.4
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 33.73,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "laya",
+   "name": "Laya",
+   "vendor": "Convai Innovations",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "convaiinnovations/laya",
+     "usd_per_m": 0.0105,
+     "usd_per_request": null,
+     "context": 8192,
+     "inputs": null,
+     "name": "Laya",
+     "open": null,
+     "usd_per_1k": 0.0105
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.0105,
+    "current_usd_per_1k": 0.0105,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 8192,
+   "inputs": null,
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "laya",
+    "name": "Laya (Convai Innovations, ModernBERT-large 421M)",
+    "intelligence": 1.8,
+    "calibration": 63.2,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-10-02",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": {
+    "engine": "laya-1e28ac20",
+    "score": 9.21,
+    "public": 6.19,
+    "rank": 393,
+    "public_gap": -3.0,
+    "tasks": {
+     "intent": 8.7,
+     "tools": 20.5,
+     "ranking": 19.0,
+     "grounding": 52.3,
+     "sentiment": 35.0,
+     "contracts": 36.1,
+     "phishing": 50.1,
+     "reasoning": 25.1
+    }
+   },
+   "note": null,
+   "scores": {
+    "decision_index": 9.21,
+    "jevbench_e1": 1.8,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "gemini-decision-2",
+   "name": "Gemini Decision 2",
+   "vendor": "Google",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "google/gemini-decision-2",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Gemini Decision 2",
+     "open": null,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "openrouter",
+     "id": "google/gemini-decision-2",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image",
+      "audio",
+      "video",
+      "file"
+     ],
+     "name": "Gemini Decision 2",
+     "open": false,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "opencode-go",
+     "id": "gemini-decision-2",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": null,
+     "inputs": null,
+     "name": "Gemini Decision 2",
+     "open": null,
+     "usd_per_1k": 0.1
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.1,
+    "current_usd_per_1k": 0.1,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image",
+    "audio",
+    "video",
+    "file"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e2",
+    "key": "gemini-decision-2",
+    "name": "Gemini Decision 2",
+    "intelligence": 71.8,
+    "calibration": 88.6,
+    "p50_s": 0.19,
+    "p95_s": 0.38,
+    "hosted": true,
+    "measured_on": "2026-12-16",
+    "ranked": true,
+    "use_cases": {
+     "model_routing": {
+      "score": 78.0,
+      "n": 135
+     },
+     "search_retrieval": {
+      "score": 94.0,
+      "n": 53
+     },
+     "customer_support": {
+      "score": 39.0,
+      "n": 69
+     },
+     "llm_guardrails": {
+      "score": 91.0,
+      "n": 52
+     },
+     "moderation_trust_safety": {
+      "score": 91.0,
+      "n": 51
+     },
+     "financial_crime": {
+      "score": 85.0,
+      "n": 58
+     },
+     "legal_compliance": {
+      "score": 63.0,
+      "n": 55
+     },
+     "recruiting": {
+      "score": 47.0,
+      "n": 68
+     }
+    }
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": 71.8
+   },
+   "disagreement": null,
+   "pareto": [
+    "jevbench_e2"
+   ]
+  },
+  {
+   "id": "nemotron-3.5-decision-8b",
+   "name": "Nemotron 3.5 Decision 8B",
+   "vendor": "NVIDIA",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "nvidia/nemotron-3.5-decision-8b",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 131072,
+     "inputs": [
+      "text"
+     ],
+     "name": "Nemotron 3.5 Decision 8B",
+     "open": true,
+     "usd_per_1k": 0.042
+    },
+    {
+     "catalog": "openrouter",
+     "id": "nvidia/nemotron-3.5-decision-8b:free",
+     "usd_per_m": 0.0,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 131072,
+     "inputs": [
+      "text"
+     ],
+     "name": "Nemotron 3.5 Decision 8B (free)",
+     "open": true,
+     "usd_per_1k": 0.0
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": true,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 131072,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e2",
+    "key": "nvidia-nemotron-3.5-decision-8b-bf16",
+    "name": "NVIDIA-Nemotron-3.5-Decision-8B-BF16",
+    "intelligence": 56.0,
+    "calibration": 78.2,
+    "p50_s": null,
+    "p95_s": null,
+    "hosted": false,
+    "measured_on": "2026-12-17",
+    "ranked": true,
+    "use_cases": {
+     "model_routing": {
+      "score": 74.0,
+      "n": 135
+     },
+     "search_retrieval": {
+      "score": 79.0,
+      "n": 59
+     },
+     "customer_support": {
+      "score": 43.0,
+      "n": 69
+     },
+     "llm_guardrails": {
+      "score": 77.0,
+      "n": 47
+     },
+     "moderation_trust_safety": {
+      "score": 50.0,
+      "n": 57
+     },
+     "financial_crime": {
+      "score": 66.0,
+      "n": 58
+     },
+     "legal_compliance": {
+      "score": 33.0,
+      "n": 61
+     },
+     "recruiting": {
+      "score": 47.0,
+      "n": 73
+     }
+    }
+   },
+   "decision_index": null,
+   "note": "Decision Index measured the NVFP4 weights, a different build from the BF16 weights that OpenRouter lists, so its result is not used.",
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": 56.0
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "bison-1",
+   "name": "Bison 1",
+   "vendor": "Baseten",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "baseten/bison-1",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": 131072,
+     "inputs": null,
+     "name": "Bison-1",
+     "open": null,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "openrouter",
+     "id": "baseten/bison-1",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 135168,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Bison 1",
+     "open": true,
+     "usd_per_1k": 0.1
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.1,
+    "current_usd_per_1k": 0.1,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 131072,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "bison-1",
+    "name": "bison-1",
+    "intelligence": 78.1,
+    "calibration": 93.0,
+    "p50_s": 0.251,
+    "p95_s": 0.35,
+    "hosted": true,
+    "measured_on": "2026-11-21",
+    "ranked": false,
+    "use_cases": {}
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": 78.1,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": [
+    "jevbench_e1"
+   ]
+  },
+  {
+   "id": "d1-ultra",
+   "name": "d1-ultra",
+   "vendor": "Liquid AI",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "liquid/d1-ultra",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 32768,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "d1-ultra",
+     "open": false,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32768,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e1",
+    "key": "liquid-d1-ultra",
+    "name": "d1-ultra (Liquid AI)",
+    "intelligence": 69.7,
+    "calibration": 91.3,
+    "p50_s": 0.231,
+    "p95_s": 0.553,
+    "hosted": true,
+    "measured_on": "2026-10-15",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": 69.7,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "groundhog-1",
+   "name": "Groundhog 1",
+   "vendor": "Baseten",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "baseten/groundhog-1",
+     "usd_per_m": 0.035,
+     "usd_per_request": null,
+     "context": 131072,
+     "inputs": null,
+     "name": "Groundhog-1",
+     "open": null,
+     "usd_per_1k": 0.035
+    },
+    {
+     "catalog": "openrouter",
+     "id": "baseten/groundhog-1",
+     "usd_per_m": 0.035,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 131072,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Groundhog 1",
+     "open": true,
+     "usd_per_1k": 0.035
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.035,
+    "current_usd_per_1k": 0.035,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 131072,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": {
+    "pool": "e1",
+    "key": "groundhog-1",
+    "name": "groundhog-1",
+    "intelligence": 68.5,
+    "calibration": 93.3,
+    "p50_s": 0.25,
+    "p95_s": 0.353,
+    "hosted": true,
+    "measured_on": "2026-11-21",
+    "ranked": false,
+    "use_cases": {}
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": 68.5,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "gemini-decision-1",
+   "name": "Gemini Decision 1",
+   "vendor": "Google",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "google/gemini-decision-1",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Gemini Decision 1",
+     "open": null,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "openrouter",
+     "id": "google/gemini-decision-1",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image",
+      "audio",
+      "video",
+      "file"
+     ],
+     "name": "Gemini Decision 1",
+     "open": false,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "opencode-go",
+     "id": "gemini-decision-1",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": null,
+     "inputs": null,
+     "name": "Gemini Decision 1",
+     "open": null,
+     "usd_per_1k": 0.1
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.1,
+    "current_usd_per_1k": 0.1,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image",
+    "audio",
+    "video",
+    "file"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e1",
+    "key": "gemini-decision-1",
+    "name": "Gemini Decision 1",
+    "intelligence": 67.4,
+    "calibration": 89.6,
+    "p50_s": 0.234,
+    "p95_s": 0.421,
+    "hosted": true,
+    "measured_on": "2026-11-11",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": 67.4,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "microsoft-decision-1",
+   "name": "Microsoft-Decision-1",
+   "vendor": "Microsoft",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "microsoft/microsoft-decision-1",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "context": 32768,
+     "inputs": null,
+     "name": "Decision-1",
+     "open": null,
+     "usd_per_1k": 0.042
+    },
+    {
+     "catalog": "openrouter",
+     "id": "microsoft/microsoft-decision-1",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 32768,
+     "inputs": [
+      "text"
+     ],
+     "name": "Microsoft-Decision-1",
+     "open": false,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32768,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e1",
+    "key": "microsoft-decision-1-r2",
+    "name": "Microsoft-Decision-1 (updated weights, Oct 2026)",
+    "intelligence": 64.2,
+    "calibration": 90.6,
+    "p50_s": 0.319,
+    "p95_s": 0.364,
+    "hosted": true,
+    "measured_on": "2026-10-28",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": 64.2,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "gpt-6-luna-decisions",
+   "name": "GPT-6 Luna Decisions",
+   "vendor": "OpenAI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "openai/gpt-6-luna-decisions",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": 1050000,
+     "inputs": null,
+     "name": "GPT-6 Luna Decisions",
+     "open": null,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "openrouter",
+     "id": "openai/gpt-6-luna-decisions",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 1050000,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "GPT-6 Luna Decisions",
+     "open": false,
+     "usd_per_1k": 0.1
+    },
+    {
+     "catalog": "opencode-go",
+     "id": "gpt-6-luna-decision",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "context": null,
+     "inputs": null,
+     "name": "GPT-6 Luna Decision",
+     "open": null,
+     "usd_per_1k": 0.1
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.1,
+    "current_usd_per_1k": 0.1,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 1050000,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e1",
+    "key": "openai-decisions",
+    "name": "OpenAI Decisions (gpt-6-luna)",
+    "intelligence": 56.9,
+    "calibration": 90.1,
+    "p50_s": 0.305,
+    "p95_s": 0.484,
+    "hosted": true,
+    "measured_on": "2026-10-06",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": 56.9,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "classify-1",
+   "name": "Classify-1",
+   "vendor": "ScaleDown",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "scaledown/scaledown-classify-1",
+     "usd_per_m": 0.05,
+     "usd_per_request": null,
+     "context": null,
+     "inputs": null,
+     "name": "Classify-1",
+     "open": null,
+     "usd_per_1k": 0.05
+    },
+    {
+     "catalog": "openrouter",
+     "id": "scaledown/classify-1",
+     "usd_per_m": 0.04,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 1000000,
+     "inputs": [
+      "text",
+      "image",
+      "file"
+     ],
+     "name": "Classify-1",
+     "open": false,
+     "usd_per_1k": 0.04
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.04,
+    "current_usd_per_1k": 0.04,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 1000000,
+   "inputs": [
+    "text",
+    "image",
+    "file"
+   ],
+   "open_weights": false,
+   "jevbench": {
+    "pool": "e1",
+    "key": "scaledown-classify-1",
+    "name": "classify-1 (ScaleDown)",
+    "intelligence": 21.8,
+    "calibration": 82.8,
+    "p50_s": 0.505,
+    "p95_s": 0.84,
+    "hosted": true,
+    "measured_on": "2026-10-24",
+    "ranked": true,
+    "use_cases": {}
+   },
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": 21.8,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "celeris-1.1-decision",
+   "name": "Celeris 1.1 Decision",
+   "vendor": "Celeris",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "celeris/celeris-1.1-decision",
+     "usd_per_m": 0.004,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 131072,
+     "inputs": [
+      "text"
+     ],
+     "name": "Celeris 1.1 Decision",
+     "open": false,
+     "usd_per_1k": 0.004
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.004,
+    "current_usd_per_1k": 0.004,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 131072,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "clairic",
+   "name": "Clairic",
+   "vendor": "Cloudflare",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "cloudflare/clairic",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65536,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Clairic",
+     "open": true,
+     "usd_per_1k": 0.1
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.1,
+    "current_usd_per_1k": 0.1,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": true,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "decisions-fast",
+   "name": "Decisions Fast",
+   "vendor": "Parallel",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "parallel/parallel-decisions-fast",
+     "usd_per_m": null,
+     "usd_per_request": 0.001,
+     "context": 32000,
+     "inputs": null,
+     "name": "Decisions Fast",
+     "open": null,
+     "usd_per_1k": 1.0
+    },
+    {
+     "catalog": "openrouter",
+     "id": "parallel/decisions-fast",
+     "usd_per_m": 0.0,
+     "usd_per_request": 0.001,
+     "usd_per_m_output": null,
+     "context": 32000,
+     "inputs": [
+      "text"
+     ],
+     "name": "Decisions Fast",
+     "open": false,
+     "usd_per_1k": 1.0
+    }
+   ],
+   "price": {
+    "usd_per_1k": 1.0,
+    "current_usd_per_1k": 1.0,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": true,
+    "output_billed": false
+   },
+   "context": 32000,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "drex-max-v2",
+   "name": "Drex Max v2",
+   "vendor": "Nace.AI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "nace-ai/drex-max-v2",
+     "usd_per_m": 0.04,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Drex Max v2",
+     "open": null,
+     "usd_per_1k": 0.04
+    },
+    {
+     "catalog": "openrouter",
+     "id": "nace-ai/drex-max-v2",
+     "usd_per_m": 0.06,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Drex Max v2",
+     "open": false,
+     "usd_per_1k": 0.06
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.04,
+    "current_usd_per_1k": 0.04,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "guardian-1-decider",
+   "name": "Guardian 1 Decider",
+   "vendor": "Perplexity",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "perplexity/guardian-1-decider",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Guardian 1 Decider",
+     "open": false,
+     "usd_per_1k": 0.02
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.02,
+    "current_usd_per_1k": 0.02,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "heygen-decision-1",
+   "name": "HeyGen Decision 1",
+   "vendor": "HeyGen",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "heygen/heygen-decision-1",
+     "usd_per_m": 0.14,
+     "usd_per_request": null,
+     "context": 131072,
+     "inputs": null,
+     "name": "HeyGen Decision 1",
+     "open": null,
+     "usd_per_1k": 0.14
+    },
+    {
+     "catalog": "openrouter",
+     "id": "heygen/heygen-decision-1",
+     "usd_per_m": 0.14,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image",
+      "video",
+      "audio"
+     ],
+     "name": "HeyGen Decision 1",
+     "open": false,
+     "usd_per_1k": 0.14
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.14,
+    "current_usd_per_1k": 0.14,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 131072,
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "heygen-decision-1-turbo",
+   "name": "HeyGen Decision 1 Turbo",
+   "vendor": "HeyGen",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "heygen/heygen-decision-1-turbo",
+     "usd_per_m": 0.09,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "HeyGen Decision 1 Turbo",
+     "open": null,
+     "usd_per_1k": 0.09
+    },
+    {
+     "catalog": "openrouter",
+     "id": "heygen/heygen-decision-1-turbo",
+     "usd_per_m": 0.09,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 262144,
+     "inputs": [
+      "text",
+      "image",
+      "video",
+      "audio"
+     ],
+     "name": "HeyGen Decision 1 Turbo",
+     "open": false,
+     "usd_per_1k": 0.09
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.09,
+    "current_usd_per_1k": 0.09,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": [
+    "text",
+    "image",
+    "video",
+    "audio"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "kev-4b",
+   "name": "Kev 4B",
+   "vendor": "Jared Palmer",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "jaredpalmer/kev-4b",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 8192,
+     "inputs": [
+      "text"
+     ],
+     "name": "Kev 4B",
+     "open": true,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 8192,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": true,
+   "jevbench": null,
+   "decision_index": null,
+   "note": "Both benchmarks measured named revisions of Kev 4B. The catalog does not say which revision it serves, so no result is used.",
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "lingdt-decision-fast-1.0",
+   "name": "LingDT Decision Fast 1.0",
+   "vendor": "Ant Digital",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "antdigital/lingdt-decision-fast-1.0:free",
+     "usd_per_m": 0.0,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 32768,
+     "inputs": [
+      "text"
+     ],
+     "name": "LingDT Decision Fast 1.0 (free)",
+     "open": true,
+     "usd_per_1k": 0.0
+    }
+   ],
+   "price": {
+    "usd_per_1k": null,
+    "current_usd_per_1k": null,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": true,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32768,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": true,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "microsoft-decision-1.1",
+   "name": "Microsoft-Decision-1.1",
+   "vendor": "Microsoft",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "microsoft/decision-1.1",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "context": null,
+     "inputs": null,
+     "name": "Decision-1.1",
+     "open": null,
+     "usd_per_1k": 0.042
+    },
+    {
+     "catalog": "openrouter",
+     "id": "microsoft/microsoft-decision-1.1",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 32768,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Microsoft-Decision-1.1",
+     "open": false,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 32768,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "mo",
+   "name": "Mo",
+   "vendor": "Modaic",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "modaic/mo",
+     "usd_per_m": 0.04,
+     "usd_per_request": null,
+     "context": 262144,
+     "inputs": null,
+     "name": "Mo",
+     "open": null,
+     "usd_per_1k": 0.04
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.04,
+    "current_usd_per_1k": 0.04,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 262144,
+   "inputs": null,
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "prism",
+   "name": "Prism",
+   "vendor": "Morph",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "morph/prism",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 16384,
+     "inputs": [
+      "text"
+     ],
+     "name": "Prism",
+     "open": false,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 16384,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "raven-1",
+   "name": "Raven 1",
+   "vendor": "LangChain",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "langchain/raven-1",
+     "usd_per_m": 0.0,
+     "usd_per_request": 0.0,
+     "context": 5000000,
+     "inputs": null,
+     "name": "raven-1",
+     "open": null,
+     "usd_per_1k": 0.0
+    },
+    {
+     "catalog": "openrouter",
+     "id": "langchain/raven-1:free",
+     "usd_per_m": 0.0,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 5000000,
+     "inputs": [
+      "text"
+     ],
+     "name": "raven-1 (free)",
+     "open": false,
+     "usd_per_1k": 0.0
+    }
+   ],
+   "price": {
+    "usd_per_1k": null,
+    "current_usd_per_1k": null,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": true,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 5000000,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "reflex",
+   "name": "Reflex",
+   "vendor": "Morph",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "morph/reflex",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65536,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "Reflex",
+     "open": false,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "sage2",
+   "name": "Sage2",
+   "vendor": "Levanto",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "levanto/sage2",
+     "usd_per_m": 0.1,
+     "usd_per_request": null,
+     "usd_per_m_output": 1.0,
+     "context": 32768,
+     "inputs": [
+      "text"
+     ],
+     "name": "Sage2",
+     "open": false,
+     "usd_per_1k": 0.1
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.1,
+    "current_usd_per_1k": 0.1,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": true
+   },
+   "context": 32768,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "solar-decide",
+   "name": "Solar Decide",
+   "vendor": "Upstage",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "upstage/solar-decide",
+     "usd_per_m": 0.05,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 524288,
+     "inputs": [
+      "text"
+     ],
+     "name": "Solar Decide",
+     "open": false,
+     "usd_per_1k": 0.05
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.05,
+    "current_usd_per_1k": 0.05,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 524288,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "solar-decide-flash",
+   "name": "Solar Decide Flash",
+   "vendor": "Upstage",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "upstage/solar-decide-flash",
+     "usd_per_m": 0.05,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 524288,
+     "inputs": [
+      "text"
+     ],
+     "name": "Solar Decide Flash",
+     "open": false,
+     "usd_per_1k": 0.05
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.05,
+    "current_usd_per_1k": 0.05,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 524288,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "span-01",
+   "name": "Span-01",
+   "vendor": "Respan",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "respan/span-01",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": null,
+     "inputs": [
+      "text"
+     ],
+     "name": "Span-01",
+     "open": false,
+     "usd_per_1k": 0.02
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.02,
+    "current_usd_per_1k": 0.02,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": null,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "span-01-lite",
+   "name": "Span-01 Lite",
+   "vendor": "Respan",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "respan/span-01-lite",
+     "usd_per_m": 0.0,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": null,
+     "inputs": [
+      "text"
+     ],
+     "name": "Span-01 Lite",
+     "open": false,
+     "usd_per_1k": 0.0
+    },
+    {
+     "catalog": "openrouter",
+     "id": "respan/span-01-lite:free",
+     "usd_per_m": 0.0,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": null,
+     "inputs": [
+      "text"
+     ],
+     "name": "Span-01 Lite (free)",
+     "open": false,
+     "usd_per_1k": 0.0
+    }
+   ],
+   "price": {
+    "usd_per_1k": null,
+    "current_usd_per_1k": null,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": true,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": null,
+   "inputs": [
+    "text"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "subq-snap-1.3",
+   "name": "SubQ Snap 1.3",
+   "vendor": "Subquadratic",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "subquadratic/subq-snap-1.3",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "context": 393216,
+     "inputs": null,
+     "name": "SubQ Snap 1.3",
+     "open": null,
+     "usd_per_1k": 0.02
+    },
+    {
+     "catalog": "openrouter",
+     "id": "subquadratic/subq-snap-1.3",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 393216,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "SubQ Snap 1.3",
+     "open": false,
+     "usd_per_1k": 0.02
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.02,
+    "current_usd_per_1k": 0.02,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 393216,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "d1.2",
+   "name": "d1.2",
+   "vendor": "Liquid AI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "liquid/d1.2",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "context": 65536,
+     "inputs": null,
+     "name": "Liquid d1.2",
+     "open": null,
+     "usd_per_1k": 0.02
+    },
+    {
+     "catalog": "openrouter",
+     "id": "liquid/d1.2",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65536,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "d1.2",
+     "open": false,
+     "usd_per_1k": 0.02
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.02,
+    "current_usd_per_1k": 0.02,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "d1.2-ultra",
+   "name": "d1.2-ultra",
+   "vendor": "Liquid AI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "liquid/d1.2-ultra",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "context": 65536,
+     "inputs": null,
+     "name": "Liquid d1.2 Ultra",
+     "open": null,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": null,
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "d1.3",
+   "name": "d1.3",
+   "vendor": "Liquid AI",
+   "offers": [
+    {
+     "catalog": "openrouter",
+     "id": "liquid/d1.3",
+     "usd_per_m": 0.02,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65536,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "d1.3",
+     "open": false,
+     "usd_per_1k": 0.02
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.02,
+    "current_usd_per_1k": 0.02,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  },
+  {
+   "id": "d1.3-ultra",
+   "name": "d1.3-ultra",
+   "vendor": "Liquid AI",
+   "offers": [
+    {
+     "catalog": "vercel",
+     "id": "liquid/d1.3-ultra",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "context": 65536,
+     "inputs": null,
+     "name": "Liquid d1.3 Ultra",
+     "open": null,
+     "usd_per_1k": 0.042
+    },
+    {
+     "catalog": "openrouter",
+     "id": "liquid/d1.3-ultra",
+     "usd_per_m": 0.042,
+     "usd_per_request": null,
+     "usd_per_m_output": null,
+     "context": 65536,
+     "inputs": [
+      "text",
+      "image"
+     ],
+     "name": "d1.3-ultra",
+     "open": false,
+     "usd_per_1k": 0.042
+    }
+   ],
+   "price": {
+    "usd_per_1k": 0.042,
+    "current_usd_per_1k": 0.042,
+    "promo_until": null,
+    "promo_source": null,
+    "free_offer": false,
+    "per_request": false,
+    "output_billed": false
+   },
+   "context": 65536,
+   "inputs": [
+    "text",
+    "image"
+   ],
+   "open_weights": false,
+   "jevbench": null,
+   "decision_index": null,
+   "note": null,
+   "scores": {
+    "decision_index": null,
+    "jevbench_e1": null,
+    "jevbench_e2": null
+   },
+   "disagreement": null,
+   "pareto": []
+  }
+ ],
+ "pareto": {
+  "decision_index": [
+   "span-02",
+   "pplx-decider-v1.2",
+   "mammoth-1"
+  ],
+  "jevbench_e2": [
+   "pplx-decider-flash-v1.3",
+   "pplx-decider-v1.3",
+   "jev-1.16",
+   "gemini-decision-2"
+  ],
+  "jevbench_e1": [
+   "span-02",
+   "pplx-decider-v1.2",
+   "bison-1"
+  ]
+ },
+ "picks": {
+  "value": "pplx-decider-v1.2",
+  "accuracy": {
+   "decision_index": "mammoth-1",
+   "jevbench_e2": "gemini-decision-2",
+   "jevbench_e1": "bison-1"
+  },
+  "cheapest": {
+   "decision_index": "span-02",
+   "jevbench_e2": "pplx-decider-flash-v1.3",
+   "jevbench_e1": "span-02"
+  },
+  "calibration": {
+   "e1": "mammoth-1",
+   "e2": "jev-1.16"
+  },
+  "latency": "jev-1.16",
+  "media": "gemini-decision-2",
+  "general_llm": "gpt-6-luna-low"
+ },
+ "budgets": [
+  {
+   "max_usd_per_1k": 0.01,
+   "best": {
+    "decision_index": "span-02",
+    "jevbench_e2": "pplx-decider-flash-v1.3",
+    "jevbench_e1": "span-02"
+   }
+  },
+  {
+   "max_usd_per_1k": 0.02,
+   "best": {
+    "decision_index": "pplx-decider-v1.2",
+    "jevbench_e2": "pplx-decider-v1.3",
+    "jevbench_e1": "pplx-decider-v1.2"
+   }
+  },
+  {
+   "max_usd_per_1k": 0.05,
+   "best": {
+    "decision_index": "pplx-decider-v1.2",
+    "jevbench_e2": "jev-1.16",
+    "jevbench_e1": "pplx-decider-v1.2"
+   }
+  },
+  {
+   "max_usd_per_1k": 0.1,
+   "best": {
+    "decision_index": "mammoth-1",
+    "jevbench_e2": "gemini-decision-2",
+    "jevbench_e1": "bison-1"
+   }
+  }
+ ],
+ "tasks": [
+  {
+   "id": "intent",
+   "label": "Route a message to an intent or queue",
+   "benchmarks": [
+    "BANKING77",
+    "CLINC150"
+   ],
+   "best": "mammoth-1",
+   "low_price": "pplx-decider-v1.3",
+   "pick": "pplx-decider-v1.3",
+   "models_compared": 11,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  },
+  {
+   "id": "tools",
+   "label": "Choose a tool or the next action for an agent",
+   "benchmarks": [
+    "BFCL",
+    "API-Bank",
+    "When2Call"
+   ],
+   "best": "mammoth-1",
+   "low_price": "pplx-decider-v1.3",
+   "pick": "pplx-decider-v1.3",
+   "models_compared": 11,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  },
+  {
+   "id": "ranking",
+   "label": "Rank search results, documents and products",
+   "benchmarks": [
+    "ToolRet",
+    "BRIGHT",
+    "Amazon ESCI"
+   ],
+   "best": "mammoth-1",
+   "low_price": "pplx-decider-v1.2",
+   "pick": "pplx-decider-v1.2",
+   "models_compared": 12,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  },
+  {
+   "id": "grounding",
+   "label": "Check an answer or a claim against its source",
+   "benchmarks": [
+    "RAGTruth",
+    "HoVer"
+   ],
+   "best": "mammoth-1",
+   "low_price": "pplx-decider-v1.2",
+   "pick": "pplx-decider-v1.2",
+   "models_compared": 12,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  },
+  {
+   "id": "sentiment",
+   "label": "Sentiment and stance in reviews, news and comments",
+   "benchmarks": [
+    "ACOS",
+    "FinEntity",
+    "VAST"
+   ],
+   "best": "mammoth-1",
+   "low_price": "pplx-decider-v1.3",
+   "pick": "mammoth-1",
+   "models_compared": 12,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  },
+  {
+   "id": "contracts",
+   "label": "Clauses in contracts and clues in long texts",
+   "benchmarks": [
+    "ContractNLI",
+    "MuSR"
+   ],
+   "best": "mammoth-1",
+   "low_price": "pplx-decider-v1.3",
+   "pick": "mammoth-1",
+   "models_compared": 12,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  },
+  {
+   "id": "phishing",
+   "label": "Phishing emails",
+   "benchmarks": [
+    "PhishNChips"
+   ],
+   "best": "mammoth-1",
+   "low_price": "pplx-decider-v1.3",
+   "pick": "mammoth-1",
+   "models_compared": 12,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  },
+  {
+   "id": "reasoning",
+   "label": "Questions that need knowledge and reasoning",
+   "benchmarks": [
+    "GPQA Diamond",
+    "MMLU-Pro",
+    "BBH"
+   ],
+   "best": "jev-1.16",
+   "low_price": "pplx-decider-v1.3",
+   "pick": "jev-1.16",
+   "models_compared": 12,
+   "excluded": [
+    "clef-2",
+    "clef-flash",
+    "clef-omni",
+    "elephant-1",
+    "joey-1"
+   ]
+  }
+ ],
+ "use_cases": [
+  {
+   "id": "model_routing",
+   "label": "Model routing"
+  },
+  {
+   "id": "search_retrieval",
+   "label": "Search and retrieval"
+  },
+  {
+   "id": "customer_support",
+   "label": "Customer support"
+  },
+  {
+   "id": "llm_guardrails",
+   "label": "LLM guardrails"
+  },
+  {
+   "id": "moderation_trust_safety",
+   "label": "Moderation"
+  },
+  {
+   "id": "financial_crime",
+   "label": "Financial crime"
+  },
+  {
+   "id": "legal_compliance",
+   "label": "Legal and compliance"
+  },
+  {
+   "id": "recruiting",
+   "label": "Recruiting"
+  }
+ ],
+ "general_llms": [
+  {
+   "key": "gpt-6-luna-low",
+   "name": "GPT-6 Luna (low reasoning effort)",
+   "intelligence": 95.7,
+   "calibration": 98.5,
+   "usd_per_1k": 0.108,
+   "p50_s": 1.896,
+   "measured_on": "2026-10-06"
+  },
+  {
+   "key": "gpt-6-luna",
+   "name": "GPT-6 Luna (default medium reasoning effort)",
+   "intelligence": 96.9,
+   "calibration": 99.9,
+   "usd_per_1k": 0.113,
+   "p50_s": 1.932,
+   "measured_on": "2026-10-06"
+  },
+  {
+   "key": "gpt-5.6-luna",
+   "name": "GPT-5.6 Luna (low reasoning effort)",
+   "intelligence": 93.0,
+   "calibration": 94.3,
+   "usd_per_1k": 0.213,
+   "p50_s": 1.586,
+   "measured_on": "2026-10-06"
+  }
+ ],
+ "open_models": [
+  {
+   "engine": "duumvir-decider",
+   "name": "Duumvir Decider (31B)",
+   "url": "https://huggingface.co/tardellirs/duumvir-decider",
+   "score": 74.31,
+   "public": 75.42,
+   "public_gap": 1.1,
+   "params_b": 35.7,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": null
+  },
+  {
+   "engine": "reax-1.5",
+   "name": "REAX 1.5",
+   "url": "https://huggingface.co/decisionmodels/REAX-1.5",
+   "score": 74.03,
+   "public": 75.48,
+   "public_gap": 1.5,
+   "params_b": 88.6,
+   "base_model": null,
+   "jevbench": null
+  },
+  {
+   "engine": "karpo-decision-31b",
+   "name": "karpo-decision-31B",
+   "url": "https://huggingface.co/MachinePulseAI/karpo-decision-31B",
+   "score": 73.86,
+   "public": 75.05,
+   "public_gap": 1.2,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": {
+    "pool": "e1",
+    "intelligence": 80.2,
+    "calibration": 94.1
+   }
+  },
+  {
+   "engine": "glide-v1.2.1-loop",
+   "name": "GLiDE 27B",
+   "url": "https://huggingface.co/fastino/GLiDE-27B",
+   "score": 73.37,
+   "public": 72.49,
+   "public_gap": -0.9,
+   "params_b": 26.1,
+   "base_model": "Qwen/Qwen3.8-27B",
+   "jevbench": null
+  },
+  {
+   "engine": "kudhab",
+   "name": "kudhab (Gemma 4 31B)",
+   "url": "https://huggingface.co/plantwaterer/kudhab",
+   "score": 73.04,
+   "public": 73.96,
+   "public_gap": 0.9,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": {
+    "pool": "e2",
+    "intelligence": 56.1,
+    "calibration": 90.4
+   }
+  },
+  {
+   "engine": "logits-sigma-1-duo",
+   "name": "Logits Sigma-1 Duo",
+   "url": "https://huggingface.co/logitshq/Logits-Sigma-1-Duo",
+   "score": 72.28,
+   "public": 72.93,
+   "public_gap": 0.7,
+   "params_b": 57.4,
+   "base_model": null,
+   "jevbench": null
+  },
+  {
+   "engine": "knowline-31b-gen2",
+   "name": "KnowLine 31B Gen2",
+   "url": "https://huggingface.co/PelaAI/KnowLine-31B-Gen2",
+   "score": 72.25,
+   "public": 73,
+   "public_gap": 0.8,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": {
+    "pool": "e2",
+    "intelligence": 61.3,
+    "calibration": 87.3
+   }
+  },
+  {
+   "engine": "strands-decider-v2-31b",
+   "name": "Strands Decider v2 31B",
+   "url": "https://huggingface.co/StrandsAgents/strands-decider-31B-gemma4-v2-2611",
+   "score": 72.12,
+   "public": 71.45,
+   "public_gap": -0.7,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": {
+    "pool": "e1",
+    "intelligence": 85.3,
+    "calibration": 95.6
+   }
+  },
+  {
+   "engine": "copernicus-31b",
+   "name": "Copernicus-31B",
+   "url": "https://huggingface.co/Poindexter-Labs/Copernicus-31B",
+   "score": 72.11,
+   "public": 70.37,
+   "public_gap": -1.7,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": {
+    "pool": "e2",
+    "intelligence": 55.6,
+    "calibration": 91.1
+   }
+  },
+  {
+   "engine": "sciforium-solon-1.0",
+   "name": "Solon 1.0 (31B)",
+   "url": "https://huggingface.co/Sciforium/Solon-1.0",
+   "score": 72.11,
+   "public": 74.58,
+   "public_gap": 2.5,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": null
+  },
+  {
+   "engine": "copernicus-57b-fla",
+   "name": "Copernicus-57B",
+   "url": "https://huggingface.co/Poindexter-Labs/Copernicus-57B",
+   "score": 71.8,
+   "public": 75.34,
+   "public_gap": 3.5,
+   "params_b": 57.4,
+   "base_model": null,
+   "jevbench": null
+  },
+  {
+   "engine": "if-yfxj-27b-v4",
+   "name": "IF-YFXJ-27B v4",
+   "url": "https://huggingface.co/peng12345/IF-YFXJ-27B-v4",
+   "score": 71.79,
+   "public": 74.33,
+   "public_gap": 2.5,
+   "params_b": 27.4,
+   "base_model": "Qwen/Qwen3.8-27B",
+   "jevbench": null
+  },
+  {
+   "engine": "flexdm-lora-2.1-gemma-4-31b",
+   "name": "FlexDM-LoRA 2.1 \u00b7 Gemma-4-31B",
+   "url": "https://huggingface.co/1000luca/FlexDM-LoRA-v2.1",
+   "score": 71.61,
+   "public": 68.99,
+   "public_gap": -2.6,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": null
+  },
+  {
+   "engine": "apus-reflex2.2-think",
+   "name": "APUS Reflex 2.2 Think (27B)",
+   "url": "https://huggingface.co/gump2049/APUS-Reflex-2.2-Think",
+   "score": 71.61,
+   "public": 74.45,
+   "public_gap": 2.8,
+   "params_b": 26.9,
+   "base_model": "Qwen/Qwen3.8-27B",
+   "jevbench": null
+  },
+  {
+   "engine": "sieve-31b-v4",
+   "name": "Sieve 31B v4",
+   "url": "https://huggingface.co/sthanika-ai/Sieve-31B-v4",
+   "score": 71.52,
+   "public": 72.01,
+   "public_gap": 0.5,
+   "params_b": 31.3,
+   "base_model": "google/gemma-4-31B-it",
+   "jevbench": {
+    "pool": "e1",
+    "intelligence": 80.9,
+    "calibration": 90.3
+   }
+  }
+ ]
+}

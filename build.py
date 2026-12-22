@@ -5120,7 +5120,314 @@ def study_page(ctx, study, og=None, archive=None):
     write_page(ctx, f"/studies/{sid}/", study["title"], study["summary"], body, og=og, crumbs=[("Studies", "/#studies"), (study["title"], f"/studies/{sid}/")], jsonld=[ds])
 
 
-def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, archives, og):
+DEC_SCALES = [
+    ("decision_index", "Decision Index", "Decision Index, full score"),
+    ("jevbench_e2", "JevBench epoch 2", "JevBench epoch 2, intelligence"),
+    ("jevbench_e1", "JevBench epoch 1", "JevBench epoch 1, intelligence"),
+]
+
+
+def fmt_dec_price(x):
+    if x is None:
+        return "-"
+    return f"${x:.2f}" if x >= 0.1 else f"${x:.4f}".rstrip("0") if round(x, 3) != x else f"${x:.3f}"
+
+
+def dec_price_text(m):
+    p = m["price"]
+    text = fmt_dec_price(p["usd_per_1k"])
+    if p["promo_until"]:
+        text += f' ({fmt_dec_price(p["current_usd_per_1k"])} until {p["promo_until"]})'
+    return text
+
+
+def dec_tip(m):
+    rows = [["Price per 1,000 decisions", dec_price_text(m)]]
+    rows += [[label, f'{m["scores"][k]:.1f}'] for k, label, _ in DEC_SCALES if m["scores"][k] is not None]
+    j = m["jevbench"]
+    if j:
+        rows.append(["Calibration", f'{j["calibration"]:.0f}'])
+        if j["p50_s"]:
+            rows.append(["Median latency", f'{j["p50_s"] * 1000:.0f} ms'])
+    return rows
+
+
+def render_decision_chart(doc, key, axis):
+    pts = [m for m in doc["models"] if m["scores"][key] is not None and m["price"]["usd_per_1k"]]
+    if len(pts) < 2:
+        return ""
+    W, H = 720, 400
+    ml, mr, mt, mb = 52, 28, 18, 46
+    prices = [m["price"]["usd_per_1k"] for m in pts]
+    lo, hi = min(prices) / 1.4, max(prices) * 1.5
+    top = min(100, math.ceil((max(m["scores"][key] for m in pts) + 4) / 10) * 10)
+    pw, ph = W - ml - mr, H - mt - mb
+    front = set(doc["pareto"][key])
+
+    def pos(m):
+        x = (math.log10(m["price"]["usd_per_1k"]) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
+        return ml + x * pw, mt + ph - m["scores"][key] / top * ph
+
+    out = svg_open(f"dec-{key}", W, H, f"{axis} against price per 1,000 decisions")
+    for y in range(0, top + 1, 10):
+        yy = mt + ph - y / top * ph
+        out.append(f'<line class="{"axis" if y == 0 else "grid"}" x1="{ml}" x2="{W - mr}" y1="{yy:.1f}" y2="{yy:.1f}"/>')
+        out.append(f'<text class="tick" x="{ml - 8}" y="{yy + 4:.1f}" text-anchor="end">{y}</text>')
+    for t in nice_log_ticks(lo, hi):
+        xx = ml + (math.log10(t) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * pw
+        out.append(f'<line class="grid" x1="{xx:.1f}" x2="{xx:.1f}" y1="{mt}" y2="{mt + ph}"/>')
+        out.append(f'<text class="tick" x="{xx:.1f}" y="{mt + ph + 18}" text-anchor="middle">{esc(fmt_dec_price(t))}</text>')
+    out.append(f'<text class="axis-label" x="{ml + pw / 2:.1f}" y="{H - 6}" text-anchor="middle">USD per 1,000 decisions of 1,000 input tokens, log scale</text>')
+    out.append(f'<text class="axis-label" x="14" y="{mt + ph / 2:.1f}" text-anchor="middle" transform="rotate(-90 14 {mt + ph / 2:.1f})">{esc(axis)}</text>')
+    line = sorted((m for m in pts if m["id"] in front), key=lambda m: m["price"]["usd_per_1k"])
+    if len(line) > 1:
+        out.append('<polyline class="frontier" points="' + " ".join(f"{pos(m)[0]:.1f},{pos(m)[1]:.1f}" for m in line) + '"/>')
+    for m in sorted(pts, key=lambda m: m["id"] in front):
+        x, y = pos(m)
+        out.append(f'<circle class="pt {"pt-front" if m["id"] in front else "pt-dom"}" cx="{x:.1f}" cy="{y:.1f}" r="5"/>')
+    out.extend(place_fit_labels(pts, {m["id"] for m in pts}, pos, (ml - 6, mt, W - 4, mt + ph), {m["id"] for m in pts} - front, [[pos(m) for m in line]]))
+    for m in pts:
+        x, y = pos(m)
+        title = m["name"] + ("  -  Pareto" if m["id"] in front else "")
+        aria = f'{m["name"]}: {axis} {m["scores"][key]:.1f}, {dec_price_text(m)} per 1,000 decisions'
+        out.append(f'<circle class="hit" cx="{x:.1f}" cy="{y:.1f}" r="11" tabindex="0" aria-label="{esc(aria)}" {tip_attr(title, dec_tip(m))}/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def decision_cards(doc, by_id):
+    picks, limits = doc["picks"], doc["thresholds"]
+
+    def card(role, mid, stats, why, main=False):
+        m = by_id[mid]
+        spans = "".join(f"<span>{esc(k)} <b>{esc(v)}</b></span>" for k, v in [("per 1,000", dec_price_text(m))] + stats)
+        return (
+            f'<div class="pick-card{" main" if main else ""}"><p class="pick-role">{esc(role)}</p><h3>{esc(m["name"])}</h3>'
+            f'<div class="pick-stats">{spans}</div><p>{why}</p></div>'
+        )
+
+    def scores(m):
+        return [(label, f'{m["scores"][k]:.1f}') for k, label, _ in DEC_SCALES if m["scores"][k] is not None]
+
+    out = []
+    if picks["value"]:
+        m = by_id[picks["value"]]
+        twins = [
+            t["name"] for t in doc["models"]
+            if t["id"] != m["id"] and t["price"]["usd_per_1k"] == m["price"]["usd_per_1k"] and t["scores"]["decision_index"] is not None
+            and m["scores"]["decision_index"] is not None and abs(t["scores"]["decision_index"] - m["scores"]["decision_index"]) <= limits["tie_band"]
+        ]
+        why = f'The cheapest model within {limits["near_best"]} points of the best one in every table that lists it.'
+        if twins:
+            why += f' {esc(", ".join(twins))} has the same price and is within {limits["tie_band"]} points in Decision Index.'
+        out.append(card("Start here", m["id"], scores(m), why, True))
+    tops = {}
+    for k, label, _ in DEC_SCALES:
+        tops.setdefault(picks["accuracy"][k], []).append(label)
+    for mid, labels in tops.items():
+        out.append(card("Highest accuracy", mid, scores(by_id[mid]), f'First in {esc(" and ".join(labels))} among the models with an API price.'))
+    m = by_id[picks["cheapest"]["decision_index"]]
+    out.append(card("Lowest price", m["id"], scores(m), "The best Decision Index score at up to $0.01 per 1,000 decisions."))
+    m = by_id[picks["latency"]]
+    out.append(card("Fastest answer", m["id"], [("median", f'{m["jevbench"]["p50_s"] * 1000:.0f} ms'), ("95%", f'{m["jevbench"]["p95_s"] * 1000:.0f} ms')], "The lowest median latency that JevBench measured through a hosted API."))
+    if picks["media"]:
+        m = by_id[picks["media"]]
+        out.append(card("Images and audio", m["id"], [("inputs", ", ".join(m["inputs"]))], "The most accurate model in JevBench epoch 2 that accepts audio. Both benchmarks here use text, so test it on your own media."))
+    return "".join(out)
+
+
+def decisions_page(ctx, doc):
+    by_id = {m["id"]: m for m in doc["models"]}
+    lim = doc["thresholds"]
+    measured = [m for m in doc["models"] if any(v is not None for v in m["scores"].values())]
+    src = {s["id"]: s for s in doc["sources"]}
+    blurbs = {
+        "decision_index": "Accuracy on private tests: 60% on the same skills as the public benchmarks, 40% on new domains. Gemini, OpenAI, Bison and Groundhog models are not in this table.",
+        "jevbench_e2": "The newest JevBench question set. Only the most recent models were measured on it.",
+        "jevbench_e1": "The earlier JevBench question set. It has the most hosted models. Do not compare its numbers with epoch 2: the questions differ.",
+    }
+    legend = (
+        '<span class="legend"><svg class="key" width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" class="key-line"/><circle cx="11" cy="5" r="4" class="key-front"/></svg>Pareto line '
+        '<svg class="key" width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="key-dom"/></svg>Another model is cheaper or equal in price, and scores higher</span>'
+    )
+    tabs, panels = [], []
+
+    def add(key, label, n, inner):
+        sel = "false" if tabs else "true"
+        tabs.append(f'<button type="button" role="tab" id="tab-{key}" aria-controls="run-{key}" aria-selected="{sel}" data-run="{key}">{esc(label)}<span class="tab-n">{n}</span></button>')
+        panels.append(f'<section class="run" role="tabpanel" id="run-{key}" aria-labelledby="tab-{key}" data-run="{key}">{inner}</section>')
+
+    ties = f' Decision Index treats scores within {lim["tie_band"]} points as a tie.'
+    for key, label, axis in DEC_SCALES:
+        chart = render_decision_chart(doc, key, axis)
+        if not chart:
+            continue
+        front = " -> ".join(f'{by_id[i]["name"]} ({fmt_dec_price(by_id[i]["price"]["usd_per_1k"])})' for i in doc["pareto"][key])
+        add(key, label, sum(1 for m in doc["models"] if m["scores"][key] is not None), f"""
+  <p class="run-blurb">{esc(blurbs[key])}</p>
+  <figure class="chart"><figcaption><span class="chart-title">{esc(label)} vs price</span>{legend}</figcaption>
+    {chart}
+  </figure>
+  <p class="fine">Pareto line, from cheap to accurate: {esc(front)}. Point at a dot to see its numbers.{ties if key == "decision_index" else ""}</p>""")
+    open_rows = "".join(
+        f'<tr><th scope="row" class="text"><a href="{esc(m["url"])}" rel="noopener">{esc(m["name"])}</a></th><td class="num">{m["score"]:.1f}</td><td class="num">{m["public"]:.1f}</td>'
+        f'<td class="num">{f"""{m["params_b"]:.1f}B""" if m["params_b"] else "-"}</td><td class="text">{esc(m["base_model"] or "-")}</td>'
+        f'<td class="text">{f"""{m["jevbench"]["intelligence"]:.1f} (epoch {m["jevbench"]["pool"][1:]})""" if m["jevbench"] else "-"}</td></tr>'
+        for m in doc["open_models"]
+    )
+    add("open", "Run it yourself", len(doc["open_models"]), f"""
+  <p class="run-blurb">The {len(doc["open_models"])} highest Decision Index scores among models that have a public Hugging Face page and no price in the three catalogs. You need your own GPU, so there is no price to compare. Read each licence before you use the weights.</p>
+  <div class="table-wrap"><table class="mini"><caption class="sr-only">Models to run yourself</caption><thead><tr><th scope="col">Model</th><th scope="col" class="num">Decision Index</th><th scope="col" class="num">Public part</th><th scope="col" class="num">Parameters</th><th scope="col">Base model</th><th scope="col">JevBench</th></tr></thead><tbody>{open_rows}</tbody></table></div>""")
+
+    def task_cell(mid, tid):
+        m = by_id[mid]
+        return f'<b>{esc(m["name"])}</b> <span class="of">{m["decision_index"]["tasks"][tid]:.1f}, {esc(fmt_dec_price(m["price"]["usd_per_1k"]))}</span>'
+
+    task_rows = "".join(
+        f'<tr><th scope="row" class="text">{esc(t["label"])}</th><td class="text"><b>{esc(by_id[t["pick"]]["name"])}</b> <span class="of">{by_id[t["pick"]]["context"] / 1000:.0f}K context</span></td><td class="text">{task_cell(t["best"], t["id"])}</td>'
+        f'<td class="text">{task_cell(t["low_price"], t["id"])}</td><td class="text">{esc(", ".join(t["benchmarks"]))}</td></tr>'
+        for t in doc["tasks"]
+    )
+    excluded = sorted({by_id[i]["name"] for t in doc["tasks"] for i in t["excluded"]})
+    cols = sorted((m for m in doc["models"] if m["jevbench"] and m["jevbench"]["use_cases"]), key=lambda m: -m["jevbench"]["intelligence"])
+    case_rows = []
+    for c in doc["use_cases"]:
+        vals = [(m["jevbench"]["use_cases"].get(c["id"]) or {}).get("score") for m in cols]
+        best = max((v for v in vals if v is not None), default=None)
+        if best is None:
+            continue
+        cells = "".join(f'<td class="num">{"-" if v is None else f"<b>{v:.0f}</b>" if v == best else f"{v:.0f}"}</td>' for v in vals)
+        case_rows.append(f'<tr><th scope="row" class="text">{esc(c["label"])}</th>{cells}</tr>')
+    case_head = "".join(f'<th scope="col" class="num">{esc(m["name"])}</th>' for m in cols)
+
+    def best_cell(mid, key):
+        if not mid:
+            return '<td class="text">-</td>'
+        m = by_id[mid]
+        return f'<td class="text"><b>{esc(m["name"])}</b> <span class="of">{m["scores"][key]:.1f}, {esc(fmt_dec_price(m["price"]["usd_per_1k"]))}</span></td>'
+
+    budget_rows = "".join(
+        f'<tr><th scope="row" class="text">Up to {esc(fmt_dec_price(b["max_usd_per_1k"]))}</th>{"".join(best_cell(b["best"][k], k) for k, _, _ in DEC_SCALES)}</tr>'
+        for b in doc["budgets"]
+    )
+    promos = [m for m in doc["models"] if m["price"]["promo_until"]]
+    price_notes = [
+        f'{esc(m["name"])} costs {esc(fmt_dec_price(m["price"]["current_usd_per_1k"]))} until {esc(m["price"]["promo_until"])} and {esc(fmt_dec_price(m["price"]["usd_per_1k"]))} after that (<a href="{esc(m["price"]["promo_source"])}" rel="noopener">vendor page</a>). The tables use the later price.'
+        for m in promos
+    ]
+    free = [m["name"] for m in doc["models"] if m["price"]["free_offer"]]
+    if free:
+        price_notes.append(f'Free offers exist for {esc(", ".join(free))}. Free endpoints usually have rate limits and can end without notice, so use them for trials.')
+    flat = [m for m in doc["models"] if m["price"]["per_request"]]
+    price_notes += [f'{esc(m["name"])} charges a fixed {esc(fmt_dec_price(m["price"]["usd_per_1k"]))} per 1,000 requests, whatever the input length.' for m in flat]
+    g = next(x for x in doc["general_llms"] if x["key"] == doc["picks"]["general_llm"])
+    top_e1 = by_id[doc["picks"]["accuracy"]["jevbench_e1"]]
+    price_notes.append(
+        f'If an answer may take about {g["p50_s"]:.0f} seconds, also try a general model. {esc(g["name"])} scored {g["intelligence"]:.1f} in JevBench epoch 1 at about {esc(fmt_dec_price(g["usd_per_1k"]))} per 1,000 decisions. '
+        f'The best decision model there, {esc(top_e1["name"])}, scored {top_e1["scores"]["jevbench_e1"]:.1f} with a median of {top_e1["jevbench"]["p50_s"]:.2f} seconds.'
+    )
+
+    rows = []
+    for m in doc["models"]:
+        j, d = m["jevbench"], m["decision_index"]
+        tags = []
+        if m["pareto"]:
+            tags.append('<span class="tag tag-front">Pareto</span>')
+        if m["disagreement"]:
+            x = m["disagreement"]
+            tags.append(f'<span class="tag tag-warn" title="Among {x["of"]} models that both measured">Sources disagree: {x["decision_index_rank"]} vs {x["jevbench_rank"]} of {x["of"]}</span>')
+        if m["price"]["free_offer"]:
+            tags.append('<span class="tag">Free offer</span>')
+        if d and d["public_gap"] > lim["max_public_gap"]:
+            tags.append(f'<span class="tag tag-warn" title="Public score minus full score">Public tests +{d["public_gap"]:.0f}</span>')
+        note = f'<p class="note">{esc(m["note"])}</p>' if m["note"] else ""
+
+        def num(v, text, title=""):
+            return f'<td class="num" data-v="{-1 if v is None else v}"{f""" title="{esc(title)}" """ if title else ""}>{"-" if v is None else esc(text)}</td>'
+
+        p = m["price"]["usd_per_1k"]
+        where = ", ".join(sorted({{"vercel": "Vercel", "openrouter": "OpenRouter", "opencode-go": "OpenCode Go"}[o["catalog"]] for o in m["offers"]}))
+        rows.append(
+            f'<tr><th scope="row" class="text" data-v="{esc(m["name"].lower())}"><div class="model"><span class="mname">{esc(m["name"])}</span><span class="vendor">{esc(m["vendor"])}</span></div><div class="tags">{"".join(tags)}</div>{note}</th>'
+            f'<td class="num" data-v="{p if p else 0}" title="{esc(dec_price_text(m))}">{esc(fmt_dec_price(p)) if p else "free only"}</td>'
+            + num(m["scores"]["decision_index"], f'{m["scores"]["decision_index"] or 0:.1f}')
+            + num(m["scores"]["jevbench_e2"], f'{m["scores"]["jevbench_e2"] or 0:.1f}')
+            + num(m["scores"]["jevbench_e1"], f'{m["scores"]["jevbench_e1"] or 0:.1f}')
+            + num(j and j["calibration"], f'{j["calibration"]:.1f}' if j else "", f'JevBench epoch {j["pool"][1:]}' if j else "")
+            + num(j and j["p50_s"], f'{j["p50_s"] * 1000:.0f} ms' if j and j["p50_s"] else "")
+            + num(m["context"], f'{(m["context"] or 0) / 1000:.0f}K')
+            + f'<td class="text" data-v="{esc(where)}">{esc(where)}</td><td class="text" data-v="{esc((j or {}).get("measured_on") or "")}">{esc((j or {}).get("measured_on") or "-")}</td></tr>'
+        )
+    heads = [("Model", "text"), ("Price per 1,000", "num"), ("Decision Index", "num"), ("JevBench epoch 2", "num"), ("JevBench epoch 1", "num"), ("Calibration", "num"), ("Median latency", "num"), ("Context", "num"), ("Catalogs", "text"), ("JevBench run", "text")]
+    head = "".join(f'<th scope="col" class="{t}"><button type="button" class="sort" data-type="{t}">{esc(h)}</button></th>' for h, t in heads)
+    src_rows = "".join(
+        f'<tr><th scope="row" class="text"><a href="{esc(s["url"])}" rel="noopener">{esc(s["name"])}</a></th><td class="text">{esc(s.get("release") or "-")}</td><td class="text">{esc(s["verdict"])}</td><td class="text">{esc(s["note"])}</td></tr>'
+        for s in doc["sources"]
+    )
+    calibration = " and ".join(
+        f'{esc(by_id[mid]["name"])} leads in JevBench epoch {pool[1:]} with {by_id[mid]["jevbench"]["calibration"]:.0f} of 100'
+        for pool, mid in sorted(doc["picks"]["calibration"].items(), reverse=True)
+    )
+    body = f"""
+<section class="hero wrap page-hero">
+  <p class="crumbs"><a href="/">llm-benches</a> / Decision models</p>
+  <p class="eyebrow">Decision models &middot; {len(doc["models"])} in catalogs &middot; {len(measured)} measured &middot; as of {esc(doc["version"])}</p>
+  <h1>Which decision model to use, and what it costs</h1>
+  <p class="lead">A decision model picks from options that you give it and returns a probability for each one. Use it for routing, moderation, ranking and checks. This page puts two public benchmarks, JevBench and Decision Index, next to the API prices from Vercel AI Gateway, OpenRouter and OpenCode Go.</p>
+  <p class="fine">Data: <a href="/api/v1/decisions.json">decisions.json</a>. These models are not in the <a href="/overall/">overall index</a>, because they do a different job.</p>
+</section>
+<section class="wrap block" id="picks">
+  <h2>What to use</h2>
+  <div class="dec-picks">{decision_cards(doc, by_id)}</div>
+  <p class="fine">Prices are per 1,000 decisions of 1,000 input tokens each. If you act only when the probability is above a threshold, look at calibration: {calibration}.</p>
+</section>
+<section class="wrap block results" id="pareto" aria-label="Accuracy against price">
+  <h2>Accuracy vs price</h2>
+  <div class="tabs" role="tablist" aria-label="Benchmark tables">{"".join(tabs)}</div>
+  {"".join(panels)}
+</section>
+<section class="wrap block" id="tasks">
+  <h2>Which model for which task</h2>
+  <p class="run-blurb">The pick is the best model at up to {esc(fmt_dec_price(lim["task_budget"]))} when it is within {lim["task_near"]} points of the best model at any price. Otherwise the pick is the best model.</p>
+  <div class="table-wrap"><table class="mini"><caption class="sr-only">Picks per task</caption><thead><tr><th scope="col">Task</th><th scope="col">Pick</th><th scope="col">Best at any price</th><th scope="col">Best at up to {esc(fmt_dec_price(lim["task_budget"]))}</th><th scope="col">Benchmarks</th></tr></thead><tbody>{task_rows}</tbody></table></div>
+  <p class="fine">Mean score of the named public benchmarks, from Decision Index. Gemini, OpenAI, Bison and Groundhog are not in it, so this table cannot pick them.{f" Left out of the picks: {esc(', '.join(excluded))}. Their public score is more than {lim['max_public_gap']} points above their full score, which can mean that they were trained on the public tests." if excluded else ""}</p>
+  <h3>JevBench epoch 2 by use case</h3>
+  <div class="table-wrap"><table class="mini"><caption class="sr-only">JevBench epoch 2 scores by use case</caption><thead><tr><th scope="col">Use case</th>{case_head}</tr></thead><tbody>{"".join(case_rows)}</tbody></table></div>
+  <p class="fine">Each cell has only about 50 questions, so a difference below about 15 points can be chance. The models were also measured on different question draws. Use this table to choose what to test, not to choose a winner.</p>
+</section>
+<section class="wrap block" id="prices">
+  <h2>Best model for a price limit</h2>
+  <div class="table-wrap"><table class="mini"><caption class="sr-only">Best model for each price limit</caption><thead><tr><th scope="col">Per 1,000 decisions</th>{"".join(f'<th scope="col">{esc(label)}</th>' for _, label, _ in DEC_SCALES)}</tr></thead><tbody>{budget_rows}</tbody></table></div>
+  <ul class="fine">{"".join(f"<li>{n}</li>" for n in price_notes)}</ul>
+</section>
+<section class="wrap block" id="models">
+  <h2>All models in the catalogs</h2>
+  <div class="table-wrap"><table class="results overall"><caption class="sr-only">Decision models with prices and scores</caption><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+  <p class="fine">A dash means that no result exists for this exact version. Calibration shows how well the probabilities match the real error rate: it matters when you act only above a threshold. Latency is shown only when JevBench called a hosted API. Some rows were measured on JevBench's own GPU, so the hosted version can behave differently. Click a header to sort.</p>
+</section>
+<section class="wrap block" id="method">
+  <h2>How it is computed</h2>
+  <ul class="fine">{"".join(f"<li>{esc(doc['method'][k])}</li>" for k in ("price", "match", "scales", "pareto", "value", "tasks", "disagreement"))}</ul>
+  <h3>Sources and their terms</h3>
+  <div class="table-wrap"><table class="mini"><caption class="sr-only">Sources and their terms</caption><thead><tr><th scope="col">Source</th><th scope="col">Release</th><th scope="col">Republishing</th><th scope="col">Note</th></tr></thead><tbody>{src_rows}</tbody></table></div>
+  <p class="fine">{esc(doc["license"])}</p>
+  <p class="fine">JevBench file: <code>{esc(src["jevbench"]["file"])}</code>, SHA-256 <code>{esc(src["jevbench"]["sha256"][:16])}</code>, read on {esc(doc["version"])}.</p>
+</section>"""
+    title = f"Decision models compared: accuracy and price of {len(doc['models'])} models"
+    start = by_id[doc["picks"]["value"]]["name"] if doc["picks"]["value"] else measured[0]["name"]
+    desc = f"Which decision model to use for routing, ranking, moderation and checks. {len(measured)} models with JevBench and Decision Index scores, API prices and Pareto lines. Start with {start}."
+    ds = dataset_ld(
+        ctx, "Decision models: benchmarks and API prices", f'{doc["scope"]} {doc["method"]["scales"]}', "/decisions/", doc["version"],
+        [(f"{API}/decisions.json", "application/json")],
+        ["Decision Index score", "JevBench intelligence", "JevBench calibration", "median latency", "USD per 1,000 decisions"],
+        ["decision model", "classification API", "LLM routing", "JevBench", "Decision Index", "Pareto frontier"],
+        "Published benchmark results are linked to catalog models by exact version and compared with list prices inside one table at a time.",
+    )
+    ds.pop("license")
+    write_page(ctx, "/decisions/", title, desc, body, ctx["og_home"], crumbs=[("Decision models", "/decisions/")], jsonld=[ds])
+
+
+def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, dec, pairs_count, archives, og):
     base = ctx["base"]
     api_base = base + API
     stats = [bench_stats(b) for b in benches]
@@ -5188,6 +5495,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
         ("/overall/", "Overall index", "Cross-benchmark percentile index with OpenRouter prices and a Pareto frontier per index.", f"{scored_overall} models scored" if ov else ""),
         ("/roles/", "Roles and Pareto", "Model roles for omp and opencode from the modelfit catalog, with Pareto sets and intelligence vs cost per task.", f'{len(fit.get("roles", []))} roles' if fit else ""),
         ("/subscriptions/", "Subscriptions", "AI coding subscription value ranking and per-provider Pareto models, with live credits, quotas and promos.", f'{len(subs_doc.get("subscriptions", []))} plans' if subs_doc else ""),
+        ("/decisions/", "Decision models", "Models that pick from given options: accuracy vs price with Pareto lines, picks per task and per price limit.", f'{len(dec["models"])} models' if dec else ""),
         ("/models/", "All models", "Every model on this site: runs, intervals, head-to-head tests and README badges.", f"{len(ctx['catalog'])} models"),
         ("/compare/", "Head to head", "Pairwise bootstrap tests of F1 differences.", f"{pairs_count} pairs"),
     ]
@@ -5217,6 +5525,7 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, pairs_count, arc
         endpoint_row(f"{api_base}/presets/roles.json", "GET /api/v1/presets/roles.json", "Model roles for coding agents from the overall index, quality and value profiles"),
         endpoint_row(f"{api_base}/fit.json", "GET /api/v1/fit.json", "Model roles, Pareto sets and intelligence vs cost per task from the modelfit catalog"),
         endpoint_row(f"{api_base}/subscriptions.json", "GET /api/v1/subscriptions.json", "AI subscription value ranking: included credits and allowances vs direct API prices"),
+        endpoint_row(f"{api_base}/decisions.json", "GET /api/v1/decisions.json", "Decision models: benchmark scores, API prices, Pareto lines and picks per task and price limit"),
         endpoint_row(f"{api_base}/providers.json", "GET /api/v1/providers.json", "Pareto model sets and role picks for every provider, with live credits, quotas and promos"),
         endpoint_row("/cli/llm-benches.mjs", "GET /cli/llm-benches.mjs", "Client that writes those roles into omp or opencode configs, with a diff and a backup"),
         endpoint_row(f"{api_base}/presets/omp-model-roles.yml", "GET /api/v1/presets/omp-model-roles.yml", "omp <code>modelRoles</code>, ready to merge into config.yml"),
@@ -5461,6 +5770,11 @@ def main():
             "subscriptions": f"{base}{API}/subscriptions.json",
             "subscriptions_page": f"{base}/subscriptions/",
         })
+    decisions_path = DATA / "decisions.json"
+    dec = json.loads(decisions_path.read_text()) if decisions_path.exists() else None
+    if dec:
+        payloads["decisions.json"] = dec
+        idx["endpoints"].update({"decisions": f"{base}{API}/decisions.json", "decisions_page": f"{base}/decisions/"})
     for rel, doc in payloads.items():
         dest = OUT / "api" / "v1" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -5541,7 +5855,7 @@ def main():
     }
     ctx["studies"] = studies
     ctx["study_archives"] = study_archives
-    home_page(ctx, benches, payloads, ov, fit, subs_doc, sum(len(v) for v in pairs.values()), archives, og_home)
+    home_page(ctx, benches, payloads, ov, fit, subs_doc, dec, sum(len(v) for v in pairs.values()), archives, og_home)
     for s in studies:
         ours = [sum(g["ours"][k] for g in s["gap"]["tasks"]) for k in (0, 1)]
         sol = [sum(g["public_sol"][k] for g in s["gap"]["tasks"]) for k in (0, 1)]
@@ -5565,6 +5879,8 @@ def main():
         roles_page(ctx, fit)
     if subs_doc:
         subscriptions_page(ctx, subs_doc, providers_doc or {})
+    if dec:
+        decisions_page(ctx, dec)
     compare_index(ctx)
     changes = load_changelog()
     changelog_page(ctx, changes)

@@ -1,0 +1,732 @@
+{
+ "about": "Which benchmark rows describe which catalog model. A row is linked only when the version is the same. Edited by hand; scripts/refresh_decisions.py reports catalog models that are missing here.",
+ "ignore": [
+  "typesafe-ai/jev"
+ ],
+ "general_llms": [
+  "gpt-6-luna-low",
+  "gpt-6-luna",
+  "gpt-5.6-luna"
+ ],
+ "models": [
+  {
+   "id": "jev-1.16",
+   "name": "Jev 1.16",
+   "vendor": "TypeSafe AI",
+   "catalogs": {
+    "vercel": [
+     "typesafe-ai/jev-1.16.0"
+    ],
+    "openrouter": [
+     "typesafe/jev-1.16"
+    ],
+    "opencode-go": [
+     "jev-1.16"
+    ]
+   },
+   "jevbench": {
+    "pool": "e2",
+    "key": "jev-1.16.0"
+   },
+   "decision_index": "jev",
+   "promo": {
+    "standard_usd_per_m": 0.042,
+    "until": "2026-12-31",
+    "source": "https://docs.typesafe.ai/models"
+   }
+  },
+  {
+   "id": "jev-1.14",
+   "name": "Jev 1.14",
+   "vendor": "TypeSafe AI",
+   "catalogs": {
+    "vercel": [
+     "typesafe-ai/jev-1.14.0"
+    ],
+    "openrouter": [
+     "typesafe/jev-1.14"
+    ],
+    "opencode-go": [
+     "jev-1.14"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "jev-1.14.0"
+   },
+   "decision_index": "jev-1.14.0"
+  },
+  {
+   "id": "jev-1.13",
+   "name": "Jev 1.13",
+   "vendor": "TypeSafe AI",
+   "catalogs": {
+    "vercel": [
+     "typesafe-ai/jev-1.13.0"
+    ],
+    "openrouter": [
+     "typesafe/jev-1.13"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "jev-1.13.0"
+   },
+   "decision_index": "jev-1.13.0"
+  },
+  {
+   "id": "gemini-decision-2",
+   "name": "Gemini Decision 2",
+   "vendor": "Google",
+   "catalogs": {
+    "vercel": [
+     "google/gemini-decision-2"
+    ],
+    "openrouter": [
+     "google/gemini-decision-2"
+    ],
+    "opencode-go": [
+     "gemini-decision-2"
+    ]
+   },
+   "jevbench": {
+    "pool": "e2",
+    "key": "gemini-decision-2"
+   }
+  },
+  {
+   "id": "gemini-decision-1",
+   "name": "Gemini Decision 1",
+   "vendor": "Google",
+   "catalogs": {
+    "vercel": [
+     "google/gemini-decision-1"
+    ],
+    "openrouter": [
+     "google/gemini-decision-1"
+    ],
+    "opencode-go": [
+     "gemini-decision-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "gemini-decision-1"
+   }
+  },
+  {
+   "id": "gpt-6-luna-decisions",
+   "name": "GPT-6 Luna Decisions",
+   "vendor": "OpenAI",
+   "catalogs": {
+    "vercel": [
+     "openai/gpt-6-luna-decisions"
+    ],
+    "openrouter": [
+     "openai/gpt-6-luna-decisions"
+    ],
+    "opencode-go": [
+     "gpt-6-luna-decision"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "openai-decisions"
+   }
+  },
+  {
+   "id": "microsoft-decision-1",
+   "name": "Microsoft-Decision-1",
+   "vendor": "Microsoft",
+   "catalogs": {
+    "vercel": [
+     "microsoft/microsoft-decision-1"
+    ],
+    "openrouter": [
+     "microsoft/microsoft-decision-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "microsoft-decision-1-r2"
+   }
+  },
+  {
+   "id": "microsoft-decision-1.1",
+   "name": "Microsoft-Decision-1.1",
+   "vendor": "Microsoft",
+   "catalogs": {
+    "vercel": [
+     "microsoft/decision-1.1"
+    ],
+    "openrouter": [
+     "microsoft/microsoft-decision-1.1"
+    ]
+   }
+  },
+  {
+   "id": "pplx-decider-v1.3",
+   "name": "Perplexity Decider v1.3",
+   "vendor": "Perplexity",
+   "catalogs": {
+    "vercel": [
+     "perplexity/pplx-decider-v1.3"
+    ],
+    "openrouter": [
+     "perplexity/pplx-decider-v1.3:free"
+    ]
+   },
+   "jevbench": {
+    "pool": "e2",
+    "key": "pplx-decider-v1.3"
+   },
+   "decision_index": "pplx-decider-v1.3"
+  },
+  {
+   "id": "pplx-decider-flash-v1.3",
+   "name": "Perplexity Decider Flash v1.3",
+   "vendor": "Perplexity",
+   "catalogs": {
+    "vercel": [
+     "perplexity/pplx-decider-flash-v1.3"
+    ],
+    "openrouter": [
+     "perplexity/pplx-decider-flash-v1.3:free"
+    ]
+   },
+   "jevbench": {
+    "pool": "e2",
+    "key": "pplx-decider-flash-v1.3"
+   },
+   "decision_index": "pplx-decider-flash-v1.3"
+  },
+  {
+   "id": "pplx-decider-v1.2",
+   "name": "Perplexity Decider v1.2",
+   "vendor": "Perplexity",
+   "catalogs": {
+    "vercel": [
+     "perplexity/pplx-decider-v1.2"
+    ],
+    "openrouter": [
+     "perplexity/pplx-decider-v1.2"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "pplx-decider-v1.2"
+   },
+   "decision_index": "pplx-decider-v1.2"
+  },
+  {
+   "id": "pplx-decider-flash-v1.2",
+   "name": "Perplexity Decider Flash v1.2",
+   "vendor": "Perplexity",
+   "catalogs": {
+    "vercel": [
+     "perplexity/pplx-decider-flash-v1.2"
+    ],
+    "openrouter": [
+     "perplexity/pplx-decider-flash-v1.2"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "pplx-decider-flash-v1.2"
+   },
+   "decision_index": "pplx-decider-flash-v1.2"
+  },
+  {
+   "id": "guardian-1-decider",
+   "name": "Guardian 1 Decider",
+   "vendor": "Perplexity",
+   "catalogs": {
+    "openrouter": [
+     "perplexity/guardian-1-decider"
+    ]
+   }
+  },
+  {
+   "id": "bison-1",
+   "name": "Bison 1",
+   "vendor": "Baseten",
+   "catalogs": {
+    "vercel": [
+     "baseten/bison-1"
+    ],
+    "openrouter": [
+     "baseten/bison-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "bison-1"
+   }
+  },
+  {
+   "id": "groundhog-1",
+   "name": "Groundhog 1",
+   "vendor": "Baseten",
+   "catalogs": {
+    "vercel": [
+     "baseten/groundhog-1"
+    ],
+    "openrouter": [
+     "baseten/groundhog-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "groundhog-1"
+   }
+  },
+  {
+   "id": "mammoth-1",
+   "name": "Mammoth 1",
+   "vendor": "Baseten",
+   "catalogs": {
+    "vercel": [
+     "baseten/mammoth-1"
+    ],
+    "openrouter": [
+     "baseten/mammoth-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "mammoth-1"
+   },
+   "decision_index": "mammoth-1"
+  },
+  {
+   "id": "elephant-1",
+   "name": "Elephant 1",
+   "vendor": "Baseten",
+   "catalogs": {
+    "vercel": [
+     "baseten/elephant-1"
+    ],
+    "openrouter": [
+     "baseten/elephant-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "elephant-1"
+   },
+   "decision_index": "elephant-1-baselabs"
+  },
+  {
+   "id": "joey-1",
+   "name": "Joey 1",
+   "vendor": "Baseten",
+   "catalogs": {
+    "vercel": [
+     "baseten/joey-1"
+    ],
+    "openrouter": [
+     "baseten/joey-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "joey-1"
+   },
+   "decision_index": "joey-1"
+  },
+  {
+   "id": "clef-2",
+   "name": "Clef 2",
+   "vendor": "Cloudflare",
+   "catalogs": {
+    "openrouter": [
+     "cloudflare/clef-2"
+    ]
+   },
+   "jevbench": {
+    "pool": "e2",
+    "key": "clef-2"
+   },
+   "decision_index": "clef-2"
+  },
+  {
+   "id": "clef",
+   "name": "Clef",
+   "vendor": "Cloudflare",
+   "catalogs": {
+    "openrouter": [
+     "cloudflare/clef"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "clef"
+   },
+   "decision_index": "clef"
+  },
+  {
+   "id": "clef-flash",
+   "name": "Clef Flash",
+   "vendor": "Cloudflare",
+   "catalogs": {
+    "openrouter": [
+     "cloudflare/clef-flash"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "clef-flash"
+   },
+   "decision_index": "clef-flash"
+  },
+  {
+   "id": "clef-omni",
+   "name": "Clef Omni",
+   "vendor": "Cloudflare",
+   "catalogs": {
+    "openrouter": [
+     "cloudflare/clef-omni"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "clef-omni"
+   },
+   "decision_index": "clef-omni"
+  },
+  {
+   "id": "clairic",
+   "name": "Clairic",
+   "vendor": "Cloudflare",
+   "catalogs": {
+    "openrouter": [
+     "cloudflare/clairic"
+    ]
+   }
+  },
+  {
+   "id": "nemotron-3.5-decision-8b",
+   "name": "Nemotron 3.5 Decision 8B",
+   "vendor": "NVIDIA",
+   "catalogs": {
+    "openrouter": [
+     "nvidia/nemotron-3.5-decision-8b",
+     "nvidia/nemotron-3.5-decision-8b:free"
+    ]
+   },
+   "jevbench": {
+    "pool": "e2",
+    "key": "nvidia-nemotron-3.5-decision-8b-bf16"
+   },
+   "note": "Decision Index measured the NVFP4 weights, a different build from the BF16 weights that OpenRouter lists, so its result is not used."
+  },
+  {
+   "id": "d1.3-ultra",
+   "name": "d1.3-ultra",
+   "vendor": "Liquid AI",
+   "catalogs": {
+    "vercel": [
+     "liquid/d1.3-ultra"
+    ],
+    "openrouter": [
+     "liquid/d1.3-ultra"
+    ]
+   }
+  },
+  {
+   "id": "d1.3",
+   "name": "d1.3",
+   "vendor": "Liquid AI",
+   "catalogs": {
+    "openrouter": [
+     "liquid/d1.3"
+    ]
+   }
+  },
+  {
+   "id": "d1.2-ultra",
+   "name": "d1.2-ultra",
+   "vendor": "Liquid AI",
+   "catalogs": {
+    "vercel": [
+     "liquid/d1.2-ultra"
+    ]
+   }
+  },
+  {
+   "id": "d1.2",
+   "name": "d1.2",
+   "vendor": "Liquid AI",
+   "catalogs": {
+    "vercel": [
+     "liquid/d1.2"
+    ],
+    "openrouter": [
+     "liquid/d1.2"
+    ]
+   }
+  },
+  {
+   "id": "d1-ultra",
+   "name": "d1-ultra",
+   "vendor": "Liquid AI",
+   "catalogs": {
+    "openrouter": [
+     "liquid/d1-ultra"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "liquid-d1-ultra"
+   }
+  },
+  {
+   "id": "subq-snap-1.3",
+   "name": "SubQ Snap 1.3",
+   "vendor": "Subquadratic",
+   "catalogs": {
+    "vercel": [
+     "subquadratic/subq-snap-1.3"
+    ],
+    "openrouter": [
+     "subquadratic/subq-snap-1.3"
+    ]
+   }
+  },
+  {
+   "id": "drex-max-v2",
+   "name": "Drex Max v2",
+   "vendor": "Nace.AI",
+   "catalogs": {
+    "vercel": [
+     "nace-ai/drex-max-v2"
+    ],
+    "openrouter": [
+     "nace-ai/drex-max-v2"
+    ]
+   }
+  },
+  {
+   "id": "span-02",
+   "name": "Span-02",
+   "vendor": "Respan",
+   "catalogs": {
+    "openrouter": [
+     "respan/span-02"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "respan-span-02"
+   },
+   "decision_index": "span-02"
+  },
+  {
+   "id": "span-01",
+   "name": "Span-01",
+   "vendor": "Respan",
+   "catalogs": {
+    "openrouter": [
+     "respan/span-01"
+    ]
+   }
+  },
+  {
+   "id": "span-01-lite",
+   "name": "Span-01 Lite",
+   "vendor": "Respan",
+   "catalogs": {
+    "openrouter": [
+     "respan/span-01-lite",
+     "respan/span-01-lite:free"
+    ]
+   }
+  },
+  {
+   "id": "classify-1",
+   "name": "Classify-1",
+   "vendor": "ScaleDown",
+   "catalogs": {
+    "vercel": [
+     "scaledown/scaledown-classify-1"
+    ],
+    "openrouter": [
+     "scaledown/classify-1"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "scaledown-classify-1"
+   }
+  },
+  {
+   "id": "tev1-4b-experimental",
+   "name": "Tev1 4B Experimental",
+   "vendor": "Together",
+   "catalogs": {
+    "openrouter": [
+     "togethercomputer/tev1-4b-experimental"
+    ]
+   },
+   "decision_index": "tev1-4b"
+  },
+  {
+   "id": "laya",
+   "name": "Laya",
+   "vendor": "Convai Innovations",
+   "catalogs": {
+    "vercel": [
+     "convaiinnovations/laya"
+    ]
+   },
+   "jevbench": {
+    "pool": "e1",
+    "key": "laya"
+   },
+   "decision_index": "laya-1e28ac20"
+  },
+  {
+   "id": "kev-4b",
+   "name": "Kev 4B",
+   "vendor": "Jared Palmer",
+   "catalogs": {
+    "openrouter": [
+     "jaredpalmer/kev-4b"
+    ]
+   },
+   "note": "Both benchmarks measured named revisions of Kev 4B. The catalog does not say which revision it serves, so no result is used."
+  },
+  {
+   "id": "heygen-decision-1",
+   "name": "HeyGen Decision 1",
+   "vendor": "HeyGen",
+   "catalogs": {
+    "vercel": [
+     "heygen/heygen-decision-1"
+    ],
+    "openrouter": [
+     "heygen/heygen-decision-1"
+    ]
+   }
+  },
+  {
+   "id": "heygen-decision-1-turbo",
+   "name": "HeyGen Decision 1 Turbo",
+   "vendor": "HeyGen",
+   "catalogs": {
+    "vercel": [
+     "heygen/heygen-decision-1-turbo"
+    ],
+    "openrouter": [
+     "heygen/heygen-decision-1-turbo"
+    ]
+   }
+  },
+  {
+   "id": "raven-1",
+   "name": "Raven 1",
+   "vendor": "LangChain",
+   "catalogs": {
+    "vercel": [
+     "langchain/raven-1"
+    ],
+    "openrouter": [
+     "langchain/raven-1:free"
+    ]
+   }
+  },
+  {
+   "id": "mo",
+   "name": "Mo",
+   "vendor": "Modaic",
+   "catalogs": {
+    "vercel": [
+     "modaic/mo"
+    ]
+   }
+  },
+  {
+   "id": "decisions-fast",
+   "name": "Decisions Fast",
+   "vendor": "Parallel",
+   "catalogs": {
+    "vercel": [
+     "parallel/parallel-decisions-fast"
+    ],
+    "openrouter": [
+     "parallel/decisions-fast"
+    ]
+   }
+  },
+  {
+   "id": "sage2",
+   "name": "Sage2",
+   "vendor": "Levanto",
+   "catalogs": {
+    "openrouter": [
+     "levanto/sage2"
+    ]
+   }
+  },
+  {
+   "id": "prism",
+   "name": "Prism",
+   "vendor": "Morph",
+   "catalogs": {
+    "openrouter": [
+     "morph/prism"
+    ]
+   }
+  },
+  {
+   "id": "reflex",
+   "name": "Reflex",
+   "vendor": "Morph",
+   "catalogs": {
+    "openrouter": [
+     "morph/reflex"
+    ]
+   }
+  },
+  {
+   "id": "celeris-1.1-decision",
+   "name": "Celeris 1.1 Decision",
+   "vendor": "Celeris",
+   "catalogs": {
+    "openrouter": [
+     "celeris/celeris-1.1-decision"
+    ]
+   }
+  },
+  {
+   "id": "lingdt-decision-fast-1.0",
+   "name": "LingDT Decision Fast 1.0",
+   "vendor": "Ant Digital",
+   "catalogs": {
+    "openrouter": [
+     "antdigital/lingdt-decision-fast-1.0:free"
+    ]
+   }
+  },
+  {
+   "id": "solar-decide",
+   "name": "Solar Decide",
+   "vendor": "Upstage",
+   "catalogs": {
+    "openrouter": [
+     "upstage/solar-decide"
+    ]
+   }
+  },
+  {
+   "id": "solar-decide-flash",
+   "name": "Solar Decide Flash",
+   "vendor": "Upstage",
+   "catalogs": {
+    "openrouter": [
+     "upstage/solar-decide-flash"
+    ]
+   }
+  }
+ ]
+}
