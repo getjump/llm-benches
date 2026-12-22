@@ -1,11 +1,13 @@
 {
-  "_source": "OpenRouter public model list (https://openrouter.ai/api/v1/models), matched by display name on 2026-12-04; canonical ids from the models.dev catalog (openrouter provider, canonical_model_id) on 2026-12-04; models outside secfix-v2 added for the cross-benchmark index; GPT-6.3 Astra, Muse Ember 1.1, Gemini Helium, Gemini 4 Hydrogen, Muse Wonder and MiniMax M4 added on 2026-12-21",
+  "_source": "OpenRouter public model list (https://openrouter.ai/api/v1/models), matched by display name on 2026-12-04; canonical ids from the models.dev catalog (openrouter provider, canonical_model_id) on 2026-12-04; models outside secfix-v2 added for the cross-benchmark index; GPT-6.3 Astra, Muse Ember 1.1, Gemini Helium, Gemini 4 Hydrogen, Muse Wonder and MiniMax M4 added on 2026-12-21; Claude Opus 5.6, Claude Sonnet 5.6 and SubQ Savant 1.5 added on 2026-12-22",
   "models": {
     "Amazon Ergo 1.0": {"vendor": "Amazon", "openrouter": "amazon/ergo-1.0", "canonical": null},
     "Claude Fable 5.2": {"vendor": "Anthropic", "openrouter": "anthropic/claude-fable-5.2", "canonical": "anthropic/claude-fable-5-2"},
     "Claude Haiku 5.5": {"vendor": "Anthropic", "openrouter": "anthropic/claude-haiku-5.5", "canonical": "anthropic/claude-haiku-5-5"},
     "Claude Opus 5.5": {"vendor": "Anthropic", "openrouter": "anthropic/claude-opus-5.5", "canonical": "anthropic/claude-opus-5-5"},
+    "Claude Opus 5.6": {"vendor": "Anthropic", "openrouter": "anthropic/claude-opus-5.6", "canonical": null, "replaces": "Claude Opus 5.5"},
     "Claude Sonnet 5.5": {"vendor": "Anthropic", "openrouter": "anthropic/claude-sonnet-5.5", "canonical": "anthropic/claude-sonnet-5-5"},
+    "Claude Sonnet 5.6": {"vendor": "Anthropic", "openrouter": "anthropic/claude-sonnet-5.6", "canonical": null, "replaces": "Claude Sonnet 5.5"},
     "DeepSeek V4 Pro": {"vendor": "DeepSeek", "openrouter": "deepseek/deepseek-v4-pro", "canonical": "deepseek/deepseek-v4-pro"},
     "DeepSeek V4 Pro 0813": {"replaces": "DeepSeek V4 Pro"},
     "DeepSeek V4.1 Flash": {"vendor": "DeepSeek", "openrouter": "deepseek/deepseek-v4.1-flash", "canonical": "deepseek/deepseek-v4.1-flash"},
@@ -47,6 +49,7 @@
     "Qwen3.7 Flash": {"vendor": "Qwen", "openrouter": "qwen/qwen3.7-flash", "canonical": "alibaba/qwen3.7-flash"},
     "Qwen3.8 Flash": {"vendor": "Qwen", "openrouter": "qwen/qwen3.8-flash", "canonical": "alibaba/qwen3.8-flash"},
     "Qwen3.8 Max": {"vendor": "Qwen", "openrouter": "qwen/qwen3.8-max-0902", "canonical": "alibaba/qwen3.8-max-0902"},
-    "Qwen4 Max": {"vendor": "Qwen", "openrouter": "qwen/qwen4-max", "canonical": "alibaba/qwen4-max"}
+    "Qwen4 Max": {"vendor": "Qwen", "openrouter": "qwen/qwen4-max", "canonical": "alibaba/qwen4-max"},
+    "SubQ Savant 1.5": {"vendor": "Subquadratic", "openrouter": "subquadratic/subq-savant-1.5", "canonical": null}
   }
 }

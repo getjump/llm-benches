@@ -1,4 +1,4 @@
-// Pure helpers for scripts/export_modelfit.mjs and scripts/fit_check.mjs.
+// Pure helpers for scripts/export_modelfit.mjs and scripts/auto_refresh.mjs.
 //
 // carryForwardAA: Artificial Analysis drops older models from its leaderboard when a
 // successor ships. The catalog then loses their measured intelligence and cost per task,
@@ -139,4 +139,64 @@ export function formatDiff(diff) {
   }
   for (const c of diff.carried) lines.push(`carried AA data for ${c.id} from ${c.as_of}`);
   return lines.join("\n");
+}
+
+// scoresDiff: what a refresh of data/external/scores.json changes. LMArena ratings move by a
+// point or two with every snapshot; only a model that appears in or leaves LMArena counts.
+// Any change in the other tables counts.
+export function scoresDiff(oldDoc, newDoc) {
+  const best = (doc) => {
+    const out = new Map();
+    for (const r of doc?.rows ?? []) {
+      if (!r.model || typeof r.score !== "number") continue;
+      const fam = r.bench === "lmarena-text" ? "lmarena-text" : `${r.bench} ${r.version}`;
+      const key = `${fam}\u0000${r.model}`;
+      out.set(key, Math.max(out.get(key) ?? -Infinity, r.score));
+    }
+    return out;
+  };
+  const a = best(oldDoc);
+  const b = best(newDoc);
+  const split = (k) => k.split("\u0000");
+  const added = [...b.keys()].filter((k) => !a.has(k)).map((k) => ({ family: split(k)[0], model: split(k)[1], score: b.get(k) }));
+  const removed = [...a.keys()].filter((k) => !b.has(k)).map((k) => ({ family: split(k)[0], model: split(k)[1], score: a.get(k) }));
+  const changed = [...b.keys()]
+    .filter((k) => a.has(k) && Math.abs(a.get(k) - b.get(k)) > 0.05)
+    .map((k) => ({ family: split(k)[0], model: split(k)[1], before: a.get(k), after: b.get(k) }));
+  const significant = added.length > 0 || removed.length > 0 || changed.some((c) => c.family !== "lmarena-text");
+  const order = (x, y) => x.family.localeCompare(y.family) || x.model.localeCompare(y.model);
+  return { added: added.sort(order), removed: removed.sort(order), changed: changed.sort(order), significant };
+}
+
+const listNames = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] ?? "");
+
+// changelogEntry: the changelog item for one automatic refresh, in plain sentences.
+export function changelogEntry(date, { scores = null, overallVersion = null, fit = null, names = new Map(), rankingChanged = false }, takenIds = new Set()) {
+  const body = [];
+  if (scores?.significant) {
+    const byFam = new Map();
+    for (const x of scores.added) byFam.set(x.family, [...(byFam.get(x.family) ?? []), x.model]);
+    const parts = [...byFam].map(([fam, ms]) => `${listNames(ms)} in ${fam}`);
+    body.push(`The overall index is now version ${overallVersion}.` + (parts.length ? ` New results: ${parts.join("; ")}.` : ""));
+    const moved = scores.changed.filter((c) => c.family !== "lmarena-text");
+    if (moved.length) body.push(`Changed results: ${moved.map((c) => `${c.model} in ${c.family}, ${c.before} to ${c.after}`).join("; ")}.`);
+    if (scores.removed.length) body.push(`No longer listed: ${scores.removed.map((c) => `${c.model} in ${c.family}`).join("; ")}.`);
+  }
+  const name = (id) => names.get(id) ?? id;
+  for (const c of fit?.changes ?? []) {
+    if (c.kind === "models_added") body.push(`New on the roles chart: ${listNames(c.ids.map(name))}.`);
+    else if (c.kind === "models_removed") body.push(`No longer on the roles chart: ${listNames(c.ids.map(name))}.`);
+    else if (c.kind === "pick") body.push(`Role ${c.role}: the pick is now ${c.after ? name(c.after.split(":")[0]) : "none"} (was ${c.before ? name(c.before.split(":")[0]) : "none"}).`);
+    else if (c.kind === "frontier") body.push(`Intelligence-cost frontier: ${listNames(c.after.map(name))}.`);
+  }
+  if (rankingChanged) body.push("The subscription value ranking changed.");
+  let id = `${date}-auto-refresh`;
+  for (let n = 2; takenIds.has(id); n++) id = `${date}-auto-refresh-${n}`;
+  return {
+    id,
+    date,
+    title: scores?.significant ? "Data refresh: overall index, roles and prices" : "Data refresh: roles and prices",
+    body: body.join(" ") || "Prices and role data refreshed from the modelfit catalog.",
+    url: scores?.significant ? "/overall/" : "/roles/",
+  };
 }

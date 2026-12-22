@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ROLES = join(ROOT, "public", "roles", "index.html");
 const LIB = join(ROOT, "scripts", "fit_lib.mjs");
-const { preferAA, previousAA, carryForwardAA, carriedAsOf, fitDiff } = await import(pathToFileURL(LIB).href);
+const { preferAA, previousAA, carryForwardAA, carriedAsOf, fitDiff, scoresDiff, changelogEntry } = await import(pathToFileURL(LIB).href);
 
 const PREV = {
   catalog_generated_at: "2026-12-21T05:39:33Z",
@@ -89,4 +89,28 @@ test("every frontier model on the all-models chart of /roles/ has a label", { sk
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const missing = fit.chart.frontier.map((id) => names.get(id)).filter((n) => !svg.includes(`>${esc(n)}</text>`));
   assert.deepEqual(missing, []);
+});
+
+test("scoresDiff ignores LMArena rating drift but counts new models and other changes", () => {
+  const row = (bench, version, model, score) => ({ bench, version, model, score });
+  const before = { rows: [row("lmarena-text", "2026-12-18", "A", 1500), row("gpqa-diamond", "Epoch", "A", 90), row("terminal-bench", "4.1", "B", 60)] };
+  const drift = { rows: [row("lmarena-text", "2026-12-20", "A", 1501.5), row("gpqa-diamond", "Epoch", "A", 90), row("terminal-bench", "4.1", "B", 60)] };
+  assert.equal(scoresDiff(before, drift).significant, false);
+  const fresh = { rows: [...drift.rows, row("terminal-bench", "4.1", "C", 70), row("terminal-bench", "4.1", "C", 72)] };
+  const d = scoresDiff(before, fresh);
+  assert.equal(d.significant, true);
+  assert.deepEqual(d.added, [{ family: "terminal-bench 4.1", model: "C", score: 72 }]);
+  const moved = { rows: [row("lmarena-text", "2026-12-18", "A", 1500), row("gpqa-diamond", "Epoch", "A", 91), row("terminal-bench", "4.1", "B", 60)] };
+  assert.equal(scoresDiff(before, moved).significant, true);
+});
+
+test("changelogEntry writes plain sentences and a free id", () => {
+  const scores = { significant: true, added: [{ family: "terminal-bench 4.1", model: "Claude Opus 5.6", score: 70 }], removed: [], changed: [] };
+  const fit = { changes: [{ kind: "pick", role: "slow", before: "a/x:high", after: "a/y:high" }] };
+  const names = new Map([["a/x", "X"], ["a/y", "Y"]]);
+  const e = changelogEntry("2026-12-23", { scores, overallVersion: "2026-12-23", fit, names }, new Set(["2026-12-23-auto-refresh"]));
+  assert.equal(e.id, "2026-12-23-auto-refresh-2");
+  assert.equal(e.url, "/overall/");
+  assert.match(e.body, /version 2026-12-23\. New results: Claude Opus 5\.6 in terminal-bench 4\.1\./);
+  assert.match(e.body, /Role slow: the pick is now Y \(was X\)\./);
 });
