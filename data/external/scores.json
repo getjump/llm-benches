@@ -1,7 +1,7 @@
 {
- "version": "2026-12-21.2",
- "collected": "2026-12-21",
- "note": "Live tables (Terminal-Bench 4.1, Vals Terminal-Bench 4.0, Epoch GPQA Diamond, LMArena Text) collected on 2026-12-21 by scripts/refresh_scores.py; archived tables (Terminal-Bench 4.0, Vals 2.1 and 2.0, Vals SWE-bench Verified) collected on 2026-12-04. Third-party numbers stay under their publishers' terms; every row links its source.",
+ "version": "2026-12-22",
+ "collected": "2026-12-22",
+ "note": "Live tables (Terminal-Bench 4.1, Vals Terminal-Bench 4.0, Epoch GPQA Diamond, LMArena Text) collected on 2026-12-22 by scripts/refresh_scores.py; archived tables (Terminal-Bench 4.0, Vals 2.1 and 2.0, Vals SWE-bench Verified) collected on 2026-12-04. Third-party numbers stay under their publishers' terms; every row links its source.",
  "families": [
   {
    "id": "terminal-bench",
@@ -51,7 +51,7 @@
    "unit": "elo",
    "url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "versions": [
-    "2026-12-18"
+    "2026-12-20"
    ],
    "note": "Overall text rating with style control (the arena's default view), from LMArena's published dataset."
   }
@@ -306,6 +306,18 @@
    "source_kind": "independent-eval",
    "published": "2026-11-18",
    "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.29; Epoch version id gemini-4-neon_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
+  },
+  {
+   "model": "Gemini Helium",
+   "bench": "gpqa-diamond",
+   "version": "Epoch",
+   "variant": "effort xhigh; no tools; pass@1 mean",
+   "score": 93.62,
+   "unit": "percent",
+   "source_url": "https://epoch.ai/data/benchmark_data.zip",
+   "source_kind": "independent-eval",
+   "published": "2026-12-18",
+   "notes": "Epoch AI own run (file gpqa_diamond.csv); stderr 1.59; Epoch version id gemini-helium_xhigh; hub page https://epoch.ai/benchmarks/gpqa-diamond. published = model release date column."
   },
   {
    "model": "GLM 5.3",
@@ -610,398 +622,398 @@
   {
    "model": "Claude Fable 5.2",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1506.6,
+   "score": 1505.9,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Claude Fable 5.2 (Max)\"; 95% CI 1499.5-1513.6; votes 10305; rank 6; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Claude Fable 5.2 (Max)\"; 95% CI 1498.9-1512.9; votes 10635; rank 6; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Claude Haiku 5.5",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1422.3,
+   "score": 1423.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Claude Haiku 5.5 (High)\"; 95% CI 1417.1-1427.5; votes 26410; rank 140; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Claude Haiku 5.5 (High)\"; 95% CI 1417.8-1428.2; votes 27342; rank 141; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Claude Opus 5.5",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1503.7,
+   "score": 1503.4,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Claude Opus 5.5 (High)\"; 95% CI 1498.5-1509.0; votes 24236; rank 8; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Claude Opus 5.5 (High)\"; 95% CI 1498.1-1508.6; votes 24612; rank 8; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Claude Sonnet 5.5",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1473.2,
+   "score": 1473.5,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Claude Sonnet 5.5 (xHigh)\"; 95% CI 1467.9-1478.4; votes 22883; rank 51; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Claude Sonnet 5.5 (xHigh)\"; 95% CI 1468.3-1478.7; votes 23275; rank 50; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "DeepSeek V4 Pro",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
    "score": 1458.5,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"DeepSeek-V4-Pro\"; 95% CI 1454.6-1462.4; votes 56434; rank 73; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"DeepSeek-V4-Pro\"; 95% CI 1454.6-1462.5; votes 56385; rank 74; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "DeepSeek V4 Pro 0813",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
    "score": 1463.8,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"DeepSeek-V4-Pro (High, 20260813)\"; 95% CI 1457.1-1470.5; votes 9462; rank 66; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"DeepSeek-V4-Pro (High, 20260813)\"; 95% CI 1457.2-1470.5; votes 9461; rank 66; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Gemini 3.8 Flash",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1496.0,
+   "score": 1497.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Gemini 3.8 Flash (High)\"; 95% CI 1492.4-1499.7; votes 108650; rank 14; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Gemini 3.8 Flash (High)\"; 95% CI 1493.4-1500.6; votes 116289; rank 13; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Gemini 4 Argon",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1522.7,
+   "score": 1523.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Gemini 4 Argon (High)\"; 95% CI 1518.1-1527.2; votes 44564; rank 3; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Gemini 4 Argon (High)\"; 95% CI 1518.5-1527.6; votes 44426; rank 3; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Gemini 4 Carbon",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1527.0,
+   "score": 1528.3,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Gemini 4 Carbon (High)\"; 95% CI 1520.4-1533.6; votes 12069; rank 2; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Gemini 4 Carbon (High)\"; 95% CI 1521.8-1534.8; votes 12857; rank 2; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Gemini 4 Hydrogen",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1494.5,
+   "score": 1495.1,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Gemini 4 Hydrogen (xHigh)\"; 95% CI 1488.2-1500.8; votes 12936; rank 16; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Gemini 4 Hydrogen (xHigh)\"; 95% CI 1488.8-1501.4; votes 13898; rank 16; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Gemini 4 Neon",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1513.5,
+   "score": 1514.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Gemini 4 Neon (xHigh)\"; 95% CI 1507.2-1519.9; votes 13829; rank 4; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Gemini 4 Neon (xHigh)\"; 95% CI 1507.7-1520.3; votes 14782; rank 4; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Gemini Helium",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1495.5,
+   "score": 1496.6,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Gemini Helium (xHigh)\"; 95% CI 1486.0-1505.1; votes 5582; rank 15; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Gemini Helium (xHigh)\"; 95% CI 1487.1-1506.1; votes 5576; rank 14; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GLM 5.3",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1482.3,
+   "score": 1482.7,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GLM-5.3 (Max)\"; 95% CI 1478.0-1486.6; votes 42595; rank 31; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GLM-5.3 (Max)\"; 95% CI 1478.4-1487.0; votes 43393; rank 30; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GLM 5.3 Flash",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1473.8,
+   "score": 1474.1,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GLM-5.3-Flash\"; 95% CI 1469.8-1477.8; votes 72155; rank 47; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GLM-5.3-Flash\"; 95% CI 1470.2-1478.0; votes 75222; rank 46; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GPT-6 Luna",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1440.8,
+   "score": 1441.1,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GPT-6 Luna (Max)\"; 95% CI 1437.2-1444.4; votes 151642; rank 107; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GPT-6 Luna (Max)\"; 95% CI 1437.6-1444.6; votes 159007; rank 107; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GPT-6.1 Sol",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1481.8,
+   "score": 1482.1,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GPT-6.1 Sol (Max)\"; 95% CI 1476.4-1487.3; votes 21387; rank 33; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GPT-6.1 Sol (Max)\"; 95% CI 1476.6-1487.5; votes 21719; rank 32; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GPT-6.1 Terra",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1474.5,
+   "score": 1475.5,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GPT-6.1 Terra (Max)\"; 95% CI 1467.9-1481.1; votes 15497; rank 45; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GPT-6.1 Terra (Max)\"; 95% CI 1469.0-1482.0; votes 16275; rank 41; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GPT-6.2 Astra",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1460.7,
+   "score": 1459.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GPT-6.2 Astra (Max)\"; 95% CI 1455.1-1466.4; votes 21194; rank 69; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GPT-6.2 Astra (Max)\"; 95% CI 1453.2-1464.8; votes 22005; rank 72; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GPT-6.2 Sol",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1464.6,
+   "score": 1466.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GPT-6.2 Sol (Max)\"; 95% CI 1459.0-1470.1; votes 23171; rank 65; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GPT-6.2 Sol (Max)\"; 95% CI 1460.4-1471.7; votes 24000; rank 60; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "GPT-6.3 Astra",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1549.6,
+   "score": 1551.5,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"GPT-6.3 Astra (Max)\"; 95% CI 1538.6-1560.7; votes 4143; rank 1; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"GPT-6.3 Astra (Max)\"; 95% CI 1541.4-1561.7; votes 5008; rank 1; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Grok 4.3",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
    "score": 1441.7,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Grok 4.3\"; 95% CI 1438.0-1445.3; votes 69660; rank 104; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Grok 4.3\"; 95% CI 1438.0-1445.3; votes 69597; rank 104; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Grok 4.7",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1441.7,
+   "score": 1441.0,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Grok 4.7 (xHigh)\"; 95% CI 1437.0-1446.4; votes 33993; rank 103; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Grok 4.7 (xHigh)\"; 95% CI 1436.3-1445.7; votes 34820; rank 108; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Kimi K3",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1488.0,
+   "score": 1487.5,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Kimi K3 (Max)\"; 95% CI 1484.0-1492.0; votes 51763; rank 24; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Kimi K3 (Max)\"; 95% CI 1483.5-1491.4; votes 52544; rank 24; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Kimi K3.1 Pro",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1484.5,
+   "score": 1484.8,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Kimi K3.1 Pro (Max)\"; 95% CI 1478.1-1490.9; votes 13832; rank 28; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Kimi K3.1 Pro (Max)\"; 95% CI 1478.4-1491.2; votes 14511; rank 28; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "MiMo V2.6 Pro",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1480.0,
+   "score": 1480.5,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"MiMo-V2.6-Pro\"; 95% CI 1470.5-1489.5; votes 4024; rank 35; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"MiMo-V2.6-Pro\"; 95% CI 1471.0-1490.0; votes 4024; rank 35; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "MiniMax M3",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1432.6,
+   "score": 1432.2,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"MiniMax-M3\"; 95% CI 1429.1-1436.1; votes 85132; rank 122; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"MiniMax-M3\"; 95% CI 1428.7-1435.7; votes 86076; rank 122; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "MiniMax M4",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1458.0,
+   "score": 1458.6,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"MiniMax-M4\"; 95% CI 1446.8-1469.1; votes 3336; rank 75; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"MiniMax-M4\"; 95% CI 1448.3-1468.8; votes 4149; rank 73; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Mistral Large 4",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1422.6,
+   "score": 1423.8,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Mistral Large 4\"; 95% CI 1416.5-1428.7; votes 18556; rank 139; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Mistral Large 4\"; 95% CI 1417.7-1429.8; votes 19459; rank 139; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Muse Ember",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1476.1,
+   "score": 1475.8,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Muse Ember 1.0 (Max)\"; 95% CI 1469.6-1482.6; votes 13308; rank 40; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Muse Ember 1.0 (Max)\"; 95% CI 1469.4-1482.2; votes 14256; rank 40; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Muse Spark 1.3",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1497.4,
+   "score": 1497.8,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Muse Spark 1.3 (Max)\"; 95% CI 1492.9-1501.9; votes 38714; rank 12; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Muse Spark 1.3 (Max)\"; 95% CI 1493.3-1502.3; votes 39576; rank 12; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Muse Wonder",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1513.2,
+   "score": 1513.8,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Muse Wonder (Max)\"; 95% CI 1508.0-1518.4; votes 24740; rank 5; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Muse Wonder (Max)\"; 95% CI 1508.6-1519.0; votes 25614; rank 5; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Nemotron 3.5 Super VL",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1415.0,
+   "score": 1415.5,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)\"; 95% CI 1405.3-1424.6; votes 3998; rank 152; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"NVIDIA-Nemotron-3.5-Super-VL-120B-A12B (NVFP4)\"; 95% CI 1405.8-1425.1; votes 3990; rank 154; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "Nova 2 Lite",
    "bench": "lmarena-text",
-   "version": "2026-12-18",
+   "version": "2026-12-20",
    "variant": "style control (arena default view)",
-   "score": 1334.8,
+   "score": 1334.7,
    "unit": "elo",
    "source_url": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
    "source_kind": "official-leaderboard",
-   "published": "2026-12-18",
-   "notes": "Arena label \"Amazon Nova 2 Lite\"; 95% CI 1328.7-1340.9; votes 12310; rank 258; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
+   "published": "2026-12-20",
+   "notes": "Arena label \"Amazon Nova 2 Lite\"; 95% CI 1328.5-1340.8; votes 12308; rank 260; HF dataset lmarena-ai/leaderboard-dataset split latest, config text_style_control, category overall."
   },
   {
    "model": "DeepSeek V4 Pro 0813",
