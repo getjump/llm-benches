@@ -5236,6 +5236,94 @@ def decision_cards(doc, by_id):
     return "".join(out)
 
 
+DECISION_PRESETS_SCHEMA = 1
+DECISIONS_CSV_HEAD = [
+    "model", "id", "vendor", "usd_per_1k", "current_usd_per_1k", "promo_until", "free_offer",
+    "decision_index", "decision_index_public", "jevbench_e2", "jevbench_e1", "calibration", "p50_s", "p95_s", "jevbench_measured_on",
+    "context", "inputs", "open_weights", "pareto", "vercel", "openrouter", "opencode_go",
+]
+
+
+def decision_refs(m):
+    refs = {}
+    for o in m["offers"]:
+        key = o["catalog"].replace("-", "_")
+        ref = {"id": o["id"], "usd_per_1k": o["usd_per_1k"], "free": o["usd_per_1k"] == 0}
+        if key not in refs or (not refs[key]["usd_per_1k"] and ref["usd_per_1k"]):
+            refs[key] = ref
+    return refs
+
+
+def decisions_csv(doc):
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(DECISIONS_CSV_HEAD)
+    for m in doc["models"]:
+        p, s, j, refs = m["price"], m["scores"], m["jevbench"] or {}, decision_refs(m)
+        row = [
+            m["name"], m["id"], m["vendor"], p["usd_per_1k"], p["current_usd_per_1k"], p["promo_until"], p["free_offer"],
+            s["decision_index"], (m["decision_index"] or {}).get("public"), s["jevbench_e2"], s["jevbench_e1"], j.get("calibration"), j.get("p50_s"), j.get("p95_s"), j.get("measured_on"),
+            m["context"], " ".join(m["inputs"] or []), m["open_weights"], " ".join(m["pareto"]),
+        ] + [(refs.get(c) or {}).get("id") for c in ("vercel", "openrouter", "opencode_go")]
+        w.writerow(["" if v is None else v for v in row])
+    return buf.getvalue()
+
+
+def decision_presets(doc, base):
+    by_id = {m["id"]: m for m in doc["models"]}
+    lim, picks = doc["thresholds"], doc["picks"]
+
+    def ref(mid, **extra):
+        m = by_id[mid]
+        return {
+            "id": mid, "name": m["name"], "vendor": m["vendor"], **extra, "usd_per_1k": m["price"]["usd_per_1k"], "context": m["context"],
+            "refs": decision_refs(m),
+        }
+
+    tasks = {}
+    for t in doc["tasks"]:
+        def score(mid):
+            return by_id[mid]["decision_index"]["tasks"][t["id"]]
+
+        ok = [
+            m["id"] for m in doc["models"]
+            if m["price"]["usd_per_1k"] and m["decision_index"] and m["decision_index"]["tasks"][t["id"]] is not None and m["id"] not in t["excluded"]
+        ]
+        tasks[t["id"]] = {
+            "label": t["label"], "benchmarks": t["benchmarks"], "pick": ref(t["pick"], score=score(t["pick"])),
+            "best": t["best"], "low_price": t["low_price"],
+            "candidates": [ref(mid, score=score(mid)) for mid in sorted(ok, key=lambda i: (-score(i), by_id[i]["price"]["usd_per_1k"]))[:ROLES_CANDIDATES]],
+        }
+    needs = {
+        "start": (picks["value"], doc["method"]["value"]),
+        "lowest_price": (picks["cheapest"]["decision_index"], "The best Decision Index score at up to $0.01 per 1,000 decisions."),
+        "latency": (picks["latency"], "The lowest median latency that JevBench measured through a hosted API."),
+        "calibration": (picks["calibration"]["e2"], "The best calibration in JevBench epoch 2. Use it when you act only above a probability threshold."),
+        "audio": (picks["media"], "The most accurate model in JevBench epoch 2 that accepts audio. The benchmark itself uses text."),
+    }
+    return {
+        "schema": DECISION_PRESETS_SCHEMA,
+        "data_version": doc["version"],
+        "source": f"{base}{API}/decisions.json",
+        "page": f"{base}/decisions/",
+        "scope": doc["scope"],
+        "refs": "refs holds the model id to send to each gateway: vercel (Vercel AI Gateway), openrouter (OpenRouter), opencode_go (OpenCode Go). free is true when that gateway lists only a free offer, which can have rate limits. A null price means that the gateway does not state it.",
+        "price": doc["method"]["price"],
+        "rules": {
+            "task": f'{doc["method"]["tasks"]} candidates holds the {ROLES_CANDIDATES} highest scores.',
+            "price_limit": "The highest score in each table among models at or below the limit. Do not compare scores between tables.",
+        },
+        "needs": {k: {"rule": rule, "pick": ref(mid)} for k, (mid, rule) in needs.items() if mid},
+        "tasks": tasks,
+        "price_limits": [
+            {"max_usd_per_1k": b["max_usd_per_1k"], "best": {k: ref(mid, score=by_id[mid]["scores"][k]) for k, mid in b["best"].items() if mid}}
+            for b in doc["budgets"]
+        ],
+        "thresholds": lim,
+        "license": doc["license"],
+    }
+
+
 def decisions_page(ctx, doc):
     by_id = {m["id"]: m for m in doc["models"]}
     bad = [m["url"] for m in doc["open_models"] if not re.fullmatch(r"https://huggingface\.co/[\w.-]+/[\w.-]+/?", m["url"])]
@@ -5377,7 +5465,7 @@ def decisions_page(ctx, doc):
   <p class="eyebrow">Decision models &middot; {len(doc["models"])} in catalogs &middot; {len(measured)} measured &middot; as of {esc(doc["version"])}</p>
   <h1>Which decision model to use, and what it costs</h1>
   <p class="lead">A decision model picks from options that you give it and returns a probability for each one. Use it for routing, moderation, ranking and checks. This page puts two public benchmarks, JevBench and Decision Index, next to the API prices from Vercel AI Gateway, OpenRouter and OpenCode Go.</p>
-  <p class="fine">Data: <a href="/api/v1/decisions.json">decisions.json</a>. These models are not in the <a href="/overall/">overall index</a>, because they do a different job.</p>
+  <p class="fine">Data: <a href="/api/v1/decisions.json">decisions.json</a>, <a href="/api/v1/decisions.csv">decisions.csv</a>. Picks with model ids for each gateway: <a href="/api/v1/presets/decisions.json">presets/decisions.json</a>. These models are not in the <a href="/overall/">overall index</a>, because they do a different job.</p>
 </section>
 <section class="wrap block" id="picks">
   <h2>What to use</h2>
@@ -5421,7 +5509,7 @@ def decisions_page(ctx, doc):
     desc = f"Which decision model to use for routing, ranking, moderation and checks. {len(measured)} models with JevBench and Decision Index scores, API prices and Pareto lines. Start with {start}."
     ds = dataset_ld(
         ctx, "Decision models: benchmarks and API prices", f'{doc["scope"]} {doc["method"]["scales"]}', "/decisions/", doc["version"],
-        [(f"{API}/decisions.json", "application/json")],
+        [(f"{API}/decisions.json", "application/json"), (f"{API}/decisions.csv", "text/csv"), (f"{API}/presets/decisions.json", "application/json")],
         ["Decision Index score", "JevBench intelligence", "JevBench calibration", "median latency", "USD per 1,000 decisions"],
         ["decision model", "classification API", "LLM routing", "JevBench", "Decision Index", "Pareto frontier"],
         "Published benchmark results are linked to catalog models by exact version and compared with list prices inside one table at a time.",
@@ -5529,6 +5617,8 @@ def home_page(ctx, benches, primary_payload, ov, fit, subs_doc, dec, pairs_count
         endpoint_row(f"{api_base}/fit.json", "GET /api/v1/fit.json", "Model roles, Pareto sets and intelligence vs cost per task from the modelfit catalog"),
         endpoint_row(f"{api_base}/subscriptions.json", "GET /api/v1/subscriptions.json", "AI subscription value ranking: included credits and allowances vs direct API prices"),
         endpoint_row(f"{api_base}/decisions.json", "GET /api/v1/decisions.json", "Decision models: benchmark scores, API prices, Pareto lines and picks per task and price limit"),
+        endpoint_row(f"{api_base}/decisions.csv", "GET /api/v1/decisions.csv", "The same models as CSV, one row per model"),
+        endpoint_row(f"{api_base}/presets/decisions.json", "GET /api/v1/presets/decisions.json", "Which decision model to call for a task, need or price limit, with its id on each gateway"),
         endpoint_row(f"{api_base}/providers.json", "GET /api/v1/providers.json", "Pareto model sets and role picks for every provider, with live credits, quotas and promos"),
         endpoint_row("/cli/llm-benches.mjs", "GET /cli/llm-benches.mjs", "Client that writes those roles into omp or opencode configs, with a diff and a backup"),
         endpoint_row(f"{api_base}/presets/omp-model-roles.yml", "GET /api/v1/presets/omp-model-roles.yml", "omp <code>modelRoles</code>, ready to merge into config.yml"),
@@ -5777,7 +5867,8 @@ def main():
     dec = json.loads(decisions_path.read_text()) if decisions_path.exists() else None
     if dec:
         payloads["decisions.json"] = dec
-        idx["endpoints"].update({"decisions": f"{base}{API}/decisions.json", "decisions_page": f"{base}/decisions/"})
+        payloads["presets/decisions.json"] = decision_presets(dec, base)
+        idx["endpoints"].update({"decisions": f"{base}{API}/decisions.json", "decisions_csv": f"{base}{API}/decisions.csv", "decision_presets": f"{base}{API}/presets/decisions.json", "decisions_page": f"{base}/decisions/"})
     for rel, doc in payloads.items():
         dest = OUT / "api" / "v1" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -5788,6 +5879,8 @@ def main():
         (OUT / "badges" / f"{mid}.svg").write_text(badge_svg(bid, msg, color))
     (OUT / "api" / "v1" / "models.csv").write_text(models_csv(payloads["models.json"]["models"]))
     (OUT / "api" / "v1" / "overall.csv").write_text(overall_csv(ov))
+    if dec:
+        (OUT / "api" / "v1" / "decisions.csv").write_text(decisions_csv(dec))
     pre = payloads["recommend.json"]["presets"]
     (OUT / "api" / "v1" / "presets").mkdir(exist_ok=True)
     (OUT / "cli").mkdir()

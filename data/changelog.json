@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-decisions-api",
+      "date": "2026-12-22",
+      "title": "API: decision model picks with gateway ids, and CSV",
+      "body": "/api/v1/presets/decisions.json tells a program which decision model to call for a task, a need or a price limit, with the model id on Vercel AI Gateway, OpenRouter and OpenCode Go and five candidates per task. /api/v1/decisions.csv has the full table, one row per model.",
+      "url": "/decisions/"
+    },
+    {
       "id": "2026-12-22-decisions",
       "date": "2026-12-22",
       "title": "New page: decision models compared by accuracy and price",

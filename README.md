@@ -74,6 +74,8 @@ Run the deploy from the repository root: `wrangler.toml` binds the D1 database `
 | `/api/v1/fit.json` | model roles, picks and Pareto sets from the modelfit catalog, plus intelligence vs cost per task points and frontiers; page at `/roles/` |
 | `/api/v1/subscriptions.json` | AI coding subscription value ranking: included credits and allowances valued at provider list and cheapest direct API prices, break-even usage and direct price comparison; page at `/subscriptions/` |
 | `/api/v1/decisions.json` | decision models: JevBench and Decision Index scores, price per 1,000 decisions, Pareto lines, picks per task and price limit; page at `/decisions/` |
+| `/api/v1/decisions.csv` | the same models, one row per model, with the model id on each gateway |
+| `/api/v1/presets/decisions.json` | ready picks of decision models: per task (with 5 candidates), per need (`start`, `lowest_price`, `latency`, `calibration`, `audio`) and per price limit; `refs` has the id to send to Vercel AI Gateway, OpenRouter or OpenCode Go |
 | `/api/v1/providers.json` | role picks and Pareto sets for every provider with live credits, quotas, promos and effective prices |
 | `/api/v1/providers/<provider>.json` | one provider: models, roles, picks, Pareto sets, plan and usage |
 

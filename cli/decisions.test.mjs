@@ -56,6 +56,36 @@ test("a model has a score in one JevBench epoch at most", () => {
   for (const m of doc.models) assert.ok(m.scores.jevbench_e1 === null || m.scores.jevbench_e2 === null, m.id);
 });
 
+test("the presets give the picked models with ids that the gateways list", { skip: !existsSync(PAGE) && "run build.py first" }, () => {
+  const presets = JSON.parse(readFileSync(join(ROOT, "public", "api", "v1", "presets", "decisions.json"), "utf8"));
+  assert.deepEqual(Object.keys(presets.tasks), doc.tasks.map((t) => t.id));
+  for (const t of doc.tasks) {
+    const p = presets.tasks[t.id];
+    assert.equal(p.pick.id, t.pick);
+    assert.equal(p.candidates[0].id, t.best);
+    for (const c of p.candidates) assert.ok(!t.excluded.includes(c.id), c.id);
+  }
+  const all = [
+    ...Object.values(presets.needs).map((n) => n.pick),
+    ...Object.values(presets.tasks).flatMap((t) => [t.pick, ...t.candidates]),
+    ...presets.price_limits.flatMap((l) => Object.values(l.best)),
+  ];
+  for (const m of all) {
+    assert.ok(Object.keys(m.refs).length > 0, m.id);
+    for (const [gateway, r] of Object.entries(m.refs)) {
+      const offers = byId.get(m.id).offers.filter((o) => o.catalog.replace("-", "_") === gateway);
+      assert.ok(offers.some((o) => o.id === r.id), r.id);
+      assert.equal(r.free, r.usd_per_1k === 0, r.id);
+      assert.equal(Boolean(r.usd_per_1k), offers.some((o) => o.usd_per_1k), r.id);
+    }
+  }
+});
+
+test("the CSV has one row per model", { skip: !existsSync(PAGE) && "run build.py first" }, () => {
+  const rows = readFileSync(join(ROOT, "public", "api", "v1", "decisions.csv"), "utf8").trim().split("\n");
+  assert.equal(rows.length, doc.models.length + 1);
+});
+
 test("the page and the API are published", { skip: !existsSync(PAGE) && "run build.py first" }, () => {
   assert.deepEqual(JSON.parse(readFileSync(API, "utf8")), doc);
   const html = readFileSync(PAGE, "utf8");
