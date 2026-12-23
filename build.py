@@ -2255,6 +2255,7 @@ def render_picker(bench, models_url=None, pairs_url=None):
 MIN_GROUP = 5
 MIN_FAMILIES = 2
 LABEL_REACH = 12
+NEVER_CARRIED = {"secfix"}
 OUTPUT_WEIGHT = 3
 KIND_ORDER = {"official-leaderboard": 0, "independent-eval": 1, "vendor-card": 2}
 INDEXES = [("overall", "Overall", None), ("coding", "Coding", "coding"), ("general", "General", "general")]
@@ -2276,7 +2277,7 @@ OVERALL_CAVEATS = [
     "Not every model has a score on every benchmark. Check how many benchmarks each model has before you compare two of them.",
     "We ran only the security bug benchmark ourselves. The other scores come from their publishers, who use different agent programs and reasoning settings.",
     "A dated version (for example DeepSeek V4 Pro 0813) is listed as a separate model with its own OpenRouter price. When a leaderboard gives a model name without a date, we take the model that OpenRouter serves under that name.",
-    "A new model often lacks results on some benchmarks. If it scores at least as high as the previous version on every benchmark they share, we use the result of the previous version for the missing ones. This is an estimate. The table shows the name of the older model next to such a value, and the JSON has it in carried_from.",
+    "A new model often lacks results on some benchmarks. If it scores at least as high as the previous version on every benchmark they share, we use the result of the previous version for the missing ones. This is an estimate. We never do this for our own security bug benchmark: a model that we did not run has no result there. The table shows the name of the older model next to such a value, and the JSON has it in carried_from.",
     "The index has no error margin. A difference of a few points means little.",
     "The price is the OpenRouter list price per token, not the cost of a task. A model that thinks longer uses more tokens, so a task costs more than the price suggests.",
 ]
@@ -2439,7 +2440,7 @@ def carry_over(own, reg):
         shared = [f for f in a if f in b and a[f]["version"] == b[f]["version"]]
         if not shared or any(a[f]["value"] < b[f]["value"] for f in shared):
             continue
-        carried[new] = {f: dict(b[f], carried_from=old) for f in b if f not in a}
+        carried[new] = {f: dict(b[f], carried_from=old) for f in b if f not in a and f not in NEVER_CARRIED}
         bills = usd_per_solved(a), usd_per_solved(b)
         prices = bills if None not in bills else tuple(blended(reg.resolve(n)["price"]) for n in (new, old))
         if None not in prices and prices[0] <= prices[1]:
@@ -2542,7 +2543,7 @@ def overall_doc(bench, cat, site, generated):
             "secfix": f"For our security bug benchmark, the percentile of F1 is computed inside one run, because the runs had different tasks. We take the first run of the model that has at least {MIN_GROUP} complete models.",
             "indexes": {key: (f"The average percentile over all benchmarks the model has, at least {MIN_FAMILIES}." if grp is None else f"The average percentile over the {grp} benchmarks the model has, at least {MIN_FAMILIES}: " + ", ".join(f["name"] for f in families if f["group"] == grp) + ".") for key, _, grp in INDEXES},
             "price": f"The price is the cost of 1 million input tokens plus {OUTPUT_WEIGHT} million output tokens (blended_usd), at OpenRouter list prices on {reg.openrouter.get('date')}.",
-            "carried": "If a new model scores at least as high as its previous version in every table they share, it gets the previous version's result for the benchmarks it lacks. Such results are marked carried_from.",
+            "carried": "If a new model scores at least as high as its previous version in every table they share, it gets the previous version's result for the benchmarks it lacks, except our security bug benchmark. Such results are marked carried_from.",
             "replaced_by": "If the new model also costs no more, it replaces the previous version (replaced_by). We compare the cost per solved Terminal-Bench 4.1 task when both have it, and the list price otherwise. A replaced model stays in the table, but not in the charts and picks.",
             "pareto": "The line on the chart (the Pareto frontier) connects the models that no cheaper model beats on that index.",
             "min_group": MIN_GROUP,
@@ -2587,14 +2588,17 @@ def overall_csv(doc):
 
 ROLES_SCHEMA = 1
 ROLES_VALUE_MIN = 70
-ROLES_CHEAP_MIN = 50
+ROLES_CHEAP_SHARE = 0.5
 ROLES_CANDIDATES = 5
+CODING_INDEX = "terminal-bench-4.1"
+CODING_RANKINGS = [
+    ("coding", lambda r, top, tied: True, "score", "Most Terminal-Bench 4.1 tasks solved; equal scores go to the lower cost per solved task."),
+    ("coding_value", lambda r, top, tied: r["id"] in tied, "cost", "Within the error margin of the best Terminal-Bench 4.1 score, lowest cost per solved task first."),
+    ("cheap", lambda r, top, tied: r["score"] >= top * ROLES_CHEAP_SHARE, "cost", "Solves at least half as many Terminal-Bench 4.1 tasks as the best model, lowest cost per solved task first."),
+]
 RANKINGS = [
-    ("coding", "coding", None, "desc", "Highest coding index; ties go to the lower price."),
     ("reasoning", "overall", None, "desc", "Highest overall index; ties go to the lower price."),
-    ("coding_value", "coding", ROLES_VALUE_MIN, "price", f"Coding index of at least {ROLES_VALUE_MIN}, lowest value price first."),
     ("reasoning_value", "overall", ROLES_VALUE_MIN, "price", f"Overall index of at least {ROLES_VALUE_MIN}, lowest value price first."),
-    ("cheap", "coding", ROLES_CHEAP_MIN, "price", f"Coding index of at least {ROLES_CHEAP_MIN}, lowest value price first."),
 ]
 PROFILES = {
     "quality": ("The strongest model for each role, at any price.",
@@ -2627,11 +2631,28 @@ def value_prices(pool):
     return {m["id"]: round(m["price"]["blended_usd"] * math.sqrt(ratio.get(m["id"], mid) / mid), 4) for m in pool}
 
 
-def roles_doc(ov, base, generated):
+def coding_rankings(pool, task, base):
+    by_id = {m["id"]: m for m in pool}
+    rows = [r for r in task["rows"] if r["id"] in by_id and r["cost_usd"] is not None]
+    top, tied = task["rows"][0]["score"], set(task["tied"])
+    out = {}
+    for rid, keep, order, rule in CODING_RANKINGS:
+        sort = (lambda r: (-r["score"], r["cost_usd"])) if order == "score" else (lambda r: (r["cost_usd"], -r["score"]))
+        picked = sorted((r for r in rows if keep(r, top, tied)), key=sort)[:ROLES_CANDIDATES]
+        candidates = []
+        for r in picked:
+            c = roles_candidate(by_id[r["id"]], base)
+            c["index"][CODING_INDEX] = r["score"]
+            candidates.append(c)
+        out[rid] = {"index": CODING_INDEX, "rule": rule, "candidates": candidates}
+    return out
+
+
+def roles_doc(ov, base, generated, coding_task):
     pool = [m for m in ov["models"] if m["openrouter"] and m["price"]["blended_usd"] is not None and not m["replaced_by"]]
     prices = value_prices(pool)
     pool = [dict(m, value_price=prices[m["id"]]) for m in pool]
-    rankings = {}
+    rankings = coding_rankings(pool, coding_task, base)
     for rid, key, floor, order, rule in RANKINGS:
         rows = [m for m in pool if m["indexes"][key]["score"] is not None and (floor is None or m["indexes"][key]["score"] >= floor)]
         if order == "desc":
@@ -2644,7 +2665,7 @@ def roles_doc(ov, base, generated):
         "generated_at": generated,
         "data_version": ov["version"],
         "source": f"{base}{API}/overall.json",
-        "scope": "Models for the roles of a coding agent, chosen by the coding and overall index and by OpenRouter list prices. The index compares only the models listed on this site.",
+        "scope": "Models for the roles of a coding agent, Coding roles are chosen by Terminal-Bench 4.1 results and the cost per solved task, reasoning roles by the overall index and prices. The overall index compares only the models listed on this site.",
         "refs": "ref is openrouter/<OpenRouter slug>, the form omp and opencode use for OpenRouter; canonical is the models.dev id when known.",
         "price": ov["method"]["price"],
         "value_price": "value_price_usd = list price x sqrt(b / median b), where b = actual bill per solved Terminal-Bench 4.1 task / list price. The list price and the actual bill count equally. Without a bill it equals the list price.",
@@ -6099,30 +6120,55 @@ def catalog_pages(ctx, benches, primary_payload, archives):
     )
 
 
+def cheaper_step(task):
+    """The strongest model outside the tie that costs less than the cheapest tied model."""
+    rows = {r["id"]: r for r in task["rows"]}
+    low = rows.get(task["cheapest_tied"])
+    if not low:
+        return ""
+    below = [rows[x] for x in task["cost_front"] if x not in task["tied"] and rows[x]["cost_usd"] < low["cost_usd"]]
+    if not below:
+        return ""
+    r = max(below, key=lambda r: r["score"])
+    return f'{r["model"]} solves {r["score"]:.1f}% for ${r["cost_usd"]:.2f}.'
+
+
 def job_rows(ctx, roles, dec):
     """Rows of the home page board: what to use for a job, and what to use when the price matters."""
     rows = []
 
+    coding_task = next((x for x in ctx["picks"]["tasks"] if x["id"] == "coding-agent"), None)
+
     def ranked(c, index):
+        if index == CODING_INDEX:
+            unit = "% of Terminal-Bench 4.1 tasks"
+        else:
+            unit = f" {index} index"
         cost = f'${c["usd_per_solved"]:.2f} per solved task' if c.get("usd_per_solved") else f'{fmt_price(c["price_blended_usd"])} per 1M tokens in + 3M out'
-        return {"id": c["id"], "name": c["model"], "score": c["index"][index], "unit": f"{index} index", "cost": cost, "slug": c["openrouter"], "href": model_url(c["id"]) if c["id"] in ctx["catalog"] else None}
+        return {"id": c["id"], "name": c["model"], "score": c["index"][index], "unit": unit, "cost": cost, "slug": c["openrouter"], "href": model_url(c["id"]) if c["id"] in ctx["catalog"] else None}
 
     if roles:
         ranks = roles["rankings"]
         for job, hint, best, value, index in (
-            ("Write code", "Agents that edit a repository", "coding", "coding_value", "coding"),
+            ("Write code", "Agents that edit a repository", "coding", "coding_value", CODING_INDEX),
             ("Think hard", "Planning, analysis, difficult questions", "reasoning", "reasoning_value", "overall"),
-            ("Run cheap steps", "Search, extraction, simple edits", "coding", "cheap", "coding"),
+            ("Run cheap steps", "Search, extraction, simple edits", "coding", "cheap", CODING_INDEX),
         ):
             top = ranked(ranks[best]["candidates"][0], index)
             low = ranked(ranks[value]["candidates"][0], index)
-            rows.append({"job": job, "hint": hint, "best": top, "value": low, "why": ("/overall/", "Full ranking")})
+            if best == "coding" and coding_task:
+                others = len(coding_task["tied"]) - 1
+                if others:
+                    top["note"] = f"{others} other models are within the error margin."
+                if value == "coding_value":
+                    low["note"] = "Too close to the best to call. " + cheaper_step(coding_task)
+            rows.append({"job": job, "hint": hint, "best": top, "value": low, "why": ("/pick/", "Scores and ties") if best == "coding" else ("/overall/", "Full ranking")})
     if dec:
         by_id = {m["id"]: m for m in dec["models"]}
 
         def decider(mid):
             m = by_id[mid]
-            return {"id": mid, "name": m["name"], "score": m["scores"]["decision_index"], "unit": "Decision Index", "cost": f"{dec_price_text(m)} per 1,000 decisions", "slug": None, "href": None}
+            return {"id": mid, "name": m["name"], "score": m["scores"]["decision_index"], "unit": " Decision Index", "cost": f"{dec_price_text(m)} per 1,000 decisions", "slug": None, "href": None}
 
         picks = dec["picks"]
         if picks.get("value") and picks["accuracy"].get("decision_index"):
@@ -6137,9 +6183,10 @@ def job_pick(p):
     name = f'<a href="{esc(p["href"])}">{esc(p["name"])}</a>' if p["href"] else esc(p["name"])
     tape = ""
     if p["score"] is not None:
-        tape = f'<span class="tape" style="--v:{p["score"]:.1f}" aria-hidden="true"></span><span class="pick-line"><b>{p["score"]:.1f}</b> {esc(p["unit"])}</span>'
+        tape = f'<span class="tape" style="--v:{p["score"]:.1f}" aria-hidden="true"></span><span class="pick-line"><b>{p["score"]:.1f}</b>{esc(p["unit"])}</span>'
     slug = f'<span class="pick-line"><code>{esc(p["slug"])}</code></span>' if p["slug"] else ""
-    return f'<strong class="job-model">{name}</strong>{tape}<span class="pick-line">{esc(p["cost"])}</span>{slug}'
+    note = f'<span class="pick-line">{esc(p["note"])}</span>' if p.get("note") else ""
+    return f'<strong class="job-model">{name}</strong>{tape}<span class="pick-line">{esc(p["cost"])}</span>{slug}{note}'
 
 
 def job_table(rows):
@@ -6147,7 +6194,7 @@ def job_table(rows):
     for x in rows:
         value = x["value"]
         if x["best"] and x["best"]["id"] == value["id"]:
-            cell = '<span class="pick-line">The same model. Every cheaper one has an index below 70.</span>'
+            cell = '<span class="pick-line">The same model. No cheaper one is good enough.</span>'
         else:
             cell = job_pick(value)
         out.append(
@@ -6179,10 +6226,6 @@ def home_page(ctx, benches, roles, ov, plans, dec):
     rows = job_rows(ctx, roles, dec)
     first = rows[0]["best"] if rows else None
     scored = sum(1 for m in ov["models"] if m["indexes"]["overall"]["score"] is not None)
-    scored_coding = sum(1 for m in ov["models"] if m["indexes"]["coding"]["score"] is not None)
-    leaders = sorted((m for m in ov["models"] if m["indexes"]["overall"]["score"] is not None), key=lambda m: -m["indexes"]["overall"]["score"])[:5]
-    absent = [m["model"] for m in leaders if m["indexes"]["coding"]["score"] is None]
-    missing = f", without {esc(', '.join(absent[:-1]) + ' and ' * (len(absent) > 1) + absent[-1])}, because too few coding results are public for them" if absent else ""
     own = "".join(
         f'<li><a href="/benchmarks/{esc(b["id"])}/">{esc(b["title"])}</a><span>{esc(clip_text(b["summary"], 190))}</span></li>' for b in benches
     ) + "".join(
@@ -6195,7 +6238,8 @@ def home_page(ctx, benches, roles, ov, plans, dec):
     <p class="lead">Find your job in the table. Scores and prices are from {day.day} {month}.</p>
     {job_table(rows)}
     {plan_note(plans)}
-    <p class="mat-note">The index runs from 0 to 100. An index of 70 means that, on average, the model scores better than 70% of the other models in a benchmark. "Best for the money" is the cheapest model with an index of at least 70, or at least 50 for cheap steps. Writing code and cheap steps use the coding index, which covers {scored_coding} models{missing}. Hard thinking uses the overall index, which covers {scored}.</p>
+    <p class="mat-note">Writing code and cheap steps are ranked by one test, Terminal-Bench 4.1: the share of tasks that a model solves with its agent program. "Best for the money" is the model with the lowest cost per solved task among those within the error margin of the best. For cheap steps, it is the cheapest model that solves at least half as many tasks as the best one.</p>
+    <p class="mat-note">Hard thinking uses the overall index, which covers {scored} models and runs from 0 to 100. An index of 70 means that, on average, the model scores better than 70% of the other models in a benchmark. "Best for the money" is then the cheapest model with an index of at least 70.</p>
     <p class="mat-note">A gap of a few points means little: try both models on your own work. <a href="/overall/#method">How the index is built</a>. <a href="/pick/">Ties</a> lists the models whose scores are too close to call.</p>
   </div>
 </section>
@@ -6372,10 +6416,10 @@ def main():
             "note": "Cross-benchmark index as published on this date. Never edited.",
         })
     idx["endpoints"].update({"overall": f"{base}{API}/overall.json", "overall_csv": f"{base}{API}/overall.csv", "overall_page": f"{base}/overall/"})
-    if ov["version"]:
-        payloads["presets/roles.json"] = roles_doc(ov, base, generated)
-        idx["endpoints"].update({"roles": f"{base}{API}/presets/roles.json", "cli": f"{base}/cli/llm-benches.mjs"})
     picks_doc = picks.picks_doc(usable_rows(load_scores(), Registry()), ov["models"], bench, pairs, base, ov["version"] or generated[:10], generated)
+    if ov["version"]:
+        payloads["presets/roles.json"] = roles_doc(ov, base, generated, next(x for x in picks_doc["tasks"] if x["id"] == "coding-agent"))
+        idx["endpoints"].update({"roles": f"{base}{API}/presets/roles.json", "cli": f"{base}/cli/llm-benches.mjs"})
     payloads["picks.json"] = picks_doc
     idx["endpoints"].update({"picks": f"{base}{API}/picks.json", "mcp": f"{base}/mcp"})
     fit_path = DATA / "fit.json"

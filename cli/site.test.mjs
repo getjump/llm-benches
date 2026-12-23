@@ -81,6 +81,20 @@ test("the home page names the same coding model as the roles file", { skip }, ()
   assert.ok(row.includes(top.openrouter), top.openrouter);
 });
 
+test("the home page, roles.json and picks.json agree on coding", { skip }, () => {
+  const { rankings } = JSON.parse(read("api/v1/presets/roles.json"));
+  const task = JSON.parse(read("api/v1/picks.json")).tasks.find((x) => x.id === "coding-agent");
+  assert.equal(rankings.coding.candidates[0].id, task.best);
+  assert.equal(rankings.coding_value.candidates[0].id, task.cheapest_tied);
+  const row = html("/").match(/job-name">Write code[\s\S]*?<\/tr>/)[0];
+  assert.ok(row.includes(rankings.coding_value.candidates[0].openrouter));
+});
+
+test("a security result is never passed on to a model we did not run", { skip }, () => {
+  const { models } = JSON.parse(read("api/v1/overall.json"));
+  assert.deepEqual(models.filter((m) => m.scores.secfix?.carried_from).map((m) => m.model), []);
+});
+
 test("the /*.md header rule leaves the type to Cloudflare, so a missing page is not labelled as Markdown", { skip }, () => {
   const rule = read("_headers").split("\n\n").find((block) => block.startsWith("/*.md\n"));
   assert.ok(rule);
