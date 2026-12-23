@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-23-auto-refresh",
+      "date": "2026-12-23",
+      "title": "Data refresh: roles and prices",
+      "body": "Intelligence-cost frontier: Hy4 flash, DeepSeek V4.1 Flash 1214, GPT-6.1 Terra, GPT-6.2 Sol, Gemini Helium, Gemini 4 Neon, Claude Sonnet 5.6, GPT-6.3 Astra and Claude Opus 5.6.",
+      "url": "/roles/"
+    },
+    {
       "id": "2026-12-23-coding-pick",
       "date": "2026-12-23",
       "title": "Correction: the best model for coding",

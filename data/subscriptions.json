@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "generated_at": "2026-12-22T14:20:15.588Z",
+  "generated_at": "2026-12-23T09:15:32.437Z",
   "token_mix": {
     "uncached": 0.045,
     "cache_read": 0.95,
@@ -32,7 +32,7 @@
         "monthly_allowance_usd": 200,
         "five_hour_fraction": 0.2,
         "weekly_fraction": 0.5,
-        "models_counted": 37,
+        "models_counted": 38,
         "free_models": 3
       },
       "list_multiple": 20,
@@ -72,16 +72,6 @@
           "promo": null
         },
         {
-          "model": "mimo-v2.6-flash",
-          "name": "MiMo-V2.6-Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 6,
-          "direct_multiple": 6,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "muse-ember-1.1",
           "name": "Muse Ember 1.1",
           "canonical": "meta/muse-ember-1.1",
@@ -107,12 +97,12 @@
           "promo": null
         },
         {
-          "model": "hy4-flash",
-          "name": "Hy4 flash",
-          "canonical": "tencent/hy4-flash",
-          "monthly_allowance_usd": 100,
-          "list_multiple": 10,
-          "direct_multiple": 5,
+          "model": "mimo-v2.6-flash",
+          "name": "MiMo-V2.6-Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 6,
+          "direct_multiple": 5.5,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -127,6 +117,16 @@
           "promo": null
         },
         {
+          "model": "hy4-flash",
+          "name": "Hy4 flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": 100,
+          "list_multiple": 10,
+          "direct_multiple": 3,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "hy4",
           "name": "Hy4",
           "canonical": "tencent/hy4",
@@ -137,13 +137,13 @@
           "promo": null
         },
         {
-          "model": "kimi-k3.1-pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 6,
+          "model": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "canonical": "deepseek/deepseek-v4-pro",
+          "monthly_allowance_usd": 15,
+          "list_multiple": 1.5,
           "direct_multiple": 3,
-          "direct_source": "OpenRouter",
+          "direct_source": "OpenCode Go list",
           "promo": null
         },
         {
@@ -179,6 +179,21 @@
           "list_multiple": 2,
           "direct_multiple": 2,
           "direct_source": "OpenRouter",
+          "promo": {
+            "name": "GLM-5.3 Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
+        },
+        {
+          "model": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 6,
+          "direct_multiple": 1.89,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -202,16 +217,6 @@
           "promo": null
         },
         {
-          "model": "deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro",
-          "canonical": "deepseek/deepseek-v4-pro",
-          "monthly_allowance_usd": 15,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenCode Go list",
-          "promo": null
-        },
-        {
           "model": "gemini-4-argon",
           "name": "Gemini 4 Argon",
           "canonical": "google/gemini-4-argon",
@@ -222,14 +227,19 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
+          "model": "kimi-k3.2-flash",
+          "name": "Kimi K3.2 Flash",
+          "canonical": "moonshotai/kimi-k3.2-flash",
           "monthly_allowance_usd": 15,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
-          "promo": null
+          "direct_source": null,
+          "promo": {
+            "name": "Kimi K3.2 Flash",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "minimax-m4",
@@ -239,12 +249,7 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "MiniMax M4",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "qwen3.8-max",
@@ -264,12 +269,7 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "Step 5",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "grok-4.7",
@@ -279,7 +279,12 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.49,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "Grok 4.7",
+            "limited_time": false,
+            "limited_regions": true,
+            "is_new": false
+          }
         },
         {
           "model": "qwen4-max",
@@ -297,7 +302,7 @@
           "canonical": "xiaomi/mimo-v2.6-pro",
           "monthly_allowance_usd": 15,
           "list_multiple": 1.5,
-          "direct_multiple": 1.34,
+          "direct_multiple": 1.26,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -309,12 +314,7 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.15,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "GLM-5.4",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "minimax-m3.1-flash",
@@ -397,6 +397,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": 15,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-6-luna",
           "name": "GPT-6 Luna",
           "canonical": "openai/gpt-6-luna",
@@ -432,9 +442,14 @@
           "canonical": "moonshotai/kimi-k3.1-pro",
           "monthly_allowance_usd": 20,
           "list_multiple": 2,
-          "direct_multiple": 0.5,
+          "direct_multiple": 0.31,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "Kimi K3.1 Pro Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "deepseek-v4.1-flash-fast",
@@ -444,7 +459,12 @@
           "list_multiple": 2,
           "direct_multiple": 0.24,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "DeepSeek V4.1 Flash 1214 Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         }
       ],
       "median_direct_multiple": 1.5,
@@ -469,7 +489,7 @@
       },
       "list_multiple": 10,
       "best_direct_multiple": 20,
-      "median_direct_multiple": 10,
+      "median_direct_multiple": 9.99,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
         "Peak pricing (Mon-Fri 01-04 & 06-10 UTC) doubles some DeepSeek rates; value uses standard rates."
@@ -491,6 +511,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 20,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 12.52,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro (latest)",
+          "canonical": "deepseek/deepseek-v4-pro-0813",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 11.65,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -665,26 +705,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "Command Code list",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro (latest)",
-          "canonical": "deepseek/deepseek-v4-pro-0813",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "fugu-ultra",
           "name": "Fugu Ultra",
           "canonical": "sakana/fugu-ultra",
@@ -712,16 +732,6 @@
           "list_multiple": 10,
           "direct_multiple": 10,
           "direct_source": null,
-          "promo": null
-        },
-        {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -761,7 +771,7 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 10,
-          "direct_source": "OpenRouter",
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -975,6 +985,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-snap-1.3",
+          "name": "SubQ Snap 1.3",
+          "canonical": null,
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": null,
+          "promo": null
+        },
+        {
           "model": "tencent/hy3-paid",
           "name": "Tencent Hy3",
           "canonical": null,
@@ -1028,16 +1048,6 @@
           "model": "xai/grok-4.6",
           "name": "Grok 4.6",
           "canonical": "x-ai/grok-4.6",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "xiaomi/mimo-v2.6-flash",
-          "name": "MiMo V2.6 Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 10,
@@ -1175,12 +1185,12 @@
           "promo": null
         },
         {
-          "model": "xiaomi/mimo-v2.6-pro",
-          "name": "MiMo V2.6 Pro",
-          "canonical": "xiaomi/mimo-v2.6-pro",
+          "model": "xiaomi/mimo-v2.6-flash",
+          "name": "MiMo V2.6 Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
-          "direct_multiple": 8.92,
+          "direct_multiple": 9.17,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1200,7 +1210,17 @@
           "canonical": "amazon/ergo-1.0",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
-          "direct_multiple": 8.69,
+          "direct_multiple": 8.85,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "xiaomi/mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "canonical": "xiaomi/mimo-v2.6-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 8.43,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1375,6 +1395,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -1445,16 +1475,6 @@
           "promo": null
         },
         {
-          "model": "moonshotai/Kimi-K3.1-Pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "subquadratic/subq-savant-1.5",
           "name": "SubQ Savant 1.5",
           "canonical": "subquadratic/subq-savant-1.5",
@@ -1468,16 +1488,6 @@
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "tencent/hy4-flash",
-          "name": "Tencent Hy4 Flash",
-          "canonical": "tencent/hy4-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 5,
@@ -1581,6 +1591,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 3.54,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "moonshotai/Kimi-K3.1-Pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 3.15,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "tencent/hy4-flash",
+          "name": "Tencent Hy4 Flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 3,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1666,7 +1696,7 @@
       },
       "list_multiple": 10,
       "best_direct_multiple": 20,
-      "median_direct_multiple": 10,
+      "median_direct_multiple": 9.99,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
         "Peak pricing (Mon-Fri 01-04 & 06-10 UTC) doubles some DeepSeek rates; value uses standard rates."
@@ -1688,6 +1718,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 20,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 12.52,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro (latest)",
+          "canonical": "deepseek/deepseek-v4-pro-0813",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 11.65,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -1862,26 +1912,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "Command Code list",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro (latest)",
-          "canonical": "deepseek/deepseek-v4-pro-0813",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "fugu-ultra",
           "name": "Fugu Ultra",
           "canonical": "sakana/fugu-ultra",
@@ -1909,16 +1939,6 @@
           "list_multiple": 10,
           "direct_multiple": 10,
           "direct_source": null,
-          "promo": null
-        },
-        {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -1958,7 +1978,7 @@
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 10,
-          "direct_source": "OpenRouter",
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -2172,6 +2192,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-snap-1.3",
+          "name": "SubQ Snap 1.3",
+          "canonical": null,
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 10,
+          "direct_source": null,
+          "promo": null
+        },
+        {
           "model": "tencent/hy3-paid",
           "name": "Tencent Hy3",
           "canonical": null,
@@ -2225,16 +2255,6 @@
           "model": "xai/grok-4.6",
           "name": "Grok 4.6",
           "canonical": "x-ai/grok-4.6",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 10,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "xiaomi/mimo-v2.6-flash",
-          "name": "MiMo V2.6 Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 10,
@@ -2372,12 +2392,12 @@
           "promo": null
         },
         {
-          "model": "xiaomi/mimo-v2.6-pro",
-          "name": "MiMo V2.6 Pro",
-          "canonical": "xiaomi/mimo-v2.6-pro",
+          "model": "xiaomi/mimo-v2.6-flash",
+          "name": "MiMo V2.6 Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
-          "direct_multiple": 8.92,
+          "direct_multiple": 9.17,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -2397,7 +2417,17 @@
           "canonical": "amazon/ergo-1.0",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
-          "direct_multiple": 8.69,
+          "direct_multiple": 8.85,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "xiaomi/mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "canonical": "xiaomi/mimo-v2.6-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 8.43,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -2572,6 +2602,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -2642,16 +2682,6 @@
           "promo": null
         },
         {
-          "model": "moonshotai/Kimi-K3.1-Pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "subquadratic/subq-savant-1.5",
           "name": "SubQ Savant 1.5",
           "canonical": "subquadratic/subq-savant-1.5",
@@ -2665,16 +2695,6 @@
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
-          "monthly_allowance_usd": null,
-          "list_multiple": 10,
-          "direct_multiple": 5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "tencent/hy4-flash",
-          "name": "Tencent Hy4 Flash",
-          "canonical": "tencent/hy4-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 10,
           "direct_multiple": 5,
@@ -2782,6 +2802,26 @@
           "promo": null
         },
         {
+          "model": "moonshotai/Kimi-K3.1-Pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 3.15,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "tencent/hy4-flash",
+          "name": "Tencent Hy4 Flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 10,
+          "direct_multiple": 3,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "google/gemini-3.7-flash",
           "name": "Gemini 3.7 Flash",
           "canonical": "google/gemini-3.7-flash",
@@ -2863,7 +2903,7 @@
       },
       "list_multiple": 5.5,
       "best_direct_multiple": 11,
-      "median_direct_multiple": 5.5,
+      "median_direct_multiple": 5.49,
       "notes": [
         "Credits are spent at model API rates; per-model allowances limit how much of the pool one model can use.",
         "Peak pricing (Mon-Fri 01-04 & 06-10 UTC) doubles some DeepSeek rates; value uses standard rates."
@@ -2885,6 +2925,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 11,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 6.89,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro (latest)",
+          "canonical": "deepseek/deepseek-v4-pro-0813",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 6.41,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -3059,26 +3119,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 5.5,
-          "direct_source": "Command Code list",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro (latest)",
-          "canonical": "deepseek/deepseek-v4-pro-0813",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 5.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "fugu-ultra",
           "name": "Fugu Ultra",
           "canonical": "sakana/fugu-ultra",
@@ -3106,16 +3146,6 @@
           "list_multiple": 5.5,
           "direct_multiple": 5.5,
           "direct_source": null,
-          "promo": null
-        },
-        {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 5.5,
-          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -3155,7 +3185,7 @@
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 5.5,
-          "direct_source": "OpenRouter",
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -3369,6 +3399,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-snap-1.3",
+          "name": "SubQ Snap 1.3",
+          "canonical": null,
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 5.5,
+          "direct_source": null,
+          "promo": null
+        },
+        {
           "model": "tencent/hy3-paid",
           "name": "Tencent Hy3",
           "canonical": null,
@@ -3422,16 +3462,6 @@
           "model": "xai/grok-4.6",
           "name": "Grok 4.6",
           "canonical": "x-ai/grok-4.6",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 5.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "xiaomi/mimo-v2.6-flash",
-          "name": "MiMo V2.6 Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 5.5,
@@ -3569,12 +3599,12 @@
           "promo": null
         },
         {
-          "model": "xiaomi/mimo-v2.6-pro",
-          "name": "MiMo V2.6 Pro",
-          "canonical": "xiaomi/mimo-v2.6-pro",
+          "model": "xiaomi/mimo-v2.6-flash",
+          "name": "MiMo V2.6 Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
-          "direct_multiple": 4.91,
+          "direct_multiple": 5.04,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -3594,7 +3624,17 @@
           "canonical": "amazon/ergo-1.0",
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
-          "direct_multiple": 4.78,
+          "direct_multiple": 4.87,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "xiaomi/mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "canonical": "xiaomi/mimo-v2.6-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 4.64,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -3769,6 +3809,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 2.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -3839,16 +3889,6 @@
           "promo": null
         },
         {
-          "model": "moonshotai/Kimi-K3.1-Pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 2.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "subquadratic/subq-savant-1.5",
           "name": "SubQ Savant 1.5",
           "canonical": "subquadratic/subq-savant-1.5",
@@ -3862,16 +3902,6 @@
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
-          "monthly_allowance_usd": null,
-          "list_multiple": 5.5,
-          "direct_multiple": 2.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "tencent/hy4-flash",
-          "name": "Tencent Hy4 Flash",
-          "canonical": "tencent/hy4-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 5.5,
           "direct_multiple": 2.75,
@@ -3979,6 +4009,26 @@
           "promo": null
         },
         {
+          "model": "moonshotai/Kimi-K3.1-Pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 1.73,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "tencent/hy4-flash",
+          "name": "Tencent Hy4 Flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 5.5,
+          "direct_multiple": 1.65,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "google/gemini-3.7-flash",
           "name": "Gemini 3.7 Flash",
           "canonical": "google/gemini-3.7-flash",
@@ -4057,7 +4107,7 @@
         "monthly_allowance_usd": 205,
         "five_hour_fraction": 0.2,
         "weekly_fraction": 0.5,
-        "models_counted": 37,
+        "models_counted": 38,
         "free_models": 3
       },
       "list_multiple": 10.25,
@@ -4098,16 +4148,6 @@
           "promo": null
         },
         {
-          "model": "mimo-v2.6-flash",
-          "name": "MiMo-V2.6-Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
-          "monthly_allowance_usd": 65,
-          "list_multiple": 3.25,
-          "direct_multiple": 3.25,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "muse-ember-1.1",
           "name": "Muse Ember 1.1",
           "canonical": "meta/muse-ember-1.1",
@@ -4133,12 +4173,12 @@
           "promo": null
         },
         {
-          "model": "hy4-flash",
-          "name": "Hy4 flash",
-          "canonical": "tencent/hy4-flash",
-          "monthly_allowance_usd": 105,
-          "list_multiple": 5.25,
-          "direct_multiple": 2.63,
+          "model": "mimo-v2.6-flash",
+          "name": "MiMo-V2.6-Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
+          "monthly_allowance_usd": 65,
+          "list_multiple": 3.25,
+          "direct_multiple": 2.98,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4153,19 +4193,19 @@
           "promo": null
         },
         {
-          "model": "hy4",
-          "name": "Hy4",
-          "canonical": "tencent/hy4",
-          "monthly_allowance_usd": 65,
-          "list_multiple": 3.25,
-          "direct_multiple": 1.63,
-          "direct_source": "OpenRouter",
+          "model": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "canonical": "deepseek/deepseek-v4-pro",
+          "monthly_allowance_usd": 20,
+          "list_multiple": 1,
+          "direct_multiple": 2,
+          "direct_source": "OpenCode Go list",
           "promo": null
         },
         {
-          "model": "kimi-k3.1-pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
+          "model": "hy4",
+          "name": "Hy4",
+          "canonical": "tencent/hy4",
           "monthly_allowance_usd": 65,
           "list_multiple": 3.25,
           "direct_multiple": 1.63,
@@ -4180,6 +4220,16 @@
           "list_multiple": 1.75,
           "direct_multiple": 1.58,
           "direct_source": "Venice AI",
+          "promo": null
+        },
+        {
+          "model": "hy4-flash",
+          "name": "Hy4 flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": 105,
+          "list_multiple": 5.25,
+          "direct_multiple": 1.57,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -4205,6 +4255,21 @@
           "list_multiple": 1.25,
           "direct_multiple": 1.25,
           "direct_source": "OpenRouter",
+          "promo": {
+            "name": "GLM-5.3 Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
+        },
+        {
+          "model": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": 65,
+          "list_multiple": 3.25,
+          "direct_multiple": 1.02,
+          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -4218,29 +4283,9 @@
           "promo": null
         },
         {
-          "model": "deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro",
-          "canonical": "deepseek/deepseek-v4-pro",
-          "monthly_allowance_usd": 20,
-          "list_multiple": 1,
-          "direct_multiple": 1,
-          "direct_source": "OpenCode Go list",
-          "promo": null
-        },
-        {
           "model": "gemini-4-argon",
           "name": "Gemini 4 Argon",
           "canonical": "google/gemini-4-argon",
-          "monthly_allowance_usd": 20,
-          "list_multiple": 1,
-          "direct_multiple": 1,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
           "monthly_allowance_usd": 20,
           "list_multiple": 1,
           "direct_multiple": 1,
@@ -4255,7 +4300,27 @@
           "list_multiple": 1,
           "direct_multiple": 1,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "Grok 4.7",
+            "limited_time": false,
+            "limited_regions": true,
+            "is_new": false
+          }
+        },
+        {
+          "model": "kimi-k3.2-flash",
+          "name": "Kimi K3.2 Flash",
+          "canonical": "moonshotai/kimi-k3.2-flash",
+          "monthly_allowance_usd": 20,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": null,
+          "promo": {
+            "name": "Kimi K3.2 Flash",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "minimax-m4",
@@ -4265,12 +4330,7 @@
           "list_multiple": 1,
           "direct_multiple": 1,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "MiniMax M4",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "qwen3.8-max",
@@ -4290,12 +4350,7 @@
           "list_multiple": 1,
           "direct_multiple": 1,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "Step 5",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "qwen4-max",
@@ -4313,7 +4368,7 @@
           "canonical": "xiaomi/mimo-v2.6-pro",
           "monthly_allowance_usd": 20,
           "list_multiple": 1,
-          "direct_multiple": 0.89,
+          "direct_multiple": 0.84,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4335,12 +4390,7 @@
           "list_multiple": 1,
           "direct_multiple": 0.77,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "GLM-5.4",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "gemini-decision-1",
@@ -4423,6 +4473,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": 20,
+          "list_multiple": 1,
+          "direct_multiple": 0.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-6-luna",
           "name": "GPT-6 Luna",
           "canonical": "openai/gpt-6-luna",
@@ -4458,9 +4518,14 @@
           "canonical": "moonshotai/kimi-k3.1-pro",
           "monthly_allowance_usd": 25,
           "list_multiple": 1.25,
-          "direct_multiple": 0.31,
+          "direct_multiple": 0.2,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "Kimi K3.1 Pro Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "deepseek-v4.1-flash-fast",
@@ -4470,7 +4535,12 @@
           "list_multiple": 1.25,
           "direct_multiple": 0.15,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "DeepSeek V4.1 Flash 1214 Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         }
       ],
       "median_direct_multiple": 1,
@@ -4492,7 +4562,7 @@
         "monthly_allowance_usd": 400,
         "five_hour_fraction": 0.2,
         "weekly_fraction": 0.5,
-        "models_counted": 37,
+        "models_counted": 38,
         "free_models": 3
       },
       "list_multiple": 10,
@@ -4577,22 +4647,22 @@
           "promo": null
         },
         {
+          "model": "deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro",
+          "canonical": "deepseek/deepseek-v4-pro",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 1.5,
+          "direct_multiple": 3,
+          "direct_source": "OpenCode Go list",
+          "promo": null
+        },
+        {
           "model": "mimo-v2.6-flash",
           "name": "MiMo-V2.6-Flash",
           "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": 120,
           "list_multiple": 3,
-          "direct_multiple": 3,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "hy4-flash",
-          "name": "Hy4 flash",
-          "canonical": "tencent/hy4-flash",
-          "monthly_allowance_usd": 200,
-          "list_multiple": 5,
-          "direct_multiple": 2.5,
+          "direct_multiple": 2.75,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4614,14 +4684,19 @@
           "list_multiple": 2,
           "direct_multiple": 2,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "GLM-5.3 Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
-          "model": "kimi-k3.1-pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": 120,
-          "list_multiple": 3,
+          "model": "hy4-flash",
+          "name": "Hy4 flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": 200,
+          "list_multiple": 5,
           "direct_multiple": 1.5,
           "direct_source": "OpenRouter",
           "promo": null
@@ -4637,16 +4712,6 @@
           "promo": null
         },
         {
-          "model": "deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro",
-          "canonical": "deepseek/deepseek-v4-pro",
-          "monthly_allowance_usd": 60,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenCode Go list",
-          "promo": null
-        },
-        {
           "model": "gemini-4-argon",
           "name": "Gemini 4 Argon",
           "canonical": "google/gemini-4-argon",
@@ -4657,14 +4722,19 @@
           "promo": null
         },
         {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
+          "model": "kimi-k3.2-flash",
+          "name": "Kimi K3.2 Flash",
+          "canonical": "moonshotai/kimi-k3.2-flash",
           "monthly_allowance_usd": 60,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
-          "promo": null
+          "direct_source": null,
+          "promo": {
+            "name": "Kimi K3.2 Flash",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "minimax-m4",
@@ -4674,12 +4744,7 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "MiniMax M4",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "qwen3.8-max",
@@ -4699,12 +4764,7 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "Step 5",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "grok-4.7",
@@ -4714,7 +4774,12 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.49,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "Grok 4.7",
+            "limited_time": false,
+            "limited_regions": true,
+            "is_new": false
+          }
         },
         {
           "model": "qwen4-max",
@@ -4732,7 +4797,7 @@
           "canonical": "xiaomi/mimo-v2.6-pro",
           "monthly_allowance_usd": 60,
           "list_multiple": 1.5,
-          "direct_multiple": 1.34,
+          "direct_multiple": 1.26,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -4759,12 +4824,7 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.15,
           "direct_source": "OpenRouter",
-          "promo": {
-            "name": "GLM-5.4",
-            "limited_time": false,
-            "limited_regions": false,
-            "is_new": true
-          }
+          "promo": null
         },
         {
           "model": "glm-5.3-flash",
@@ -4857,6 +4917,26 @@
           "promo": null
         },
         {
+          "model": "kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": 120,
+          "list_multiple": 3,
+          "direct_multiple": 0.94,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": 60,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-6-luna",
           "name": "GPT-6 Luna",
           "canonical": "openai/gpt-6-luna",
@@ -4892,9 +4972,14 @@
           "canonical": "moonshotai/kimi-k3.1-pro",
           "monthly_allowance_usd": 80,
           "list_multiple": 2,
-          "direct_multiple": 0.5,
+          "direct_multiple": 0.31,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "Kimi K3.1 Pro Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         },
         {
           "model": "deepseek-v4.1-flash-fast",
@@ -4904,10 +4989,15 @@
           "list_multiple": 2,
           "direct_multiple": 0.24,
           "direct_source": "OpenRouter",
-          "promo": null
+          "promo": {
+            "name": "DeepSeek V4.1 Flash 1214 Fast",
+            "limited_time": false,
+            "limited_regions": false,
+            "is_new": true
+          }
         }
       ],
-      "median_direct_multiple": 1.49,
+      "median_direct_multiple": 1.34,
       "break_even_pct": 10,
       "label": "OpenCode Go Plus",
       "rank": 6
@@ -5111,6 +5201,26 @@
           "promo": null
         },
         {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.88,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro (latest)",
+          "canonical": "deepseek/deepseek-v4-pro-0813",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-fable-5",
           "name": "Claude Fable 5",
           "canonical": "anthropic/claude-fable-5",
@@ -5281,26 +5391,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "Command Code list",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro (latest)",
-          "canonical": "deepseek/deepseek-v4-pro-0813",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "fugu-ultra",
           "name": "Fugu Ultra",
           "canonical": "sakana/fugu-ultra",
@@ -5328,16 +5418,6 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": null,
-          "promo": null
-        },
-        {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -5407,7 +5487,7 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -5641,6 +5721,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-snap-1.3",
+          "name": "SubQ Snap 1.3",
+          "canonical": null,
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": null,
+          "promo": null
+        },
+        {
           "model": "tencent/hy3-paid",
           "name": "Tencent Hy3",
           "canonical": null,
@@ -5694,16 +5784,6 @@
           "model": "xai/grok-4.6",
           "name": "Grok 4.6",
           "canonical": "x-ai/grok-4.6",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "xiaomi/mimo-v2.6-flash",
-          "name": "MiMo V2.6 Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
@@ -5791,12 +5871,22 @@
           "promo": null
         },
         {
-          "model": "xiaomi/mimo-v2.6-pro",
-          "name": "MiMo V2.6 Pro",
-          "canonical": "xiaomi/mimo-v2.6-pro",
+          "model": "xiaomi/mimo-v2.6-flash",
+          "name": "MiMo V2.6 Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
-          "direct_multiple": 1.34,
+          "direct_multiple": 1.38,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "amazon/ergo-1.0",
+          "name": "Ergo 1.0",
+          "canonical": "amazon/ergo-1.0",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.33,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -5811,12 +5901,12 @@
           "promo": null
         },
         {
-          "model": "amazon/ergo-1.0",
-          "name": "Ergo 1.0",
-          "canonical": "amazon/ergo-1.0",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "canonical": "xiaomi/mimo-v2.6-pro",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
-          "direct_multiple": 1.3,
+          "direct_multiple": 1.26,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -6011,6 +6101,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -6081,16 +6181,6 @@
           "promo": null
         },
         {
-          "model": "moonshotai/Kimi-K3.1-Pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "subquadratic/subq-savant-1.5",
           "name": "SubQ Savant 1.5",
           "canonical": "subquadratic/subq-savant-1.5",
@@ -6104,16 +6194,6 @@
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "tencent/hy4-flash",
-          "name": "Tencent Hy4 Flash",
-          "canonical": "tencent/hy4-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.75,
@@ -6197,6 +6277,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.53,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "moonshotai/Kimi-K3.1-Pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.47,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "tencent/hy4-flash",
+          "name": "Tencent Hy4 Flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.45,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -6308,6 +6408,26 @@
           "promo": null
         },
         {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.88,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro (latest)",
+          "canonical": "deepseek/deepseek-v4-pro-0813",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "claude-fable-5",
           "name": "Claude Fable 5",
           "canonical": "anthropic/claude-fable-5",
@@ -6478,26 +6598,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "Command Code list",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro (latest)",
-          "canonical": "deepseek/deepseek-v4-pro-0813",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "fugu-ultra",
           "name": "Fugu Ultra",
           "canonical": "sakana/fugu-ultra",
@@ -6525,16 +6625,6 @@
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
           "direct_source": null,
-          "promo": null
-        },
-        {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -6604,7 +6694,7 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -6838,6 +6928,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-snap-1.3",
+          "name": "SubQ Snap 1.3",
+          "canonical": null,
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.5,
+          "direct_source": null,
+          "promo": null
+        },
+        {
           "model": "tencent/hy3-paid",
           "name": "Tencent Hy3",
           "canonical": null,
@@ -6891,16 +6991,6 @@
           "model": "xai/grok-4.6",
           "name": "Grok 4.6",
           "canonical": "x-ai/grok-4.6",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 1.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "xiaomi/mimo-v2.6-flash",
-          "name": "MiMo V2.6 Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 1.5,
@@ -6988,12 +7078,22 @@
           "promo": null
         },
         {
-          "model": "xiaomi/mimo-v2.6-pro",
-          "name": "MiMo V2.6 Pro",
-          "canonical": "xiaomi/mimo-v2.6-pro",
+          "model": "xiaomi/mimo-v2.6-flash",
+          "name": "MiMo V2.6 Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
-          "direct_multiple": 1.34,
+          "direct_multiple": 1.38,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "amazon/ergo-1.0",
+          "name": "Ergo 1.0",
+          "canonical": "amazon/ergo-1.0",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 1.33,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -7008,12 +7108,12 @@
           "promo": null
         },
         {
-          "model": "amazon/ergo-1.0",
-          "name": "Ergo 1.0",
-          "canonical": "amazon/ergo-1.0",
+          "model": "xiaomi/mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "canonical": "xiaomi/mimo-v2.6-pro",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
-          "direct_multiple": 1.3,
+          "direct_multiple": 1.26,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -7208,6 +7308,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.75,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -7278,16 +7388,6 @@
           "promo": null
         },
         {
-          "model": "moonshotai/Kimi-K3.1-Pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "subquadratic/subq-savant-1.5",
           "name": "SubQ Savant 1.5",
           "canonical": "subquadratic/subq-savant-1.5",
@@ -7301,16 +7401,6 @@
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1.5,
-          "direct_multiple": 0.75,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "tencent/hy4-flash",
-          "name": "Tencent Hy4 Flash",
-          "canonical": "tencent/hy4-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.75,
@@ -7394,6 +7484,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1.5,
           "direct_multiple": 0.53,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "moonshotai/Kimi-K3.1-Pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.47,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "tencent/hy4-flash",
+          "name": "Tencent Hy4 Flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1.5,
+          "direct_multiple": 0.45,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -7501,6 +7611,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 2,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-flash-vision-exp",
+          "name": "DeepSeek V4 Flash Vision (exp)",
+          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 1.25,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "deepseek/deepseek-v4-pro",
+          "name": "DeepSeek V4 Pro (latest)",
+          "canonical": "deepseek/deepseek-v4-pro-0813",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 1.16,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -7675,26 +7805,6 @@
           "promo": null
         },
         {
-          "model": "deepseek/deepseek-v4-flash-vision-exp",
-          "name": "DeepSeek V4 Flash Vision (exp)",
-          "canonical": "deepseek/deepseek-v4-flash-vision-exp",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 1,
-          "direct_source": "Command Code list",
-          "promo": null
-        },
-        {
-          "model": "deepseek/deepseek-v4-pro",
-          "name": "DeepSeek V4 Pro (latest)",
-          "canonical": "deepseek/deepseek-v4-pro-0813",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 1,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "fugu-ultra",
           "name": "Fugu Ultra",
           "canonical": "sakana/fugu-ultra",
@@ -7722,16 +7832,6 @@
           "list_multiple": 1,
           "direct_multiple": 1,
           "direct_source": null,
-          "promo": null
-        },
-        {
-          "model": "gpt-5.6-luna",
-          "name": "GPT-5.6 Luna",
-          "canonical": "openai/gpt-5.6-luna",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 1,
-          "direct_source": "OpenRouter",
           "promo": null
         },
         {
@@ -7801,7 +7901,7 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 1,
-          "direct_source": "OpenRouter",
+          "direct_source": "Command Code list",
           "promo": null
         },
         {
@@ -8035,6 +8135,16 @@
           "promo": null
         },
         {
+          "model": "subquadratic/subq-snap-1.3",
+          "name": "SubQ Snap 1.3",
+          "canonical": null,
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 1,
+          "direct_source": null,
+          "promo": null
+        },
+        {
           "model": "tencent/hy3-paid",
           "name": "Tencent Hy3",
           "canonical": null,
@@ -8098,16 +8208,6 @@
           "model": "xai/grok-4.7",
           "name": "Grok 4.7",
           "canonical": "x-ai/grok-4.7",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 1,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "xiaomi/mimo-v2.6-flash",
-          "name": "MiMo V2.6 Flash",
-          "canonical": "xiaomi/mimo-v2.6-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 1,
@@ -8185,6 +8285,16 @@
           "promo": null
         },
         {
+          "model": "xiaomi/mimo-v2.6-flash",
+          "name": "MiMo V2.6 Flash",
+          "canonical": "xiaomi/mimo-v2.6-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.92,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "Qwen/Qwen3.8-Flash",
           "name": "Qwen 3.8 Flash",
           "canonical": "qwen/qwen3.8-flash",
@@ -8195,22 +8305,22 @@
           "promo": null
         },
         {
-          "model": "xiaomi/mimo-v2.6-pro",
-          "name": "MiMo V2.6 Pro",
-          "canonical": "xiaomi/mimo-v2.6-pro",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 0.89,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "amazon/ergo-1.0",
           "name": "Ergo 1.0",
           "canonical": "amazon/ergo-1.0",
           "monthly_allowance_usd": null,
           "list_multiple": 1,
-          "direct_multiple": 0.87,
+          "direct_multiple": 0.88,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "xiaomi/mimo-v2.6-pro",
+          "name": "MiMo V2.6 Pro",
+          "canonical": "xiaomi/mimo-v2.6-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.84,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -8395,6 +8505,16 @@
           "promo": null
         },
         {
+          "model": "gpt-5.6-luna",
+          "name": "GPT-5.6 Luna",
+          "canonical": "openai/gpt-5.6-luna",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.5,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
           "model": "gpt-5.6-sol",
           "name": "GPT-5.6 Sol",
           "canonical": "openai/gpt-5.6-sol",
@@ -8475,16 +8595,6 @@
           "promo": null
         },
         {
-          "model": "moonshotai/Kimi-K3.1-Pro",
-          "name": "Kimi K3.1 Pro",
-          "canonical": "moonshotai/kimi-k3.1-pro",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 0.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
           "model": "subquadratic/subq-savant-1.5",
           "name": "SubQ Savant 1.5",
           "canonical": "subquadratic/subq-savant-1.5",
@@ -8498,16 +8608,6 @@
           "model": "tencent/hy4",
           "name": "Tencent Hy4",
           "canonical": "tencent/hy4",
-          "monthly_allowance_usd": null,
-          "list_multiple": 1,
-          "direct_multiple": 0.5,
-          "direct_source": "OpenRouter",
-          "promo": null
-        },
-        {
-          "model": "tencent/hy4-flash",
-          "name": "Tencent Hy4 Flash",
-          "canonical": "tencent/hy4-flash",
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 0.5,
@@ -8591,6 +8691,26 @@
           "monthly_allowance_usd": null,
           "list_multiple": 1,
           "direct_multiple": 0.35,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "moonshotai/Kimi-K3.1-Pro",
+          "name": "Kimi K3.1 Pro",
+          "canonical": "moonshotai/kimi-k3.1-pro",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.31,
+          "direct_source": "OpenRouter",
+          "promo": null
+        },
+        {
+          "model": "tencent/hy4-flash",
+          "name": "Tencent Hy4 Flash",
+          "canonical": "tencent/hy4-flash",
+          "monthly_allowance_usd": null,
+          "list_multiple": 1,
+          "direct_multiple": 0.3,
           "direct_source": "OpenRouter",
           "promo": null
         },
@@ -8739,6 +8859,24 @@
       "direct_vs_list_pct": 75
     },
     {
+      "canonical": "tencent/hy4-flash",
+      "model": "hy4-flash",
+      "name": "Hy4 flash",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.002158,
+      "list_usd_per_m": 0.007194,
+      "direct_vs_list_pct": 70
+    },
+    {
+      "canonical": "moonshotai/kimi-k3.1-pro",
+      "model": "kimi-k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.1013,
+      "list_usd_per_m": 0.322,
+      "direct_vs_list_pct": 68.5
+    },
+    {
       "canonical": "qwen/qwen3.8-27b",
       "model": "Qwen/Qwen3.8-27B",
       "name": "Qwen 3.8 27B",
@@ -8838,6 +8976,15 @@
       "direct_vs_list_pct": 50
     },
     {
+      "canonical": "openai/gpt-5.6-luna",
+      "model": "gpt-5.6-luna",
+      "name": "GPT-5.6 Luna",
+      "direct_source": "OpenRouter",
+      "direct_usd_per_m": 0.016525,
+      "list_usd_per_m": 0.03305,
+      "direct_vs_list_pct": 50
+    },
+    {
       "canonical": "openai/gpt-5.6-sol",
       "model": "gpt-5.6-sol",
       "name": "GPT-5.6 Sol",
@@ -8910,30 +9057,12 @@
       "direct_vs_list_pct": 50
     },
     {
-      "canonical": "tencent/hy4-flash",
-      "model": "hy4-flash",
-      "name": "Hy4 flash",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.003597,
-      "list_usd_per_m": 0.007194,
-      "direct_vs_list_pct": 50
-    },
-    {
       "canonical": "thinkingmachines/inkling-2-mini",
       "model": "thinkingmachines/inkling-2-mini",
       "name": "Inkling 2 Mini",
       "direct_source": "OpenRouter",
       "direct_usd_per_m": 0.00945,
       "list_usd_per_m": 0.0189,
-      "direct_vs_list_pct": 50
-    },
-    {
-      "canonical": "moonshotai/kimi-k3.1-pro",
-      "model": "kimi-k3.1-pro",
-      "name": "Kimi K3.1 Pro",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.161,
-      "list_usd_per_m": 0.322,
       "direct_vs_list_pct": 50
     },
     {
@@ -9025,15 +9154,6 @@
       "direct_usd_per_m": 0.1536,
       "list_usd_per_m": 0.2402,
       "direct_vs_list_pct": 36.1
-    },
-    {
-      "canonical": "x-ai/grok-4.5",
-      "model": "xai/grok-4.5",
-      "name": "Grok 4.5",
-      "direct_source": "OpenRouter",
-      "direct_usd_per_m": 0.401,
-      "list_usd_per_m": 0.591,
-      "direct_vs_list_pct": 32.1
     }
   ],
   "sources": [
