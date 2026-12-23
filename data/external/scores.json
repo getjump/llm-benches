@@ -1,5 +1,5 @@
 {
- "version": "2026-12-22.3",
+ "version": "2026-12-22.4",
  "collected": "2026-12-22",
  "note": "Live tables (Terminal-Bench 4.1, Vals Terminal-Bench 4.0, Epoch GPQA Diamond, LMArena Text) collected on 2026-12-22 by scripts/refresh_scores.py; archived tables (Terminal-Bench 4.0, Vals 2.1 and 2.0, Vals SWE-bench Verified) collected on 2026-12-04. Third-party numbers stay under their publishers' terms; every row links its source.",
  "families": [

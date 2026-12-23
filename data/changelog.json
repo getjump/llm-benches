@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "id": "2026-12-23-coding-pick",
+      "date": "2026-12-23",
+      "title": "Correction: the best model for coding",
+      "body": "The home page named GPT-6.2 Sol as the best model for coding, while the Ties page put Claude Opus 5.6 first. The home page used an index that gave our small security test the same weight as Terminal-Bench 4.1. For Claude Opus 5.6, Claude Sonnet 5.6, Muse Ember 1.1 and DeepSeek V4.1 Flash 1017 it also used the security result of the previous version, because we had not run the new ones. Now the coding picks on the home page, in roles.json and in the command-line client use Terminal-Bench 4.1, the same as the Ties page. Security results are no longer passed on to a newer model.",
+      "url": "/pick/"
+    },
+    {
       "id": "2026-12-22-models-moved",
       "date": "2026-12-22",
       "title": "The model table is now in the security benchmark",
